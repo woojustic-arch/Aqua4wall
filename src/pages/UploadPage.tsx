@@ -1,0 +1,510 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Camera,
+  ImagePlus,
+  Sparkles,
+  RotateCcw,
+  ArrowLeft,
+  CheckCircle2,
+  SlidersHorizontal,
+  Send,
+} from 'lucide-react';
+import {
+  CreatureSize,
+  MOVEMENT_MODES,
+  MovementMode,
+  SIZE_META,
+} from '../types/aquarium';
+import { MODE_ICON_SVG } from '../data/builtInCreatures';
+import {
+  ChromaKeyMode,
+  applyChromaKey,
+  loadAndResizeImage,
+  requestAiRemoveBg,
+} from '../utils/chromaKey';
+import { addCreature } from '../services/aquariumStore';
+
+interface UploadPageProps {
+  onBackToWall: () => void;
+}
+
+type UploadStep = 'pick' | 'processing' | 'customize' | 'done';
+
+export const UploadPage: React.FC<UploadPageProps> = ({ onBackToWall }) => {
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
+  const sourceCanvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  const [step, setStep] = useState<UploadStep>('pick');
+  const [rawDataUrl, setRawDataUrl] = useState<string>('');
+  const [previewUrl, setPreviewUrl] = useState<string>('');
+  const [statusMessage, setStatusMessage] = useState<string>('');
+  const [chromaMode, setChromaMode] = useState<ChromaKeyMode>('auto-white');
+  const [tolerance, setTolerance] = useState<number>(36);
+  const [softness, setSoftness] = useState<number>(18);
+  const [showTuner, setShowTuner] = useState<boolean>(true);
+
+  const [name, setName] = useState<string>('');
+  const [movementMode, setMovementMode] = useState<MovementMode>('swimmer');
+  const [size, setSize] = useState<CreatureSize>('M');
+  const [submitting, setSubmitting] = useState<boolean>(false);
+  const [errorMsg, setErrorMsg] = useState<string>('');
+
+  // Re-apply local chroma key smoothly when user drags slider
+  useEffect(() => {
+    if (step !== 'customize' || !sourceCanvasRef.current) return;
+    const out = applyChromaKey(sourceCanvasRef.current, {
+      mode: chromaMode,
+      tolerance,
+      softness,
+    });
+    setPreviewUrl(out);
+  }, [chromaMode, tolerance, softness, step]);
+
+  const handleFileSelected = async (file: File | undefined) => {
+    if (!file) return;
+    setErrorMsg('');
+    setStep('processing');
+
+    try {
+      const canvas = await loadAndResizeImage(file, 768);
+      sourceCanvasRef.current = canvas;
+      const resizedDataUrl = canvas.toDataURL('image/png');
+      setRawDataUrl(resizedDataUrl);
+
+      const aiRes = await requestAiRemoveBg(resizedDataUrl);
+      setPreviewUrl(aiRes.imageDataUrl);
+      setChromaMode(aiRes.mode);
+      setTolerance(aiRes.mode === 'green' ? 48 : 36);
+      setStatusMessage(aiRes.message);
+      setShowTuner(aiRes.usedFallback);
+      setStep('customize');
+    } catch {
+      setErrorMsg('圖片讀取失敗，請再試一次或換一張照片。');
+      setStep('pick');
+    }
+  };
+
+  const handleRetryAi = async () => {
+    if (!rawDataUrl) return;
+    setStep('processing');
+    const aiRes = await requestAiRemoveBg(rawDataUrl);
+    setPreviewUrl(aiRes.imageDataUrl);
+    setChromaMode(aiRes.mode);
+    setStatusMessage(aiRes.message);
+    setShowTuner(true);
+    setStep('customize');
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!previewUrl) return;
+    setSubmitting(true);
+    setErrorMsg('');
+
+    try {
+      await addCreature({
+        name: name.trim() || `我的${MOVEMENT_MODES.find((m) => m.id === movementMode)?.animal ?? '小魚'}`,
+        imageDataUrl: previewUrl,
+        movementMode,
+        size,
+      });
+      setStep('done');
+    } catch {
+      setErrorMsg('送出失敗，請稍後再試。');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleReset = () => {
+    setStep('pick');
+    setRawDataUrl('');
+    setPreviewUrl('');
+    setName('');
+    setMovementMode('swimmer');
+    setSize('M');
+    setErrorMsg('');
+    sourceCanvasRef.current = null;
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-sky-300 via-sky-500 to-blue-800 px-4 py-6 text-slate-800">
+      <div className="mx-auto flex w-full max-w-md flex-col gap-4">
+        {/* Top Bar */}
+        <header className="flex items-center justify-between text-white">
+          <button
+            type="button"
+            onClick={onBackToWall}
+            className="flex items-center gap-1.5 rounded-full bg-white/20 px-3.5 py-2 text-xs font-bold backdrop-blur-md transition hover:bg-white/30 cursor-pointer"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            返回水族箱
+          </button>
+          <div className="flex items-center gap-1.5 font-display text-lg font-black drop-shadow">
+            <span>🐠</span>
+            <span>AquaWall 共創</span>
+          </div>
+        </header>
+
+        {/* Main Card */}
+        <main className="rounded-[28px] border-2 border-white/60 bg-white/95 p-5 shadow-2xl backdrop-blur-md">
+          {errorMsg && (
+            <div className="mb-4 rounded-2xl bg-rose-50 px-4 py-3 text-sm font-bold text-rose-600">
+              {errorMsg}
+            </div>
+          )}
+
+          {/* STEP 1: Pick or Capture Photo */}
+          {step === 'pick' && (
+            <div className="flex flex-col items-center text-center">
+              <div className="mb-3 flex h-24 w-24 items-center justify-center rounded-full bg-sky-100 shadow-inner">
+                <img
+                  src={MODE_ICON_SVG.swimmer}
+                  alt="小丑魚"
+                  className="aqua-float h-16 w-16 object-contain"
+                />
+              </div>
+              <h1 className="font-display text-2xl font-black text-sky-800">
+                把你的手繪魚放進海裡！
+              </h1>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                建議將畫作畫在<strong className="text-sky-700">白色畫紙</strong>上，光線均勻拍起來去背會最乾淨喔！
+              </p>
+
+              <div className="mt-6 grid w-full grid-cols-1 gap-3">
+                <button
+                  type="button"
+                  onClick={() => cameraInputRef.current?.click()}
+                  className="flex items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-sky-500 to-cyan-500 px-5 py-4 text-base font-black text-white shadow-lg transition hover:brightness-105 active:scale-[0.98] cursor-pointer"
+                >
+                  <Camera className="h-5 w-5" />
+                  開啟相機拍手繪圖
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => galleryInputRef.current?.click()}
+                  className="flex items-center justify-center gap-2.5 rounded-2xl border-2 border-sky-200 bg-sky-50 px-5 py-3.5 text-base font-bold text-sky-700 transition hover:bg-sky-100 active:scale-[0.98] cursor-pointer"
+                >
+                  <ImagePlus className="h-5 w-5" />
+                  從相簿選取圖片
+                </button>
+              </div>
+
+              <input
+                ref={cameraInputRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="hidden"
+                onChange={(e) => handleFileSelected(e.target.files?.[0])}
+              />
+              <input
+                ref={galleryInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => handleFileSelected(e.target.files?.[0])}
+              />
+
+              <div className="mt-6 w-full rounded-2xl bg-amber-50 p-3.5 text-left text-xs text-amber-800">
+                <div className="font-bold">✨ 拍照小撇步</div>
+                <ul className="mt-1 list-inside list-disc space-y-0.5 text-amber-700">
+                  <li>盡量正對紙張拍攝，避免太多陰影</li>
+                  <li>輪廓描粗一點，在大螢幕上會更可愛</li>
+                </ul>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 2: AI Processing Animation */}
+          {step === 'processing' && (
+            <div className="flex flex-col items-center py-12 text-center">
+              <div className="relative mb-5 flex h-28 w-28 items-center justify-center rounded-full bg-gradient-to-tr from-sky-200 to-cyan-100">
+                <img
+                  src={MODE_ICON_SVG.jellyfish}
+                  alt="處理中"
+                  className="aqua-float h-20 w-20 object-contain"
+                />
+                <Sparkles className="absolute -top-1 -right-1 h-7 w-7 animate-pulse text-amber-400" />
+              </div>
+              <h2 className="font-display text-xl font-black text-sky-800">
+                正在幫你的小魚換衣服...
+              </h2>
+              <p className="mt-2 text-sm text-slate-500">AI 正在魔法去背，馬上就好囉！</p>
+            </div>
+          )}
+
+          {/* STEP 3: Preview, Chroma Key Fine-Tune & Creature Form */}
+          {step === 'customize' && (
+            <form onSubmit={handleSubmit} className="space-y-5">
+              {/* Preview Tank */}
+              <div>
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="text-sm font-black text-sky-800">去背預覽</span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setShowTuner((v) => !v)}
+                      className="flex items-center gap-1 rounded-full bg-sky-100 px-2.5 py-1 text-xs font-bold text-sky-700 transition hover:bg-sky-200 cursor-pointer"
+                    >
+                      <SlidersHorizontal className="h-3.5 w-3.5" />
+                      {showTuner ? '收合微調' : '微調去背'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleRetryAi}
+                      className="flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600 transition hover:bg-slate-200 cursor-pointer"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      重試
+                    </button>
+                  </div>
+                </div>
+
+                {/* Ocean-like Preview Box */}
+                <div
+                  className="relative flex h-48 w-full items-center justify-center overflow-hidden rounded-2xl border-2 border-sky-200 shadow-inner"
+                  style={{
+                    backgroundImage:
+                      'linear-gradient(180deg, #38bdf8 0%, #0284c7 100%)',
+                  }}
+                >
+                  {/* Subtle checkerboard shine */}
+                  <div className="pointer-events-none absolute inset-0 opacity-15"
+                    style={{
+                      backgroundImage:
+                        'radial-gradient(#ffffff 1px, transparent 1px)',
+                      backgroundSize: '16px 16px',
+                    }}
+                  />
+                  {previewUrl && (
+                    <img
+                      src={previewUrl}
+                      alt="去背預覽"
+                      className="aqua-float relative z-10 max-h-40 max-w-[82%] object-contain drop-shadow-[0_10px_16px_rgba(2,26,56,0.35)]"
+                    />
+                  )}
+                </div>
+                {statusMessage && (
+                  <p className="mt-1.5 text-center text-[11px] font-medium text-sky-700">
+                    {statusMessage}
+                  </p>
+                )}
+              </div>
+
+              {/* Manual Chroma Key Fallback Tuner */}
+              {showTuner && (
+                <div className="space-y-3 rounded-2xl border border-sky-100 bg-sky-50/80 p-3.5">
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {(
+                      [
+                        { id: 'auto-white', label: '白底去背' },
+                        { id: 'green', label: '綠幕去背' },
+                        { id: 'original', label: '保留原圖' },
+                      ] as const
+                    ).map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setChromaMode(m.id)}
+                        className={`rounded-xl py-1.5 text-xs font-bold transition cursor-pointer ${
+                          chromaMode === m.id
+                            ? 'bg-sky-500 text-white shadow'
+                            : 'bg-white text-slate-600 hover:bg-sky-100'
+                        }`}
+                      >
+                        {m.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {chromaMode !== 'original' && (
+                    <>
+                      <div>
+                        <div className="mb-1 flex justify-between text-xs font-bold text-slate-600">
+                          <span>去背容許度</span>
+                          <span className="text-sky-600">{tolerance}%</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={5}
+                          max={90}
+                          value={tolerance}
+                          onChange={(e) => setTolerance(Number(e.target.value))}
+                          className="aqua-slider w-full"
+                        />
+                      </div>
+                      <div>
+                        <div className="mb-1 flex justify-between text-xs font-bold text-slate-600">
+                          <span>邊緣柔化</span>
+                          <span className="text-sky-600">{softness}</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={2}
+                          max={38}
+                          value={softness}
+                          onChange={(e) => setSoftness(Number(e.target.value))}
+                          className="aqua-slider w-full"
+                        />
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+
+              {/* Name Input */}
+              <div>
+                <div className="mb-1.5 flex items-center justify-between">
+                  <label htmlFor="creature-name" className="text-sm font-black text-sky-800">
+                    幫生物取個名字
+                  </label>
+                  <span className="text-xs font-bold text-slate-400">{name.length} / 12</span>
+                </div>
+                <input
+                  id="creature-name"
+                  type="text"
+                  maxLength={12}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="例如：小明的無敵水母"
+                  className="w-full rounded-2xl border-2 border-sky-200 bg-white px-4 py-3 text-base font-bold text-slate-800 placeholder:font-normal placeholder:text-slate-300 focus:border-sky-500 focus:outline-none"
+                />
+              </div>
+
+              {/* Movement Mode Card Picker */}
+              <div>
+                <div className="mb-2 text-sm font-black text-sky-800">選擇移動方式</div>
+                <div className="grid grid-cols-2 gap-2">
+                  {MOVEMENT_MODES.map((m) => {
+                    const active = movementMode === m.id;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setMovementMode(m.id)}
+                        className={`flex items-center gap-2.5 rounded-2xl border-2 p-2.5 text-left transition cursor-pointer ${
+                          active
+                            ? 'border-sky-500 bg-sky-50 shadow-md'
+                            : 'border-slate-100 bg-white hover:border-sky-200'
+                        }`}
+                      >
+                        <img
+                          src={MODE_ICON_SVG[m.id]}
+                          alt={m.animal}
+                          className="h-10 w-10 shrink-0 object-contain"
+                        />
+                        <div className="min-w-0">
+                          <div className="truncate text-xs font-black text-slate-800">
+                            {m.animal}
+                          </div>
+                          <div className="truncate text-[10px] font-bold text-sky-600">
+                            {m.label}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Size Segmented Picker */}
+              <div>
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="text-sm font-black text-sky-800">體型大小</span>
+                  <span className="text-xs font-bold text-sky-600">
+                    {SIZE_META[size].speedHint}
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {(['S', 'M', 'L'] as CreatureSize[]).map((sz) => {
+                    const meta = SIZE_META[sz];
+                    const active = size === sz;
+                    return (
+                      <button
+                        key={sz}
+                        type="button"
+                        onClick={() => setSize(sz)}
+                        className={`rounded-2xl border-2 py-2.5 text-center transition cursor-pointer ${
+                          active
+                            ? 'border-sky-500 bg-sky-500 text-white shadow-md'
+                            : 'border-slate-200 bg-white text-slate-700 hover:border-sky-300'
+                        }`}
+                      >
+                        <span className="text-base font-black">{meta.label}</span>
+                        <span className="ml-1 text-xs font-bold opacity-80">({sz})</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Submit Action */}
+              <div className="flex gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  className="rounded-2xl border-2 border-slate-200 px-4 py-3.5 text-sm font-bold text-slate-600 transition hover:bg-slate-50 cursor-pointer"
+                >
+                  重拍
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 px-5 py-3.5 text-base font-black text-white shadow-lg transition hover:brightness-105 active:scale-[0.98] disabled:opacity-60 cursor-pointer"
+                >
+                  <Send className="h-4 w-4" />
+                  {submitting ? '正在放進水族箱...' : '送出放入水族箱！'}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {/* STEP 4: Success Celebration */}
+          {step === 'done' && (
+            <div className="flex flex-col items-center py-8 text-center">
+              <div className="relative mb-4">
+                <div className="flex h-28 w-28 items-center justify-center rounded-full bg-emerald-100 shadow-inner">
+                  {previewUrl && (
+                    <img
+                      src={previewUrl}
+                      alt={name}
+                      className="aqua-float h-20 w-20 object-contain"
+                    />
+                  )}
+                </div>
+                <CheckCircle2 className="absolute -right-1 -bottom-1 h-9 w-9 rounded-full bg-white text-emerald-500 shadow" />
+              </div>
+
+              <h2 className="font-display text-2xl font-black text-emerald-600">
+                你的生物已經游進水族箱囉！
+              </h2>
+              <p className="mt-2 text-sm text-slate-600">
+                快抬頭看看大螢幕，找找看「<strong>{name || '你的可愛小生物'}</strong>」游到哪裡去了吧！
+              </p>
+
+              <div className="mt-6 grid w-full grid-cols-1 gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  className="rounded-2xl bg-sky-500 px-5 py-3.5 text-base font-black text-white shadow-lg transition hover:bg-sky-600 cursor-pointer"
+                >
+                  再畫一隻新朋友
+                </button>
+                <button
+                  type="button"
+                  onClick={onBackToWall}
+                  className="rounded-2xl border-2 border-sky-200 bg-sky-50 px-5 py-3 text-sm font-bold text-sky-700 transition hover:bg-sky-100 cursor-pointer"
+                >
+                  去看大螢幕水族箱
+                </button>
+              </div>
+            </div>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+};

@@ -1,0 +1,259 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Zen Maru Gothic', 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+    --font-body: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+  }
+
+  html,
+  body,
+  #root {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    font-family: var(--font-body);
+    background: #082f49;
+    color: #f8fafc;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* Rising bubbles animation */
+@keyframes aqua-bubble-rise {
+  0% {
+    transform: translateY(0) translateX(0) scale(0.75);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.72;
+  }
+  50% {
+    transform: translateY(-50vh) translateX(var(--sway, 16px)) scale(0.95);
+    opacity: 0.65;
+  }
+  88% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: translateY(-115vh) translateX(calc(var(--sway, 16px) * -0.6)) scale(1.1);
+    opacity: 0;
+  }
+}
+
+/* Gentle swaying seaweed */
+@keyframes aqua-sway {
+  0%, 100% {
+    transform: rotate(-4deg) skewX(-2deg);
+  }
+  50% {
+    transform: rotate(5deg) skewX(3deg);
+  }
+}
+
+/* Sunlight God rays shimmer */
+@keyframes aqua-ray-shimmer {
+  0%, 100% {
+    opacity: 0.22;
+    transform: skewX(-16deg) scaleX(1);
+  }
+  50% {
+    opacity: 0.42;
+    transform: skewX(-12deg) scaleX(1.08);
+  }
+}
+
+/* Night bioluminescent glow pulse */
+@keyframes aqua-glow-pulse {
+  0%, 100% {
+    opacity: 0.55;
+    filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.55));
+  }
+  50% {
+    opacity: 0.95;
+    filter: drop-shadow(0 0 18px rgba(45, 212, 191, 0.85));
+  }
+}
+
+/* Floating plankton motes */
+@keyframes aqua-mote-drift {
+  0%, 100% {
+    transform: translate(0, 0);
+    opacity: 0.25;
+  }
+  50% {
+    transform: translate(18px, -14px);
+    opacity: 0.75;
+  }
+}
+
+/* Water ripple on click */
+@keyframes aqua-ripple {
+  0% {
+    transform: translate(-50%, -50%) scale(0.2);
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2.8);
+    opacity: 0;
+  }
+}
+
+/* Interactive burst bubble */
+@keyframes aqua-burst-bubble {
+  0% {
+    transform: translate(-50%, -50%) translate(0, 0) scale(0.4);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate(-50%, -50%) translate(var(--bx, 0px), var(--by, -80px)) scale(1.15);
+    opacity: 0;
+  }
+}
+
+/* Creature swim wiggle */
+@keyframes aqua-wiggle {
+  0%, 100% {
+    transform: scaleX(1) scaleY(1) rotate(0deg);
+  }
+  25% {
+    transform: scaleX(1.03) scaleY(0.97) rotate(2deg);
+  }
+  75% {
+    transform: scaleX(0.97) scaleY(1.03) rotate(-2deg);
+  }
+}
+
+/* Pop in badge */
+@keyframes aqua-pop-in {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 6px) scale(0.8);
+  }
+  60% {
+    opacity: 1;
+    transform: translate(-50%, -2px) scale(1.05);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+/* Gentle float for upload loader */
+@keyframes aqua-float {
+  0%, 100% {
+    transform: translateY(0px) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(3deg);
+  }
+}
+
+/* Wave surface highlight */
+@keyframes aqua-surface-wave {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.aqua-bubble {
+  animation: aqua-bubble-rise var(--duration, 10s) linear infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+.aqua-sway {
+  transform-origin: bottom center;
+  animation: aqua-sway var(--sway-dur, 5s) ease-in-out infinite;
+  animation-delay: var(--sway-delay, 0s);
+}
+
+.aqua-ray {
+  animation: aqua-ray-shimmer var(--ray-dur, 8s) ease-in-out infinite;
+  animation-delay: var(--ray-delay, 0s);
+}
+
+.aqua-glow {
+  animation: aqua-glow-pulse 4s ease-in-out infinite;
+}
+
+.aqua-mote {
+  animation: aqua-mote-drift var(--mote-dur, 7s) ease-in-out infinite;
+  animation-delay: var(--mote-delay, 0s);
+}
+
+.aqua-ripple {
+  animation: aqua-ripple 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.aqua-burst-bubble {
+  animation: aqua-burst-bubble 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.aqua-wiggle {
+  animation: aqua-wiggle 2.2s ease-in-out infinite;
+}
+
+.aqua-pop-in {
+  animation: aqua-pop-in 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.aqua-float {
+  animation: aqua-float 2.4s ease-in-out infinite;
+}
+
+.aqua-surface-track {
+  animation: aqua-surface-wave 16s linear infinite;
+}
+
+/* Custom sleek range slider */
+input[type='range'].aqua-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 8px;
+  border-radius: 9999px;
+  background: rgba(14, 165, 233, 0.25);
+  outline: none;
+}
+
+input[type='range'].aqua-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: #0ea5e9;
+  border: 3px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(2, 132, 199, 0.45);
+  cursor: pointer;
+}
+
+input[type='range'].aqua-slider::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: #0ea5e9;
+  border: 3px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(2, 132, 199, 0.45);
+  cursor: pointer;
+}
+
+/* Cute custom scrollbar for drawer */
+.aqua-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.aqua-scroll::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 999px;
+}
+.aqua-scroll::-webkit-scrollbar-thumb {
+  background: rgba(125, 211, 252, 0.45);
+  border-radius: 999px;
+}
