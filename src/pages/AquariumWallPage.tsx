@@ -50,6 +50,7 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
   const shakeWrapRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const oceanRef = useRef<OceanCanvasHandle>(null);
+  const fgOceanRef = useRef<OceanCanvasHandle>(null);
   const idleTimerRef = useRef<number | null>(null);
   const parallaxRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const waterLevelPctRef = useRef<number>(WATERLINE_RATIO * 100);
@@ -264,6 +265,8 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
 
   const handleTriggerSplash = useCallback((xPx: number, intensity = 1) => {
     oceanRef.current?.triggerSplash(xPx, intensity);
+    // Also burst splash droplets on the foreground canvas (z-30) IN FRONT of the diving creature!
+    fgOceanRef.current?.triggerSplash(xPx, Math.min(1.4, intensity * 0.9));
   }, []);
 
   const handleSpawnBubble = useCallback(
@@ -505,23 +508,27 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
           </div>
         )}
 
-        {/* HILARIOUS WATER-SPOUTING POKÉMON blasting the refill waterfall from the upper-right! */}
-        {isPouringWater && (
-          <div className="pointer-events-none absolute right-[2%] top-[2%] z-[35] flex items-center justify-center">
-            <img
-              src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/${spouterDex}.gif`}
-              alt="補水寶可夢"
-              draggable={false}
-              onError={(e) => {
-                const img = e.currentTarget;
-                if (img.dataset.fb) return;
-                img.dataset.fb = '1';
-                img.src = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/${spouterDex}.gif`;
-              }}
-              className="aqua-pixelated h-24 w-24 sm:h-32 sm:w-32 object-contain drop-shadow-[0_6px_18px_rgba(125,211,252,0.9)]"
-            />
-          </div>
-        )}
+        {/* HILARIOUS WATER-SPOUTING POKÉMON peeking in bigger from the right edge & sliding back out! */}
+        <div
+          className={`pointer-events-none absolute right-[-6px] top-[0.5%] z-[35] flex items-center justify-center transition-all duration-500 ease-out ${
+            isPouringWater
+              ? 'translate-x-0 opacity-100 scale-100'
+              : 'translate-x-[120%] opacity-0 scale-95'
+          }`}
+        >
+          <img
+            src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/${spouterDex}.gif`}
+            alt="補水寶可夢"
+            draggable={false}
+            onError={(e) => {
+              const img = e.currentTarget;
+              if (img.dataset.fb) return;
+              img.dataset.fb = '1';
+              img.src = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/${spouterDex}.gif`;
+            }}
+            className="aqua-pixelated h-32 w-32 sm:h-44 sm:w-44 object-contain drop-shadow-[0_8px_22px_rgba(125,211,252,0.92)]"
+          />
+        </div>
 
         {/* LAYERS 1–3: Sky, Diverse Clouds, Horizon, Sun/Moon, Drain/Refill Waterline, Soft Rays & Caustics */}
         <OceanCanvas
@@ -559,8 +566,9 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
           onSpawnBubble={handleSpawnBubble}
         />
 
-        {/* LAYER 5: Foreground Soft-Blur Organic Kelp & Giant Bubbles (IN FRONT of creatures!) */}
+        {/* LAYER 5: Foreground Soft-Blur Organic Kelp, Rocks, Giant Bubbles & Front Splash Droplets! */}
         <OceanCanvas
+          ref={fgOceanRef}
           theme={backdropTheme}
           timeOfDay={effectiveTime}
           floatingPropCount={0}

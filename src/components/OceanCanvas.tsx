@@ -1104,6 +1104,21 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
             ctx.restore();
           }
 
+          // Foreground splash droplets render IN FRONT of diving creatures for real water immersion!
+          const fgWaterY = height * (waterLevelPctRef.current / 100);
+          splashesRef.current = splashesRef.current.filter((d) => {
+            d.vy += 580 * dt;
+            d.x += d.vx * dt;
+            d.y += d.vy * dt;
+            d.alpha -= dt * 1.15;
+            if (d.alpha <= 0 || d.y > fgWaterY + 34) return false;
+            ctx.fillStyle = `rgba(240,249,255,${Math.min(1, d.alpha)})`;
+            ctx.beginPath();
+            ctx.arc(d.x, d.y, d.r * 1.1, 0, Math.PI * 2);
+            ctx.fill();
+            return true;
+          });
+
           rafId = requestAnimationFrame(render);
           return;
         }
