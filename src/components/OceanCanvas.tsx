@@ -333,6 +333,7 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
     pouringOverlayRef.current = isPouringOverlay;
 
     const splashesRef = useRef<SplashDroplet[]>([]);
+    const waveSprayRef = useRef<SplashDroplet[]>([]);
     const waveImpulsesRef = useRef<WaveImpulse[]>([]);
     const bubblesRef = useRef<Bubble[]>([]);
     const propsRef = useRef<FloatingProp[]>([]);
@@ -547,12 +548,13 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
       let last = performance.now();
 
       const getWaveY = (x: number, waterY: number, t: number, ampScale = 1) => {
-        let y =
-          waterY +
-          (Math.sin(x * 0.012 + t * 1.4) * 5.2 +
-            Math.sin(x * 0.027 - t * 0.95) * 2.5 +
-            Math.sin(x * 0.006 + t * 0.7) * 2.8) *
-            ampScale;
+        // Trochoidal-style wave shaping: sharper rising crests & broader relaxed troughs!
+        const s1 = Math.sin(x * 0.011 + t * 1.45);
+        const s2 = Math.sin(x * 0.024 - t * 1.05);
+        const s3 = Math.sin(x * 0.0055 + t * 0.72);
+        const w1 = s1 - 0.34 * s1 * s1;
+        const w2 = s2 - 0.28 * s2 * s2;
+        let y = waterY + (w1 * 6.4 + w2 * 3.0 + s3 * 3.2) * ampScale;
 
         for (const imp of waveImpulsesRef.current) {
           const dist = Math.abs(x - imp.x);
@@ -2135,61 +2137,121 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
           drawLandmass(lm, waterY, t, pSkyX, wd, ws, wn, fullness);
         }
 
-        // Secondary translucent turquoise swell ribbon behind crest (Lagoon & Reef!)
-        if (isLagoon || isReef) {
+        // METHOD 1: 3-Layer Parallax Filled Translucent Wave Bands (Trochoidal sharp crests & broad troughs!)
+        const drawFilledWaveBand = (
+          yOffset: number,
+          freq1: number,
+          speed1: number,
+          amp1: number,
+          topCol: string,
+          botCol: string,
+          bandH: number
+        ) => {
           ctx.save();
-          ctx.strokeStyle = mix3([125, 224, 248], [254, 198, 146], [100, 172, 228], wd, ws, wn, isLagoon ? 0.62 : 0.42);
-          ctx.lineWidth = isLagoon ? 7.5 : 4.8;
           ctx.beginPath();
           for (let x = 0; x <= width + step; x += step) {
-            const wy =
-              waterY -
-              (isLagoon ? 7 : 4) +
-              (Math.sin(x * 0.013 - t * 1.85) * (isLagoon ? 14 : 9) +
-                Math.sin(x * 0.028 + t * 1.2) * (isLagoon ? 6 : 3.5)) *
-                (0.7 + fullness * 0.3);
+            const s = Math.sin(x * freq1 + t * speed1);
+            const s2 = Math.sin(x * (freq1 * 1.9) - t * (speed1 * 0.72));
+            const wy = waterY + yOffset + ((s - 0.35 * s * s) * amp1 + s2 * (amp1 * 0.38)) * (0.7 + fullness * 0.3);
             if (x === 0) ctx.moveTo(x, wy);
             else ctx.lineTo(x, wy);
           }
-          ctx.stroke();
+          ctx.lineTo(width + step, waterY + bandH);
+          ctx.lineTo(0, waterY + bandH);
+          ctx.closePath();
+          const wg = ctx.createLinearGradient(0, waterY + yOffset - amp1, 0, waterY + bandH);
+          wg.addColorStop(0, topCol);
+          wg.addColorStop(1, botCol);
+          ctx.fillStyle = wg;
+          ctx.fill();
           ctx.restore();
+        };
+
+        // Far wave volume band
+        if (isLagoon || isReef) {
+          drawFilledWaveBand(
+            isLagoon ? -9 : -5,
+            0.0085,
+            -1.05,
+            isLagoon ? 13 : 8.5,
+            mix3([14, 165, 214], [244, 142, 118], [16, 48, 86], wd, ws, wn, isLagoon ? 0.56 : 0.38),
+            mix3([6, 92, 138], [120, 62, 86], [8, 24, 48], wd, ws, wn, 0),
+            isLagoon ? 38 : 26
+          );
+          // Mid sunlit translucent aqua band
+          drawFilledWaveBand(
+            isLagoon ? -4 : -2,
+            0.013,
+            1.4,
+            isLagoon ? 11 : 7.2,
+            mix3([125, 232, 250], [254, 198, 148], [62, 128, 188], wd, ws, wn, isLagoon ? 0.48 : 0.32),
+            mix3([14, 132, 178], [186, 96, 86], [12, 36, 68], wd, ws, wn, 0),
+            isLagoon ? 32 : 22
+          );
         }
 
-        // Crisp foam wave crest along live waterline
-        ctx.save();
-        ctx.strokeStyle = mix3([255, 255, 255], [254, 215, 170], [210, 234, 255], wd, ws, wn, lerp(0.94, 0.66, wn));
-        ctx.lineWidth = isLagoon ? 5.2 : 3.8;
-        ctx.beginPath();
+        // Front soft frothy foam edge hugging the sharp Trochoidal wave peaks
+        const wavePts: Array<{ x: number; y: number }> = [];
         for (let x = 0; x <= width + step; x += step) {
-          const wy = getWaveY(x, waterY, t, waveAmp);
-          if (x === 0) ctx.moveTo(x, wy);
-          else ctx.lineTo(x, wy);
+          wavePts.push({ x, y: getWaveY(x, waterY, t, waveAmp) });
         }
+
+        ctx.save();
+        // Translucent thick foam cushion
+        ctx.strokeStyle = mix3([224, 250, 255], [254, 224, 186], [186, 222, 250], wd, ws, wn, lerp(0.55, 0.32, wn));
+        ctx.lineWidth = isLagoon ? 7.5 : 5.2;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        wavePts.forEach((pt, idx) => (idx === 0 ? ctx.moveTo(pt.x, pt.y + 1.5) : ctx.lineTo(pt.x, pt.y + 1.5)));
         ctx.stroke();
 
-        // Animated rolling whitecaps (Lagoon) & sunlit sparkle flecks (Reef)!
-        if (isLagoon || isReef) {
-          const capCount = isLagoon ? 9 : 11;
-          for (let i = 0; i < capCount; i++) {
-            const cx = (((i / capCount) + t * (isLagoon ? 0.045 : 0.025)) % 1.08 - 0.04) * width;
-            const cy = getWaveY(cx, waterY, t, waveAmp);
-            const pulse = 0.5 + 0.5 * Math.sin(t * 3.2 + i * 1.7);
-            if (isLagoon) {
-              ctx.strokeStyle = mix3([255, 255, 255], [254, 224, 188], [210, 234, 255], wd, ws, wn, 0.72 * pulse + 0.28);
-              ctx.lineWidth = 3.2;
-              ctx.lineCap = 'round';
-              ctx.beginPath();
-              ctx.arc(cx, cy - 4, 11 + pulse * 8, Math.PI * 1.08, Math.PI * 1.88);
-              ctx.stroke();
-            } else {
-              ctx.fillStyle = mix3([255, 255, 255], [254, 240, 180], [214, 234, 255], wd, ws, wn, 0.62 * pulse + 0.18);
-              ctx.beginPath();
-              ctx.ellipse(cx, cy + 1, 6 + pulse * 8, 2.2, 0, 0, Math.PI * 2);
-              ctx.fill();
+        // Crisp sunlit white crest highlight
+        ctx.strokeStyle = mix3([255, 255, 255], [255, 236, 206], [224, 240, 255], wd, ws, wn, lerp(0.92, 0.62, wn));
+        ctx.lineWidth = isLagoon ? 2.6 : 2.0;
+        ctx.beginPath();
+        wavePts.forEach((pt, idx) => (idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)));
+        ctx.stroke();
+        ctx.restore();
+
+        // METHOD 2: Organic Crest-Triggered Spray Droplets & Windblown Sea Mist Particles!
+        if ((isLagoon || isReef) && fullness > 0.3 && waveSprayRef.current.length < 48) {
+          const spawnChance = isLagoon ? 0.36 : 0.16;
+          for (let i = 1; i < wavePts.length - 1; i++) {
+            const p0 = wavePts[i - 1];
+            const p1 = wavePts[i];
+            const p2 = wavePts[i + 1];
+            const isPeak = p1.y < p0.y && p1.y <= p2.y && p1.y < waterY - (isLagoon ? 6 : 4);
+            if (isPeak && Math.random() < spawnChance) {
+              const mistCount = isLagoon ? 2 + Math.floor(Math.random() * 2) : 1;
+              for (let k = 0; k < mistCount; k++) {
+                const isMist = k === 0 && Math.random() < 0.55;
+                waveSprayRef.current.push({
+                  x: p1.x + (Math.random() - 0.5) * 18,
+                  y: p1.y - 1,
+                  vx: 18 + Math.random() * 44, // gently blown sideways by ocean breeze!
+                  vy: -24 - Math.random() * (isLagoon ? 48 : 28),
+                  r: isMist ? 4.5 + Math.random() * 5.5 : 1.4 + Math.random() * 2.2,
+                  alpha: isMist ? 0.34 : 0.82,
+                });
+              }
             }
           }
         }
-        ctx.restore();
+
+        // Update & draw organic spray/mist particles (no repetitive arcs!)
+        waveSprayRef.current = waveSprayRef.current.filter((d) => {
+          d.vy += (d.r > 4 ? 42 : 170) * dt;
+          d.x += d.vx * dt;
+          d.y += d.vy * dt;
+          d.alpha -= dt * (d.r > 4 ? 0.65 : 1.25);
+          if (d.alpha <= 0.02 || d.y > waterY + 18) return false;
+          ctx.fillStyle = mix3([255, 255, 255], [254, 232, 200], [210, 234, 255], wd, ws, wn, d.alpha);
+          ctx.beginPath();
+          ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+          ctx.fill();
+          return true;
+        });
 
         // Official PokeAPI Floating Poké Balls & Ocean Items realistically HALF-SUBMERGED inside live waves!
         for (const p of propsRef.current) {
