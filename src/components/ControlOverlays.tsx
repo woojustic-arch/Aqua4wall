@@ -6,7 +6,6 @@ import {
   Eye,
   EyeOff,
   Fish,
-  Palette,
   X,
   QrCode,
   Trash2,
@@ -136,11 +135,12 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
   const [menuExpanded, setMenuExpanded] = useState(false);
   const [customDrawerOpen, setCustomDrawerOpen] = useState(false);
   const [pokemonDrawerOpen, setPokemonDrawerOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [themeMenuOpen, setThemeMenuOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const toolbarRef = useRef<HTMLDivElement>(null);
+  const themeMenuRef = useRef<HTMLDivElement>(null);
 
   // Auto-collapse toolbar menu when clicking anywhere outside it
   useEffect(() => {
@@ -153,6 +153,18 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
     window.addEventListener('pointerdown', onOutsideDown);
     return () => window.removeEventListener('pointerdown', onOutsideDown);
   }, [menuExpanded]);
+
+  // Auto-close top-left Theme Switcher popover when clicking anywhere outside it
+  useEffect(() => {
+    if (!themeMenuOpen) return;
+    const onOutsideDown = (e: PointerEvent) => {
+      if (themeMenuRef.current && !themeMenuRef.current.contains(e.target as Node)) {
+        setThemeMenuOpen(false);
+      }
+    };
+    window.addEventListener('pointerdown', onOutsideDown);
+    return () => window.removeEventListener('pointerdown', onOutsideDown);
+  }, [themeMenuOpen]);
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
@@ -167,7 +179,7 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
   const closeAllPanels = () => {
     setCustomDrawerOpen(false);
     setPokemonDrawerOpen(false);
-    setSettingsOpen(false);
+    setThemeMenuOpen(false);
     setInfoOpen(false);
   };
 
@@ -215,7 +227,7 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
     }
   };
 
-  const anyPanelOpen = customDrawerOpen || pokemonDrawerOpen || settingsOpen || qrOpen || infoOpen;
+  const anyPanelOpen = customDrawerOpen || pokemonDrawerOpen || themeMenuOpen || qrOpen || infoOpen;
   const toolbarVisible = uiVisible || anyPanelOpen || menuExpanded;
 
   const renderTimeIcon = () => {
@@ -431,8 +443,89 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
     );
   };
 
+  const activeThemeMeta = THEME_META[settings.theme];
+
   return (
     <>
+      {/* Click-away backdrop for open side drawers (tapping anywhere outside closes them!) */}
+      {(customDrawerOpen || pokemonDrawerOpen) && (
+        <div
+          className="fixed inset-0 z-[115] bg-slate-950/25"
+          onClick={() => {
+            setCustomDrawerOpen(false);
+            setPokemonDrawerOpen(false);
+          }}
+        />
+      )}
+
+      {/* Top-Left Clickable Theme Switcher Pill (replaces static brand badge!) */}
+      <div
+        ref={themeMenuRef}
+        className={`fixed top-3.5 left-4 z-[105] transition-all duration-500 ${
+          toolbarVisible ? 'translate-y-0 opacity-100' : '-translate-y-3 pointer-events-none opacity-0'
+        }`}
+      >
+        <button
+          type="button"
+          onClick={() => {
+            const next = !themeMenuOpen;
+            closeAllPanels();
+            setThemeMenuOpen(next);
+          }}
+          className="flex items-center gap-1.5 rounded-full border border-white/35 bg-slate-950/45 px-3 py-1.5 text-sm font-black tracking-wide text-white shadow-xl backdrop-blur-md transition hover:bg-slate-900/75 active:scale-95 cursor-pointer"
+        >
+          <span className="text-base leading-none">{activeThemeMeta.badge}</span>
+          <span className="font-display drop-shadow">{activeThemeMeta.label}</span>
+          <ChevronDown
+            className={`h-4 w-4 text-sky-200 transition-transform duration-200 ${
+              themeMenuOpen ? 'rotate-180' : ''
+            }`}
+          />
+        </button>
+
+        {/* Compact 2×3 Ocean Theme Popover */}
+        <div
+          className={`mt-2 w-[236px] origin-top-left rounded-2xl border border-white/25 bg-slate-900/94 p-2.5 text-white shadow-2xl backdrop-blur-xl transition-all duration-200 ease-out ${
+            themeMenuOpen
+              ? 'scale-100 opacity-100'
+              : 'pointer-events-none scale-95 opacity-0'
+          }`}
+        >
+          <div className="mb-1.5 flex items-center justify-between px-1">
+            <span className="text-[11px] font-bold tracking-wider text-sky-200/80">
+              切換海洋場景
+            </span>
+            <span className="text-[10px] text-sky-200/60">
+              {effectiveTime === 'day' ? '☀️ 白天' : effectiveTime === 'sunset' ? '🌇 黃昏' : '🌙 黑夜'}
+            </span>
+          </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            {(['dave_pixel', 'winds_waves', 'abyss', 'volcano', 'aurora', 'sakura'] as AquariumTheme[]).map((key) => {
+              const meta = THEME_META[key];
+              const active = settings.theme === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => {
+                    onUpdateSettings({ theme: key });
+                    setThemeMenuOpen(false);
+                  }}
+                  className={`flex flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2 text-center transition cursor-pointer ${
+                    active
+                      ? 'border-teal-300 bg-teal-500/25 shadow-md'
+                      : 'border-white/15 bg-white/10 hover:bg-white/15'
+                  }`}
+                >
+                  <span className="text-lg leading-none">{meta.badge}</span>
+                  <span className="text-[11px] font-bold leading-tight">{meta.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
       {/* Top-Right Collapsible Vertical Toolbar */}
       <div
         ref={toolbarRef}
@@ -592,20 +685,6 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
               }}
             >
               <Search className="h-4 w-4" />
-            </ToolbarButton>
-
-            {/* 10. 場景切換 */}
-            <ToolbarButton
-              title="切換海洋場景"
-              active={settingsOpen}
-              onClick={() => {
-                const next = !settingsOpen;
-                closeAllPanels();
-                setSettingsOpen(next);
-                setMenuExpanded(false);
-              }}
-            >
-              <Palette className="h-4 w-4 text-teal-300" />
             </ToolbarButton>
           </div>
       </div>
@@ -846,68 +925,6 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
                 </button>
               );
             })}
-          </div>
-        </div>
-      </div>
-
-      {/* COMPACT NARROW SETTINGS DRAWER (zero scrolling needed!) */}
-      <div
-        className={`fixed inset-y-0 right-0 z-[120] w-full max-w-[260px] border-l border-white/20 bg-slate-900/94 text-white shadow-2xl backdrop-blur-xl transition-transform duration-300 ${
-          settingsOpen ? 'translate-x-0' : 'translate-x-full'
-        }`}
-      >
-        <div className="flex h-full flex-col">
-          <div className="flex items-center justify-between border-b border-white/15 px-4 py-3.5">
-            <div>
-              <h2 className="font-display text-base font-bold tracking-wide">水族箱設定</h2>
-              <p className="text-[11px] text-sky-200/70">
-                {effectiveTime === 'day'
-                  ? '☀️ 白天'
-                  : effectiveTime === 'sunset'
-                  ? '🌇 黃昏'
-                  : '🌙 黑夜'}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setSettingsOpen(false)}
-              className="rounded-full p-1.5 text-white/75 transition hover:bg-white/15 hover:text-white cursor-pointer"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-
-          <div className="flex-1 space-y-4 overflow-y-auto p-3.5">
-            {/* 6 Ocean Styles in sleek 2x3 grid (auto-closes drawer on click!) */}
-            <section>
-              <h3 className="mb-2 text-[11px] font-bold tracking-wider text-sky-200/80 uppercase">
-                海洋風格（6 種場景）
-              </h3>
-              <div className="grid grid-cols-2 gap-1.5">
-                {(['dave_pixel', 'winds_waves', 'abyss', 'volcano', 'aurora', 'sakura'] as AquariumTheme[]).map((key) => {
-                  const meta = THEME_META[key];
-                  const active = settings.theme === key;
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => {
-                        onUpdateSettings({ theme: key });
-                        setSettingsOpen(false);
-                      }}
-                      className={`flex flex-col items-center justify-center gap-1 rounded-2xl border px-2 py-2.5 text-center transition cursor-pointer ${
-                        active
-                          ? 'border-teal-300 bg-teal-500/25 shadow-md'
-                          : 'border-white/15 bg-white/10 hover:bg-white/15'
-                      }`}
-                    >
-                      <span className="text-xl">{meta.badge}</span>
-                      <div className="text-[11px] font-bold leading-tight">{meta.label}</div>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
           </div>
         </div>
       </div>

@@ -588,13 +588,23 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
           </div>
         )}
 
-        {/* HILARIOUS WATER-SPOUTING POKÉMON peeks in FIRST lower near waterline, then blasts water from mouth! */}
+        {/* HILARIOUS WATER-SPOUTING POKÉMON peeks in low near waterline & gets partially submerged as water rises! */}
         <div
-          className={`pointer-events-none absolute right-[1%] top-[6%] sm:top-[6.5%] z-[25] flex items-center justify-center transition-all duration-500 ease-out ${
+          className={`pointer-events-none absolute right-[1%] top-[10.5%] sm:top-[11.5%] z-[25] flex items-center justify-center transition-all duration-500 ease-out ${
             spouterVisible
               ? 'translate-x-0 opacity-100 scale-100'
               : 'translate-x-[120%] opacity-0 scale-95'
           }`}
+          style={
+            isPouringWater
+              ? {
+                  WebkitMaskImage:
+                    'linear-gradient(to bottom, black 58%, rgba(0,0,0,0.55) 82%, rgba(0,0,0,0.22) 100%)',
+                  maskImage:
+                    'linear-gradient(to bottom, black 58%, rgba(0,0,0,0.55) 82%, rgba(0,0,0,0.22) 100%)',
+                }
+              : undefined
+          }
         >
           <img
             src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/${spouterDex}.gif`}
@@ -663,22 +673,6 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
           onTransitionComplete={handleTransitionComplete}
           foregroundOnly
         />
-
-        {/* Brand Mark with Magikarp Icon */}
-        <div
-          className={`pointer-events-none fixed top-3.5 left-4 z-[95] flex items-center gap-2 rounded-full border border-white/30 bg-slate-950/35 px-3 py-1 backdrop-blur-md transition-all duration-500 ${
-            uiVisible ? 'translate-y-0 opacity-100' : '-translate-y-3 opacity-0'
-          }`}
-        >
-          <img
-            src="/icon-192.png"
-            alt="親子水族館"
-            className="aqua-pixelated h-5 w-5 rounded-full"
-          />
-          <span className="font-display text-sm font-black tracking-wide text-white drop-shadow">
-            親子水族館
-          </span>
-        </div>
       </div>
 
       <ControlOverlays
