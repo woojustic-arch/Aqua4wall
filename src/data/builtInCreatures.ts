@@ -65,8 +65,17 @@ interface Gen1WaterPreset {
   facingDirection: FacingDirection;
 }
 
+export function getPokemonGeneration(dexId?: number): 1 | 2 | 3 | 4 | null {
+  if (!dexId) return null;
+  if (dexId <= 151) return 1;
+  if (dexId <= 251) return 2;
+  if (dexId <= 386) return 3;
+  if (dexId <= 493) return 4;
+  return null;
+}
+
 /**
- * Curated 40 pure aquatic Gen 1–4 Water-type Pokémon whose Gen 5 animated pixel sprites
+ * Curated 39 pure aquatic Gen 1–4 Water-type Pokémon whose Gen 5 animated pixel sprites
  * look genuinely alive swimming, floating, gliding, or creeping underwater.
  */
 const AQUATIC_PRESET_POKEMON: Gen1WaterPreset[] = [
@@ -340,15 +349,6 @@ const AQUATIC_PRESET_POKEMON: Gen1WaterPreset[] = [
     trivia: '雖然外表樸素不起眼，卻非常頑強，能在任何水域自在生存！',
     movementMode: 'swimmer',
     size: 'S',
-    facingDirection: 'left',
-  },
-  {
-    dexId: 350,
-    name: '美納斯',
-    types: ['水'],
-    trivia: '被公認為「世界最美的寶可夢」，鱗片會在光束下閃耀七彩光澤！',
-    movementMode: 'serpent',
-    size: 'L',
     facingDirection: 'left',
   },
   {

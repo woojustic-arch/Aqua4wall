@@ -152,10 +152,13 @@ function initPhysics(
     y = -14;
     vx = (Math.random() - 0.5) * 3;
     vy = 18;
-    enterDelay = isNewArrival ? 0 : staggerIndex * 0.1;
+    enterDelay = isNewArrival ? 0 : 0.25 + staggerIndex * 0.35 + Math.random() * 0.8;
     diving = true;
   } else if (enterMode === 'side') {
-    enterDelay = staggerIndex * 0.1;
+    // Organic scattered entry on initial load / refresh (no marching platoon!)
+    enterDelay = Math.min(6.0, 0.2 + staggerIndex * (0.22 + Math.random() * 0.35) + Math.random() * 0.6);
+    x = dir === 1 ? -14 - Math.random() * 10 : 114 + Math.random() * 10;
+    vx = dir * (4.5 + Math.random() * 4.5);
   } else {
     x = -18;
     enterDelay = 0;
@@ -361,11 +364,12 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
       } else if (isActive && !existing.inActivePool) {
         existing.inActivePool = true;
         existing.enterMode = 'side';
-        existing.enterDelay = stagger++ * 0.1;
+        existing.enterDelay = Math.min(5.0, 0.2 + stagger++ * (0.28 + Math.random() * 0.35) + Math.random() * 0.5);
         existing.diving = false;
         existing.wasAboveWater = false;
         existing.dir = Math.random() > 0.5 ? 1 : -1;
-        existing.x = existing.dir === 1 ? -12 : 112;
+        existing.x = existing.dir === 1 ? -14 - Math.random() * 8 : 114 + Math.random() * 8;
+        existing.vx = existing.dir * (4.5 + Math.random() * 4.5);
       } else if (!isActive && existing.inActivePool) {
         existing.inActivePool = false;
         existing.enterMode = 'exit';

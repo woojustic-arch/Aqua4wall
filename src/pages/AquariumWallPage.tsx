@@ -27,6 +27,8 @@ import {
   toggleCreatureVisibility,
   updateCreature,
 } from '../services/aquariumStore';
+import { getPokemonGeneration } from '../data/builtInCreatures';
+
 import { aquaAudio } from '../utils/audio';
 
 const BACKDROP_BASES: Record<AquariumTheme, string> = {
@@ -211,6 +213,16 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
   const handleToggleAllPokemon = async (visible: boolean) => {
     const targets = creatures.filter((c) => c.isSample);
     setCreatures((prev) => prev.map((c) => (c.isSample ? { ...c, visible } : c)));
+    await Promise.all(targets.map((c) => toggleCreatureVisibility(c.id, visible)));
+  };
+
+  const handleToggleGeneration = async (gen: 1 | 2 | 3 | 4, visible: boolean) => {
+    const targets = creatures.filter((c) => c.isSample && getPokemonGeneration(c.dexId) === gen);
+    setCreatures((prev) =>
+      prev.map((c) =>
+        c.isSample && getPokemonGeneration(c.dexId) === gen ? { ...c, visible } : c
+      )
+    );
     await Promise.all(targets.map((c) => toggleCreatureVisibility(c.id, visible)));
   };
 
@@ -532,6 +544,7 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
         creatures={creatures}
         onToggleCreature={handleToggleCreature}
         onToggleAllPokemon={handleToggleAllPokemon}
+        onToggleGeneration={handleToggleGeneration}
         onToggleShiny={handleToggleShiny}
         onUpdateCreature={handleUpdateCreature}
         onDeleteCreature={handleDeleteCreature}

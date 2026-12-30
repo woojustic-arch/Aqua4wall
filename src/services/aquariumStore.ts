@@ -97,12 +97,15 @@ function readLocalCreatures(): Creature[] {
       localStorage.setItem(STORAGE_KEY_CREATURES, JSON.stringify(samples));
       return samples;
     }
-    const parsedList: Creature[] = parsed.map((c) => ({
-      ...(c as Creature),
-      facingDirection: (c.facingDirection === 'left' ? 'left' : 'right') as FacingDirection,
-      visible: c.visible ?? true,
-      isShiny: Boolean(c.isShiny),
-    }));
+    const parsedList: Creature[] = parsed
+      .map((c) => ({
+        ...(c as Creature),
+        facingDirection: (c.facingDirection === 'left' ? 'left' : 'right') as FacingDirection,
+        visible: c.visible ?? true,
+        isShiny: Boolean(c.isShiny),
+      }))
+      // Drop removed preset Pokémon (e.g. Milotic #350) cleanly for existing browsers
+      .filter((c) => c.id !== 'sample-pkmn-350');
     // Automatically append any newly added built-in presets (e.g., Gen 2) without losing user uploads
     const existingIds = new Set(parsedList.map((c) => c.id));
     const missingPresets = createSampleCreatures().filter((p) => !existingIds.has(p.id));

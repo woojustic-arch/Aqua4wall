@@ -47,7 +47,7 @@ import {
   TimeMode,
   TimeOfDay,
 } from '../types/aquarium';
-import { getCreatureSpriteUrls } from '../data/builtInCreatures';
+import { getCreatureSpriteUrls, getPixelAnimatedUrl, getPokemonGeneration } from '../data/builtInCreatures';
 import { isSupabaseConfigured } from '../services/aquariumStore';
 
 interface ControlOverlaysProps {
@@ -60,6 +60,7 @@ interface ControlOverlaysProps {
   creatures: Creature[];
   onToggleCreature: (id: string, visible: boolean) => void;
   onToggleAllPokemon: (visible: boolean) => void;
+  onToggleGeneration: (gen: 1 | 2 | 3 | 4, visible: boolean) => void;
   onToggleShiny: (id: string, isShiny: boolean) => void;
   onUpdateCreature: (
     id: string,
@@ -117,6 +118,7 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
   creatures,
   onToggleCreature,
   onToggleAllPokemon,
+  onToggleGeneration,
   onToggleShiny,
   onUpdateCreature,
   onDeleteCreature,
@@ -680,8 +682,85 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
             </button>
           </div>
 
-          <div className="aqua-scroll flex-1 space-y-2 overflow-y-auto p-3.5">
-            {pokemonList.map(renderCreatureRow)}
+          <div className="aqua-scroll flex-1 space-y-3 overflow-y-auto p-3.5">
+            {/* Max Visible Creature Cap Slider moved right into Pokémon Dex Drawer! */}
+            <div className="rounded-2xl border border-sky-400/25 bg-sky-950/45 p-3.5">
+              <div className="mb-1.5 flex items-center justify-between">
+                <span className="text-xs font-bold text-sky-100">畫面同時顯示總數</span>
+                <span className="rounded-full bg-sky-500/35 px-2.5 py-0.5 text-xs font-black text-sky-200">
+                  最多 {settings.maxVisibleCreatures} 隻
+                </span>
+              </div>
+              <input
+                type="range"
+                min={4}
+                max={40}
+                value={settings.maxVisibleCreatures}
+                onChange={(e) =>
+                  onUpdateSettings({ maxVisibleCreatures: Number(e.target.value) })
+                }
+                className="aqua-slider w-full"
+              />
+              <p className="mt-1 text-[10px] text-sky-200/70">
+                超過上限的寶可夢會游到畫面外休息，並定時輪替登場。
+              </p>
+            </div>
+
+            {/* Generation Switcher Cards (Gen 1–4) */}
+            {(
+              [
+                { gen: 1 as const, label: '第一世代', region: '關都地區', icons: [129, 130, 120] },
+                { gen: 2 as const, label: '第二世代', region: '城都地區', icons: [170, 226, 230] },
+                { gen: 3 as const, label: '第三世代', region: '豐緣地區', icons: [318, 320, 339] },
+                { gen: 4 as const, label: '第四世代', region: '神奧地區', icons: [456, 457, 458] },
+              ]
+            ).map(({ gen, label, region, icons }) => {
+              const genList = pokemonList.filter((c) => getPokemonGeneration(c.dexId) === gen);
+              const visibleCount = genList.filter((c) => c.visible).length;
+              const isOn = visibleCount > 0;
+              return (
+                <button
+                  key={gen}
+                  type="button"
+                  onClick={() => onToggleGeneration(gen, !isOn)}
+                  className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition cursor-pointer ${
+                    isOn
+                      ? 'border-sky-300/55 bg-sky-500/20 shadow-md hover:bg-sky-500/28'
+                      : 'border-white/10 bg-white/5 opacity-60 hover:opacity-85'
+                  }`}
+                >
+                  <div className="flex shrink-0 -space-x-2">
+                    {icons.map((dex) => (
+                      <img
+                        key={dex}
+                        src={getPixelAnimatedUrl(dex)}
+                        alt=""
+                        draggable={false}
+                        className="aqua-pixelated h-9 w-9 rounded-full border border-white/20 bg-slate-950/60 object-contain p-0.5"
+                      />
+                    ))}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-sm font-black text-white">{label}</span>
+                      <span className="text-[10px] font-medium text-sky-200/75">{region}</span>
+                    </div>
+                    <div className="mt-0.5 text-[11px] font-bold text-sky-200/85">
+                      {visibleCount} / {genList.length} 隻啟用
+                    </div>
+                  </div>
+                  <span
+                    className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-black transition ${
+                      isOn
+                        ? 'bg-emerald-400 text-slate-950'
+                        : 'bg-white/15 text-white/75'
+                    }`}
+                  >
+                    {isOn ? '開' : '關'}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -748,26 +827,6 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
                   );
                 })}
               </div>
-            </section>
-
-            {/* Max Visible Creature Cap Slider */}
-            <section>
-              <div className="mb-1 flex items-center justify-between">
-                <h3 className="text-xs font-bold text-sky-200/85">顯示生物上限</h3>
-                <span className="rounded-full bg-sky-500/30 px-2 py-0.5 text-[11px] font-black text-sky-200">
-                  {settings.maxVisibleCreatures} 隻
-                </span>
-              </div>
-              <input
-                type="range"
-                min={4}
-                max={40}
-                value={settings.maxVisibleCreatures}
-                onChange={(e) =>
-                  onUpdateSettings({ maxVisibleCreatures: Number(e.target.value) })
-                }
-                className="aqua-slider w-full"
-              />
             </section>
 
             {/* Floating Surface Props Count Slider */}
