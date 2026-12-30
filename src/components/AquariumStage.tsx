@@ -11,7 +11,7 @@ import {
   WATERLINE_RATIO,
   getGrowthProgress,
 } from '../types/aquarium';
-import { getCreatureSpriteUrls } from '../data/builtInCreatures';
+import { getCreatureSpriteUrls, getRealisticPokemonScale } from '../data/builtInCreatures';
 import { pixelateDataUrl } from '../utils/pixelate';
 import { aquaAudio } from '../utils/audio';
 
@@ -1184,7 +1184,8 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
 
         const spawnScale = st.spawnTimer > 0 ? 1 + Math.sin(st.spawnTimer * 5) * 0.2 : 1;
         const dragScale = st.isDragging ? 1.15 : 1;
-        const rawScale = sizeMeta.scale * depthScale * growth.multiplier * spawnScale * dragScale;
+        const baseScale = getRealisticPokemonScale(creature.dexId, sizeMeta.scale);
+        const rawScale = baseScale * depthScale * growth.multiplier * spawnScale * dragScale;
         const approxPx = BASE_BOX_W * rawScale;
 
         const isTinySilhouette = !st.isDragging && approxPx < MIN_PIXEL_SIZE;
@@ -1206,13 +1207,26 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
           : String(depthOpacity.toFixed(2));
         el.style.pointerEvents = 'auto';
 
+        // Atmospheric depth cue: ONLY distant creatures (depth < 0.45) get subtle grayscale + light blur!
+        const farFactor = st.isDragging ? 0 : Math.max(0, (0.45 - depth) / 0.45);
+        const grayAmt = (farFactor * 0.52).toFixed(2);
+        const blurPx = (farFactor * 1.25).toFixed(2);
+
         if (isTinySilhouette) {
           el.style.filter = 'brightness(0) saturate(100%) invert(82%) sepia(24%) hue-rotate(175deg) brightness(96%)';
         } else if (isNight) {
           const sat = (0.78 + depth * 0.3).toFixed(2);
-          el.style.filter = `saturate(${sat}) brightness(0.92) drop-shadow(0 0 6px rgba(147,213,255,0.68))`;
+          const bright = (0.94 - farFactor * 0.22).toFixed(2);
+          el.style.filter =
+            farFactor > 0.04
+              ? `grayscale(${grayAmt}) blur(${blurPx}px) saturate(${sat}) brightness(${bright})`
+              : `saturate(${sat}) brightness(0.92) drop-shadow(0 0 6px rgba(147,213,255,0.68))`;
         } else {
-          el.style.filter = `saturate(${(0.75 + depth * 0.35).toFixed(2)}) brightness(${(0.8 + depth * 0.28).toFixed(2)})`;
+          const bright = (0.82 + depth * 0.26 - farFactor * 0.1).toFixed(2);
+          el.style.filter =
+            farFactor > 0.04
+              ? `grayscale(${grayAmt}) blur(${blurPx}px) saturate(${(0.78 + depth * 0.32).toFixed(2)}) brightness(${bright})`
+              : `saturate(${(0.8 + depth * 0.32).toFixed(2)}) brightness(${bright})`;
         }
 
         el.style.zIndex = st.isDragging ? '28' : String(5 + Math.round(depth * 20));

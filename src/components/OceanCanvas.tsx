@@ -672,27 +672,133 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
       };
 
       const drawDistantHorizon = (waterY: number, pSkyX: number, wd: number, ws: number, wn: number) => {
-        // Distant misty mountain / island silhouette resting softly along the live waterline
+        const curTheme = themeRef.current;
+        const mH = Math.min(92, Math.max(54, height * WATERLINE_RATIO * 0.68));
         ctx.save();
-        const farCol = mix3([122, 194, 226], [192, 118, 128], [16, 36, 68], wd, ws, wn, 0.42);
-        ctx.fillStyle = farCol;
-        ctx.beginPath();
-        ctx.moveTo(-40, waterY + 8);
-        ctx.quadraticCurveTo(width * 0.08 + pSkyX * 0.3, waterY - 26, width * 0.19 + pSkyX * 0.3, waterY - 6);
-        ctx.quadraticCurveTo(width * 0.31 + pSkyX * 0.3, waterY - 34, width * 0.42 + pSkyX * 0.3, waterY - 4);
-        ctx.lineTo(width * 0.48 + pSkyX * 0.3, waterY + 8);
-        ctx.closePath();
-        ctx.fill();
 
-        const farCol2 = mix3([92, 168, 206], [156, 86, 108], [12, 28, 56], wd, ws, wn, 0.48);
-        ctx.fillStyle = farCol2;
-        ctx.beginPath();
-        ctx.moveTo(width * 0.62 + pSkyX * 0.35, waterY + 8);
-        ctx.quadraticCurveTo(width * 0.74 + pSkyX * 0.35, waterY - 24, width * 0.85 + pSkyX * 0.35, waterY - 12);
-        ctx.quadraticCurveTo(width * 0.94 + pSkyX * 0.35, waterY - 30, width + 40, waterY - 6);
-        ctx.lineTo(width + 40, waterY + 8);
-        ctx.closePath();
-        ctx.fill();
+        if (curTheme === 'aurora') {
+          // Tall jagged snow-capped glacial mountain range
+          ctx.fillStyle = mix3([58, 124, 168], [84, 92, 148], [18, 38, 72], wd, ws, wn, 0.72);
+          ctx.beginPath();
+          ctx.moveTo(-40, waterY + 10);
+          ctx.lineTo(width * 0.08 + pSkyX * 0.25, waterY - mH * 0.92);
+          ctx.lineTo(width * 0.17 + pSkyX * 0.25, waterY - mH * 0.36);
+          ctx.lineTo(width * 0.27 + pSkyX * 0.25, waterY - mH * 1.12);
+          ctx.lineTo(width * 0.38 + pSkyX * 0.25, waterY - mH * 0.28);
+          ctx.lineTo(width * 0.5 + pSkyX * 0.25, waterY - mH * 0.68);
+          ctx.lineTo(width * 0.64 + pSkyX * 0.25, waterY - mH * 0.25);
+          ctx.lineTo(width * 0.76 + pSkyX * 0.25, waterY - mH * 1.05);
+          ctx.lineTo(width * 0.87 + pSkyX * 0.25, waterY - mH * 0.42);
+          ctx.lineTo(width * 0.96 + pSkyX * 0.25, waterY - mH * 0.78);
+          ctx.lineTo(width + 40, waterY + 10);
+          ctx.closePath();
+          ctx.fill();
+
+          // Snow caps along sunlit ridges
+          ctx.fillStyle = mix3([240, 249, 255], [224, 218, 252], [186, 222, 248], wd, ws, wn, 0.68);
+          [
+            [0.08, 0.92],
+            [0.27, 1.12],
+            [0.76, 1.05],
+          ].forEach(([px, hF]) => {
+            const tx = width * px + pSkyX * 0.25;
+            const ty = waterY - mH * hF;
+            ctx.beginPath();
+            ctx.moveTo(tx, ty);
+            ctx.lineTo(tx - 24, ty + 24);
+            ctx.lineTo(tx - 6, ty + 16);
+            ctx.lineTo(tx + 8, ty + 22);
+            ctx.lineTo(tx + 24, ty + 24);
+            ctx.closePath();
+            ctx.fill();
+          });
+        } else if (curTheme === 'sakura') {
+          // Graceful Mt. Fuji-inspired distant peak flanked by soft misty ridges
+          ctx.fillStyle = mix3([136, 168, 178], [184, 128, 148], [32, 42, 64], wd, ws, wn, 0.56);
+          ctx.beginPath();
+          ctx.moveTo(-40, waterY + 10);
+          ctx.quadraticCurveTo(width * 0.14 + pSkyX * 0.22, waterY - mH * 0.62, width * 0.34 + pSkyX * 0.22, waterY - mH * 0.2);
+          ctx.lineTo(width * 0.42 + pSkyX * 0.22, waterY + 10);
+          ctx.closePath();
+          ctx.fill();
+
+          // Hero snow-capped mountain
+          const fx = width * 0.66 + pSkyX * 0.28;
+          ctx.fillStyle = mix3([108, 142, 168], [156, 102, 134], [28, 38, 62], wd, ws, wn, 0.72);
+          ctx.beginPath();
+          ctx.moveTo(fx - 155, waterY + 10);
+          ctx.quadraticCurveTo(fx - 56, waterY - mH * 0.35, fx - 18, waterY - mH * 1.15);
+          ctx.lineTo(fx + 18, waterY - mH * 1.15);
+          ctx.quadraticCurveTo(fx + 56, waterY - mH * 0.35, fx + 155, waterY + 10);
+          ctx.closePath();
+          ctx.fill();
+
+          // Crisp snow cap
+          ctx.fillStyle = mix3([255, 250, 252], [254, 224, 228], [214, 228, 248], wd, ws, wn, 0.85);
+          ctx.beginPath();
+          ctx.moveTo(fx - 18, waterY - mH * 1.15);
+          ctx.lineTo(fx + 18, waterY - mH * 1.15);
+          ctx.lineTo(fx + 44, waterY - mH * 0.72);
+          ctx.lineTo(fx + 18, waterY - mH * 0.82);
+          ctx.lineTo(fx, waterY - mH * 0.68);
+          ctx.lineTo(fx - 16, waterY - mH * 0.8);
+          ctx.lineTo(fx - 44, waterY - mH * 0.72);
+          ctx.closePath();
+          ctx.fill();
+        } else if (curTheme === 'volcano') {
+          // Multi-tiered jagged volcanic mountain range framing the horizon
+          ctx.fillStyle = mix3([68, 56, 68], [96, 48, 52], [24, 16, 26], wd, ws, wn, 0.74);
+          ctx.beginPath();
+          ctx.moveTo(-40, waterY + 10);
+          ctx.lineTo(width * 0.06 + pSkyX * 0.25, waterY - mH * 0.88);
+          ctx.lineTo(width * 0.16 + pSkyX * 0.25, waterY - mH * 0.38);
+          ctx.lineTo(width * 0.28 + pSkyX * 0.25, waterY - mH * 0.96);
+          ctx.lineTo(width * 0.44 + pSkyX * 0.25, waterY - mH * 0.26);
+          ctx.lineTo(width * 0.7 + pSkyX * 0.25, waterY - mH * 0.86);
+          ctx.lineTo(width * 0.84 + pSkyX * 0.25, waterY - mH * 0.48);
+          ctx.lineTo(width * 0.95 + pSkyX * 0.25, waterY - mH * 0.92);
+          ctx.lineTo(width + 40, waterY + 10);
+          ctx.closePath();
+          ctx.fill();
+        } else if (curTheme === 'winds_waves') {
+          // Double-layered lush emerald volcanic island peaks!
+          ctx.fillStyle = mix3([56, 152, 178], [168, 98, 118], [18, 46, 76], wd, ws, wn, 0.6);
+          ctx.beginPath();
+          ctx.moveTo(-40, waterY + 10);
+          ctx.quadraticCurveTo(width * 0.12 + pSkyX * 0.22, waterY - mH * 0.92, width * 0.26 + pSkyX * 0.22, waterY - mH * 0.28);
+          ctx.quadraticCurveTo(width * 0.38 + pSkyX * 0.22, waterY - mH * 0.78, width * 0.5 + pSkyX * 0.22, waterY - mH * 0.14);
+          ctx.lineTo(width * 0.54 + pSkyX * 0.22, waterY + 10);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = mix3([38, 134, 158], [142, 78, 102], [14, 38, 66], wd, ws, wn, 0.68);
+          ctx.beginPath();
+          ctx.moveTo(width * 0.58 + pSkyX * 0.28, waterY + 10);
+          ctx.quadraticCurveTo(width * 0.72 + pSkyX * 0.28, waterY - mH * 0.88, width * 0.85 + pSkyX * 0.28, waterY - mH * 0.42);
+          ctx.quadraticCurveTo(width * 0.94 + pSkyX * 0.28, waterY - mH * 0.96, width + 40, waterY - mH * 0.24);
+          ctx.lineTo(width + 40, waterY + 10);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          // Layered atmospheric coastal mountain ridges for Reef & Abyss!
+          ctx.fillStyle = mix3([84, 166, 206], [176, 108, 122], [14, 34, 66], wd, ws, wn, 0.52);
+          ctx.beginPath();
+          ctx.moveTo(-40, waterY + 10);
+          ctx.quadraticCurveTo(width * 0.1 + pSkyX * 0.22, waterY - mH * 0.82, width * 0.22 + pSkyX * 0.22, waterY - mH * 0.34);
+          ctx.quadraticCurveTo(width * 0.34 + pSkyX * 0.22, waterY - mH * 0.94, width * 0.46 + pSkyX * 0.22, waterY - mH * 0.22);
+          ctx.lineTo(width * 0.52 + pSkyX * 0.22, waterY + 10);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = mix3([68, 146, 188], [148, 84, 106], [12, 28, 54], wd, ws, wn, 0.58);
+          ctx.beginPath();
+          ctx.moveTo(width * 0.58 + pSkyX * 0.28, waterY + 10);
+          ctx.quadraticCurveTo(width * 0.72 + pSkyX * 0.28, waterY - mH * 0.76, width * 0.84 + pSkyX * 0.28, waterY - mH * 0.36);
+          ctx.quadraticCurveTo(width * 0.94 + pSkyX * 0.28, waterY - mH * 0.88, width + 40, waterY - mH * 0.24);
+          ctx.lineTo(width + 40, waterY + 10);
+          ctx.closePath();
+          ctx.fill();
+        }
         ctx.restore();
       };
 

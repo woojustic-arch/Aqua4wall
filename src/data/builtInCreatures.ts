@@ -90,6 +90,26 @@ export function getPokemonGeneration(dexId?: number): PokemonGeneration | null {
 }
 
 /**
+ * 5-tier compressed realistic height scale based on official Pokédex heights
+ * so tiny fish (0.2m Wishiwashi) stay cute & readable while giants (12m Dondozo) feel huge!
+ */
+const TIER_TINY = new Set([60, 72, 90, 116, 138, 140, 170, 211, 223, 366, 456, 489, 602, 686, 690, 692, 746, 751, 771, 846, 852, 871, 960, 978]);
+const TIER_SMALL = new Set([118, 120, 129, 139, 222, 224, 318, 339, 340, 349, 369, 370, 458, 550, 618, 779]);
+const TIER_MEDIUM = new Set([91, 117, 119, 121, 171, 230, 367, 368, 457, 592, 594, 603, 693, 847, 963, 964, 976]);
+const TIER_LARGE = new Set([73, 226, 319, 320, 593, 604, 687, 691, 904]);
+const TIER_GIANT = new Set([130, 781, 977]);
+
+export function getRealisticPokemonScale(dexId: number | undefined, fallbackScale: number): number {
+  if (!dexId) return fallbackScale;
+  if (TIER_GIANT.has(dexId)) return 1.72;
+  if (TIER_LARGE.has(dexId)) return 1.42;
+  if (TIER_MEDIUM.has(dexId)) return 1.12;
+  if (TIER_SMALL.has(dexId)) return 0.9;
+  if (TIER_TINY.has(dexId)) return 0.68;
+  return fallbackScale;
+}
+
+/**
  * Curated 69 pure aquatic Gen 1–9 Water/Ocean Pokémon whose animated sprites
  * look genuinely alive swimming, floating, gliding, or creeping underwater.
  */
