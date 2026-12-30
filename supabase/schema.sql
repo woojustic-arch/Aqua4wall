@@ -14,7 +14,10 @@ create table if not exists public.creatures (
   created_at timestamptz default now()
 );
 
--- 2. 開啟 Row Level Security 並允許公開展示與共創上傳
+-- 2. 授予公開角色資料表權限並開啟 Row Level Security
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on table public.creatures to anon, authenticated;
+
 alter table public.creatures enable row level security;
 
 drop policy if exists "Allow public read creatures" on public.creatures;
@@ -37,8 +40,19 @@ create policy "Allow public delete creatures"
   on public.creatures for delete
   using (true);
 
--- 3. 開啟 Supabase Realtime，讓主牆監聽 INSERT / UPDATE / DELETE 事件
-alter publication supabase_realtime add table public.creatures;
+-- 3. 安全開啟 Supabase Realtime（可重複執行不報錯）
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'creatures'
+  ) then
+    alter publication supabase_realtime add table public.creatures;
+  end if;
+end $$;
 
 -- 4. 建立透明 PNG 儲存桶 (Bucket)
 insert into storage.buckets (id, name, public)
