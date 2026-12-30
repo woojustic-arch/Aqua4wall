@@ -1042,92 +1042,223 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
           }
           ctx.restore();
 
-          // Theme-matched foreground reef / coral / basalt rock silhouettes for real creature occlusion!
-          ctx.save();
+          // Distinct handcrafted foreground framing per theme for real 3D creature occlusion!
           const baseRockY = height + 10;
-          const rockColL =
-            curTheme === 'volcano'
-              ? mix3([34, 28, 32], [44, 26, 28], [16, 12, 16], wd, ws, wn, 0.9)
-              : curTheme === 'abyss'
-              ? mix3([10, 24, 48], [24, 22, 46], [4, 10, 24], wd, ws, wn, 0.88)
-              : mix3([12, 54, 72], [42, 34, 52], [6, 18, 34], wd, ws, wn, 0.82);
-
-          // Left foreground rock cluster
-          ctx.fillStyle = rockColL;
-          ctx.beginPath();
-          ctx.moveTo(-20 + pFgX * 0.4, baseRockY);
-          ctx.lineTo(-20 + pFgX * 0.4, height * 0.72);
-          ctx.quadraticCurveTo(width * 0.04 + pFgX * 0.4, height * 0.68, width * 0.08 + pFgX * 0.4, height * 0.82);
-          ctx.quadraticCurveTo(width * 0.14 + pFgX * 0.4, height * 0.85, width * 0.18 + pFgX * 0.4, baseRockY);
-          ctx.closePath();
-          ctx.fill();
-
-          // Right foreground rock cluster
-          ctx.beginPath();
-          ctx.moveTo(width + 20 + pFgX * 0.4, baseRockY);
-          ctx.lineTo(width + 20 + pFgX * 0.4, height * 0.7);
-          ctx.quadraticCurveTo(width * 0.95 + pFgX * 0.4, height * 0.66, width * 0.91 + pFgX * 0.4, height * 0.81);
-          ctx.quadraticCurveTo(width * 0.86 + pFgX * 0.4, height * 0.86, width * 0.81 + pFgX * 0.4, baseRockY);
-          ctx.closePath();
-          ctx.fill();
-
-          // Subtle glowing accents inside foreground rocks (magma edge / abyss crystal / reef coral)
-          if (curTheme === 'volcano') {
-            ctx.strokeStyle = 'rgba(251,146,60,0.45)';
-            ctx.lineWidth = 2.5;
-            ctx.beginPath();
-            ctx.moveTo(width * 0.02 + pFgX * 0.4, height * 0.88);
-            ctx.lineTo(width * 0.06 + pFgX * 0.4, height * 0.81);
-            ctx.lineTo(width * 0.11 + pFgX * 0.4, height * 0.92);
-            ctx.stroke();
-          } else if (curTheme === 'abyss') {
-            ctx.fillStyle = `rgba(56,189,248,${(0.32 + 0.18 * Math.sin(t * 1.8)).toFixed(3)})`;
-            ctx.beginPath();
-            ctx.moveTo(width * 0.06 + pFgX * 0.4, height * 0.82);
-            ctx.lineTo(width * 0.078 + pFgX * 0.4, height * 0.73);
-            ctx.lineTo(width * 0.095 + pFgX * 0.4, height * 0.84);
-            ctx.closePath();
-            ctx.fill();
-            ctx.beginPath();
-            ctx.moveTo(width * 0.9 + pFgX * 0.4, height * 0.83);
-            ctx.lineTo(width * 0.922 + pFgX * 0.4, height * 0.72);
-            ctx.lineTo(width * 0.94 + pFgX * 0.4, height * 0.84);
-            ctx.closePath();
-            ctx.fill();
-          } else {
-            // Soft coral fan silhouettes on reef & lagoon themes
-            ctx.strokeStyle = mix3([244, 114, 146], [218, 128, 108], [62, 74, 108], wd, ws, wn, 0.52);
-            ctx.lineWidth = 7;
+          const drawBranchCoral = (cx: number, cy: number, scale: number, col: string) => {
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.scale(scale, scale);
+            ctx.strokeStyle = col;
             ctx.lineCap = 'round';
-            const fanX = width * 0.11 + pFgX * 0.4;
-            const fanY = height * 0.92;
+            ctx.lineJoin = 'round';
+            ctx.lineWidth = 10;
             ctx.beginPath();
-            ctx.moveTo(fanX, fanY);
-            ctx.quadraticCurveTo(fanX - 18, fanY - 38, fanX - 30, fanY - 66);
-            ctx.moveTo(fanX, fanY - 12);
-            ctx.quadraticCurveTo(fanX + 8, fanY - 46, fanX + 22, fanY - 72);
+            ctx.moveTo(0, 0);
+            ctx.lineTo(0, -52);
+            ctx.moveTo(0, -24);
+            ctx.quadraticCurveTo(-24, -40, -34, -74);
+            ctx.moveTo(-18, -44);
+            ctx.lineTo(-10, -78);
+            ctx.moveTo(0, -34);
+            ctx.quadraticCurveTo(22, -52, 34, -84);
+            ctx.moveTo(16, -54);
+            ctx.lineTo(6, -90);
             ctx.stroke();
-          }
-          ctx.restore();
+            ctx.restore();
+          };
 
-          ctx.save();
-          ctx.globalAlpha = 0.72;
-          const stemCol =
-            curTheme === 'volcano'
-              ? mix3([42, 34, 38], [58, 30, 32], [18, 14, 20], wd, ws, wn)
-              : mix3([8, 68, 68], [46, 36, 52], [3, 14, 28], wd, ws, wn);
-          const leafCol =
-            curTheme === 'volcano'
-              ? mix3([62, 46, 44], [82, 42, 38], [26, 18, 22], wd, ws, wn)
-              : mix3([12, 102, 92], [72, 54, 68], [6, 28, 44], wd, ws, wn);
-          const rimCol =
-            curTheme === 'volcano'
-              ? mix3([168, 86, 52], [218, 112, 58], [92, 42, 32], wd, ws, wn)
-              : mix3([28, 152, 134], [190, 110, 88], [16, 62, 82], wd, ws, wn);
-          for (const k of fgKelp) {
-            drawOrganicKelp(k, t, pFgX, pFgY, stemCol, leafCol, rimCol);
+          const drawSeaGrassCluster = (x: number, count: number, hMax: number, col: string, speed: number) => {
+            ctx.save();
+            ctx.fillStyle = col;
+            for (let i = 0; i < count; i++) {
+              const bx = x + (i - count / 2) * 14 + pFgX * 0.45;
+              const h = hMax * (0.62 + ((i * 37) % 10) * 0.04);
+              const sway = Math.sin(t * speed + i * 0.85) * (18 + (i % 3) * 8);
+              ctx.beginPath();
+              ctx.moveTo(bx - 5, baseRockY);
+              ctx.quadraticCurveTo(bx + sway * 0.45, baseRockY - h * 0.55, bx + sway, baseRockY - h);
+              ctx.quadraticCurveTo(bx + sway * 0.45 + 7, baseRockY - h * 0.5, bx + 5, baseRockY);
+              ctx.closePath();
+              ctx.fill();
+            }
+            ctx.restore();
+          };
+
+          if (curTheme === 'dave_pixel') {
+            // 🪸 陽光珊瑚礁: colorful branching corals + reef boulders + lush emerald kelp
+            ctx.save();
+            ctx.fillStyle = mix3([16, 62, 82], [44, 38, 56], [6, 20, 38], wd, ws, wn, 0.84);
+            ctx.beginPath();
+            ctx.moveTo(-20 + pFgX * 0.4, baseRockY);
+            ctx.quadraticCurveTo(width * 0.05 + pFgX * 0.4, height * 0.72, width * 0.16 + pFgX * 0.4, baseRockY);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(width + 20 + pFgX * 0.4, baseRockY);
+            ctx.quadraticCurveTo(width * 0.94 + pFgX * 0.4, height * 0.7, width * 0.84 + pFgX * 0.4, baseRockY);
+            ctx.fill();
+
+            drawBranchCoral(width * 0.07 + pFgX * 0.5, height * 0.94, 1.05, mix3([251, 113, 133], [244, 114, 94], [108, 62, 92], wd, ws, wn, 0.8));
+            drawBranchCoral(width * 0.13 + pFgX * 0.45, height * 0.97, 0.72, mix3([251, 146, 60], [234, 128, 72], [96, 68, 66], wd, ws, wn, 0.78));
+            drawBranchCoral(width * 0.92 + pFgX * 0.5, height * 0.95, 1.12, mix3([45, 212, 191], [192, 138, 128], [42, 108, 128], wd, ws, wn, 0.78));
+            ctx.restore();
+
+            ctx.save();
+            ctx.globalAlpha = 0.72;
+            const stemCol = mix3([8, 68, 68], [46, 36, 52], [3, 14, 28], wd, ws, wn);
+            const leafCol = mix3([12, 108, 96], [72, 54, 68], [6, 28, 44], wd, ws, wn);
+            const rimCol = mix3([34, 178, 152], [190, 110, 88], [16, 62, 82], wd, ws, wn);
+            for (const k of fgKelp) {
+              drawOrganicKelp(k, t, pFgX, pFgY, stemCol, leafCol, rimCol);
+            }
+            ctx.restore();
+          } else if (curTheme === 'winds_waves') {
+            // 🏝️ 熱帶潟湖海: lively swaying seagrass meadows + sunlit sandy limestone mounds + sea-fan
+            ctx.save();
+            ctx.fillStyle = mix3([18, 98, 108], [62, 58, 74], [8, 28, 46], wd, ws, wn, 0.78);
+            ctx.beginPath();
+            ctx.moveTo(-20 + pFgX * 0.4, baseRockY);
+            ctx.quadraticCurveTo(width * 0.08 + pFgX * 0.4, height * 0.8, width * 0.2 + pFgX * 0.4, baseRockY);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(width + 20 + pFgX * 0.4, baseRockY);
+            ctx.quadraticCurveTo(width * 0.91 + pFgX * 0.4, height * 0.79, width * 0.8 + pFgX * 0.4, baseRockY);
+            ctx.fill();
+            ctx.restore();
+
+            drawSeaGrassCluster(width * 0.06, 9, height * 0.36, mix3([16, 168, 142], [108, 128, 92], [14, 64, 72], wd, ws, wn, 0.78), 1.65);
+            drawSeaGrassCluster(width * 0.93, 9, height * 0.38, mix3([20, 184, 156], [116, 134, 98], [18, 74, 82], wd, ws, wn, 0.76), 1.55);
+            drawBranchCoral(width * 0.14 + pFgX * 0.45, height * 0.97, 0.78, mix3([244, 114, 182], [228, 132, 128], [88, 54, 88], wd, ws, wn, 0.65));
+          } else if (curTheme === 'abyss') {
+            // 🌌 幽藍深海溝: tall jagged abyssal rock spires + glowing cyan/violet crystal clusters
+            ctx.save();
+            ctx.fillStyle = mix3([8, 18, 38], [18, 16, 38], [3, 6, 18], wd, ws, wn, 0.92);
+            ctx.beginPath();
+            ctx.moveTo(-20 + pFgX * 0.4, baseRockY);
+            ctx.lineTo(width * 0.03 + pFgX * 0.4, height * 0.56);
+            ctx.lineTo(width * 0.08 + pFgX * 0.4, height * 0.74);
+            ctx.lineTo(width * 0.13 + pFgX * 0.4, height * 0.68);
+            ctx.lineTo(width * 0.19 + pFgX * 0.4, baseRockY);
+            ctx.closePath();
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(width + 20 + pFgX * 0.4, baseRockY);
+            ctx.lineTo(width * 0.96 + pFgX * 0.4, height * 0.54);
+            ctx.lineTo(width * 0.9 + pFgX * 0.4, height * 0.75);
+            ctx.lineTo(width * 0.85 + pFgX * 0.4, height * 0.69);
+            ctx.lineTo(width * 0.79 + pFgX * 0.4, baseRockY);
+            ctx.closePath();
+            ctx.fill();
+
+            const glow = 0.45 + 0.35 * Math.sin(t * 2.0);
+            ctx.fillStyle = `rgba(56,189,248,${glow.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.moveTo(width * 0.065 + pFgX * 0.4, height * 0.88);
+            ctx.lineTo(width * 0.085 + pFgX * 0.4, height * 0.69);
+            ctx.lineTo(width * 0.105 + pFgX * 0.4, height * 0.88);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = `rgba(167,139,250,${(glow * 0.9).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.moveTo(width * 0.88 + pFgX * 0.4, height * 0.9);
+            ctx.lineTo(width * 0.905 + pFgX * 0.4, height * 0.7);
+            ctx.lineTo(width * 0.93 + pFgX * 0.4, height * 0.9);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          } else if (curTheme === 'volcano') {
+            // 🌋 深海火山: sculpted dark basalt pillars + glowing pulsing magma cracks (NO green kelp!)
+            ctx.save();
+            ctx.fillStyle = mix3([28, 22, 26], [38, 20, 22], [12, 10, 14], wd, ws, wn, 0.94);
+            ctx.beginPath();
+            ctx.moveTo(-20 + pFgX * 0.4, baseRockY);
+            ctx.lineTo(-10 + pFgX * 0.4, height * 0.52);
+            ctx.lineTo(width * 0.06 + pFgX * 0.4, height * 0.66);
+            ctx.lineTo(width * 0.11 + pFgX * 0.4, height * 0.78);
+            ctx.lineTo(width * 0.18 + pFgX * 0.4, baseRockY);
+            ctx.closePath();
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(width + 20 + pFgX * 0.4, baseRockY);
+            ctx.lineTo(width + 8 + pFgX * 0.4, height * 0.5);
+            ctx.lineTo(width * 0.93 + pFgX * 0.4, height * 0.68);
+            ctx.lineTo(width * 0.88 + pFgX * 0.4, height * 0.79);
+            ctx.lineTo(width * 0.81 + pFgX * 0.4, baseRockY);
+            ctx.closePath();
+            ctx.fill();
+
+            const lava = 0.55 + 0.4 * Math.sin(t * 2.4);
+            ctx.strokeStyle = `rgba(251,113,52,${lava.toFixed(3)})`;
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(width * 0.02 + pFgX * 0.4, height * 0.95);
+            ctx.lineTo(width * 0.065 + pFgX * 0.4, height * 0.82);
+            ctx.lineTo(width * 0.105 + pFgX * 0.4, height * 0.94);
+            ctx.moveTo(width * 0.96 + pFgX * 0.4, height * 0.94);
+            ctx.lineTo(width * 0.91 + pFgX * 0.4, height * 0.8);
+            ctx.lineTo(width * 0.87 + pFgX * 0.4, height * 0.96);
+            ctx.stroke();
+            ctx.restore();
+          } else if (curTheme === 'aurora') {
+            // 🧊 極光冰海: sharp translucent glacial ice prisms & frost edges (NO green kelp!)
+            ctx.save();
+            const iceGradL = ctx.createLinearGradient(0, height * 0.56, width * 0.2, height);
+            iceGradL.addColorStop(0, 'rgba(186,230,253,0.68)');
+            iceGradL.addColorStop(0.55, 'rgba(56,189,248,0.52)');
+            iceGradL.addColorStop(1, 'rgba(14,116,144,0.75)');
+            ctx.fillStyle = iceGradL;
+            ctx.beginPath();
+            ctx.moveTo(-20 + pFgX * 0.4, baseRockY);
+            ctx.lineTo(width * 0.04 + pFgX * 0.4, height * 0.6);
+            ctx.lineTo(width * 0.09 + pFgX * 0.4, height * 0.78);
+            ctx.lineTo(width * 0.14 + pFgX * 0.4, height * 0.66);
+            ctx.lineTo(width * 0.19 + pFgX * 0.4, baseRockY);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(width + 20 + pFgX * 0.4, baseRockY);
+            ctx.lineTo(width * 0.95 + pFgX * 0.4, height * 0.58);
+            ctx.lineTo(width * 0.9 + pFgX * 0.4, height * 0.76);
+            ctx.lineTo(width * 0.85 + pFgX * 0.4, height * 0.68);
+            ctx.lineTo(width * 0.8 + pFgX * 0.4, baseRockY);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.strokeStyle = 'rgba(240,249,255,0.65)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(width * 0.04 + pFgX * 0.4, height * 0.6);
+            ctx.lineTo(width * 0.07 + pFgX * 0.4, height * 0.96);
+            ctx.moveTo(width * 0.95 + pFgX * 0.4, height * 0.58);
+            ctx.lineTo(width * 0.92 + pFgX * 0.4, height * 0.96);
+            ctx.stroke();
+            ctx.restore();
+          } else {
+            // 🌸 櫻花溫泉溪: smooth mossy river boulders + arching bamboo stems + jade grass + pink sakura petals
+            ctx.save();
+            ctx.fillStyle = mix3([38, 72, 68], [62, 62, 66], [18, 32, 34], wd, ws, wn, 0.88);
+            ctx.beginPath();
+            ctx.ellipse(width * 0.05 + pFgX * 0.4, height * 0.94, width * 0.12, height * 0.13, -0.1, 0, Math.PI * 2);
+            ctx.ellipse(width * 0.94 + pFgX * 0.4, height * 0.95, width * 0.11, height * 0.12, 0.12, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            drawSeaGrassCluster(width * 0.08, 7, height * 0.3, mix3([16, 138, 112], [72, 116, 96], [12, 56, 52], wd, ws, wn, 0.72), 1.0);
+            drawSeaGrassCluster(width * 0.92, 7, height * 0.32, mix3([20, 148, 118], [76, 122, 102], [14, 62, 56], wd, ws, wn, 0.7), 0.95);
+
+            // Drifting sunken pink sakura petals resting gently in foreground corner
+            ctx.save();
+            ctx.fillStyle = 'rgba(251,182,206,0.82)';
+            for (let i = 0; i < 6; i++) {
+              const px = (i % 2 === 0 ? width * (0.04 + i * 0.02) : width * (0.88 + (i - 1) * 0.015)) + Math.sin(t + i) * 4;
+              const py = height * (0.86 + (i % 3) * 0.035);
+              ctx.beginPath();
+              ctx.ellipse(px, py, 6, 3.2, i * 0.6 + Math.sin(t * 0.8 + i) * 0.3, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
           }
-          ctx.restore();
 
           const fgWaterY = height * (waterLevelPctRef.current / 100);
           for (const b of giantBubbles) {
