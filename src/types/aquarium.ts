@@ -34,6 +34,7 @@ export interface Creature {
   types?: string[];
   trivia?: string;
   growthHours?: GrowthCurveHours;
+  soundId?: string;
   movementMode: MovementMode;
   size: CreatureSize;
   facingDirection: FacingDirection;

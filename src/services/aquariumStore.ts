@@ -42,6 +42,7 @@ interface SupabaseCreatureRow {
 interface LocalCreatureMeta {
   facingDirection?: FacingDirection;
   growthHours?: GrowthCurveHours;
+  soundId?: string;
 }
 
 function readMetaMap(): Record<string, LocalCreatureMeta> {
@@ -77,6 +78,7 @@ function mapRowToCreature(row: SupabaseCreatureRow): Creature {
     size: row.size,
     facingDirection: dir,
     growthHours: meta.growthHours ?? 24,
+    soundId: meta.soundId,
     visible: row.is_visible ?? true,
     isSample: row.is_preset ?? false,
     createdAt: row.created_at,
@@ -278,6 +280,7 @@ export async function addCreature(input: {
   size: CreatureSize;
   facingDirection: FacingDirection;
   growthHours: GrowthCurveHours;
+  soundId?: string;
 }): Promise<AddCreatureResult> {
   const trimmedName = input.name.trim().slice(0, 12) || '深海小夥伴';
   let cloudError: string | undefined;
@@ -310,6 +313,7 @@ export async function addCreature(input: {
       saveMetaOverride(id, {
         facingDirection: input.facingDirection,
         growthHours: input.growthHours,
+        soundId: input.soundId,
       });
 
       let insertRes = await supabaseClient
@@ -348,6 +352,7 @@ export async function addCreature(input: {
         ...mapRowToCreature(insertRes.data as SupabaseCreatureRow),
         facingDirection: input.facingDirection,
         growthHours: input.growthHours,
+        soundId: input.soundId,
       };
       notifyLocalChange({ type: 'added', creature: created });
       return { creature: created, syncedToCloud: true };
@@ -371,6 +376,7 @@ export async function addCreature(input: {
     size: input.size,
     facingDirection: input.facingDirection,
     growthHours: input.growthHours,
+    soundId: input.soundId,
     visible: true,
     createdAt: new Date().toISOString(),
   };
@@ -378,6 +384,7 @@ export async function addCreature(input: {
   saveMetaOverride(created.id, {
     facingDirection: created.facingDirection,
     growthHours: created.growthHours,
+    soundId: created.soundId,
   });
   const current = readLocalCreatures();
   writeLocalCreatures([...current, created]);

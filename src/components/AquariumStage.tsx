@@ -671,7 +671,8 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
     if (!stageRef.current) return;
     const rect = stageRef.current.getBoundingClientRect();
     const relY = ((e.clientY - rect.top) / rect.height) * 100;
-    if (relY < waterLevelPctRef.current) {
+    // Give generous +4% band below waterline so mobile portrait users can easily tap sky/wave to drop berries
+    if (relY < waterLevelPctRef.current + 4) {
       dropBerriesAt(e.clientX, e.clientY);
     } else {
       knockGlassAt(e.clientX, e.clientY);
@@ -700,7 +701,11 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
     const growth = getGrowthProgress(creature);
     dragScaleRef.current = sizeMeta.scale * depthScale * growth.multiplier * 1.15;
 
-    aquaAudio.playPokemonCry(creature.dexId);
+    if (creature.dexId) {
+      aquaAudio.playPokemonCry(creature.dexId);
+    } else {
+      aquaAudio.playCustomSound(creature.soundId);
+    }
     (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId);
   };
 
@@ -710,7 +715,7 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
   ) => {
     if (draggingIdRef.current !== creature.id || !stageRef.current) return;
     const dist = Math.hypot(e.clientX - dragStartRef.current.x, e.clientY - dragStartRef.current.y);
-    if (dist > 5) dragMovedRef.current = true;
+    if (dist > 14) dragMovedRef.current = true;
 
     const rect = stageRef.current.getBoundingClientRect();
     const st = physicsRef.current.get(creature.id);

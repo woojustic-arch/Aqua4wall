@@ -10,6 +10,8 @@ import {
   SlidersHorizontal,
   Send,
   Crop,
+  RefreshCw,
+  Volume2,
 } from 'lucide-react';
 import {
   CreatureSize,
@@ -28,6 +30,11 @@ import {
   requestAiRemoveBg,
 } from '../utils/chromaKey';
 import { addCreature } from '../services/aquariumStore';
+import {
+  CustomFishSoundMeta,
+  aquaAudio,
+  pickRandomCustomSounds,
+} from '../utils/audio';
 
 interface UploadPageProps {
   onBackToWall: () => void;
@@ -74,6 +81,10 @@ export const UploadPage: React.FC<UploadPageProps> = ({ onBackToWall }) => {
   const [size, setSize] = useState<CreatureSize>('M');
   const [facingDirection, setFacingDirection] = useState<FacingDirection>('right');
   const [growthHours, setGrowthHours] = useState<GrowthCurveHours>(24);
+  const [soundChoices, setSoundChoices] = useState<CustomFishSoundMeta[]>(() =>
+    pickRandomCustomSounds(3)
+  );
+  const [soundId, setSoundId] = useState<string>(() => soundChoices[0]?.id ?? 'bubble');
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string>('');
   const [cloudWarn, setCloudWarn] = useState<string>('');
@@ -242,6 +253,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({ onBackToWall }) => {
         size,
         facingDirection,
         growthHours,
+        soundId,
       });
       if (!result.syncedToCloud && result.cloudError) {
         setCloudWarn(result.cloudError);
@@ -769,6 +781,56 @@ export const UploadPage: React.FC<UploadPageProps> = ({ onBackToWall }) => {
                       >
                         <div className="text-sm font-black">{g.label}</div>
                         <div className="text-[10px] font-bold opacity-85">{g.hint}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Icon-first Random Sound Picker (3 random choices + refresh) */}
+              <div>
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="flex items-center gap-1.5 text-sm font-black text-sky-800">
+                    <Volume2 className="h-4 w-4 text-sky-600" />
+                    叫聲
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="換一組音效"
+                    title="換一組音效"
+                    onClick={() => {
+                      const next = pickRandomCustomSounds(
+                        3,
+                        soundChoices.map((s) => s.id)
+                      );
+                      setSoundChoices(next);
+                      setSoundId(next[0].id);
+                      aquaAudio.playCustomSound(next[0].id, true);
+                    }}
+                    className="flex h-8 w-8 items-center justify-center rounded-full border border-sky-200 bg-sky-50 text-sky-600 transition hover:bg-sky-100 active:rotate-180 cursor-pointer"
+                  >
+                    <RefreshCw className="h-4 w-4" />
+                  </button>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {soundChoices.map((s) => {
+                    const active = soundId === s.id;
+                    return (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => {
+                          setSoundId(s.id);
+                          aquaAudio.playCustomSound(s.id, true);
+                        }}
+                        className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl border-2 py-2.5 transition active:scale-95 cursor-pointer ${
+                          active
+                            ? 'border-amber-400 bg-amber-400/20 shadow-md'
+                            : 'border-slate-200 bg-white hover:border-amber-300'
+                        }`}
+                      >
+                        <span className="text-2xl leading-none">{s.icon}</span>
+                        <span className="text-[11px] font-black text-slate-700">{s.label}</span>
                       </button>
                     );
                   })}

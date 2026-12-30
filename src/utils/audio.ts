@@ -1,3 +1,31 @@
+export interface CustomFishSoundMeta {
+  id: string;
+  icon: string;
+  label: string;
+}
+
+export const CUSTOM_FISH_SOUNDS: CustomFishSoundMeta[] = [
+  { id: 'bubble', icon: '🫧', label: '泡泡' },
+  { id: 'chirp', icon: '🎵', label: '啾鳴' },
+  { id: 'boing', icon: '🪀', label: '彈跳' },
+  { id: 'sparkle', icon: '✨', label: '閃亮' },
+  { id: 'whale', icon: '🐋', label: '鯨歌' },
+  { id: 'quack', icon: '🦆', label: '呱呱' },
+  { id: 'bell', icon: '🔔', label: '水鈴' },
+  { id: 'laser', icon: '⚡', label: '咻咻' },
+  { id: 'giggle', icon: '😄', label: '叮咚' },
+];
+
+export function pickRandomCustomSounds(count = 3, excludeIds: string[] = []): CustomFishSoundMeta[] {
+  const pool = CUSTOM_FISH_SOUNDS.filter((s) => !excludeIds.includes(s.id));
+  const source = pool.length >= count ? pool : [...CUSTOM_FISH_SOUNDS];
+  for (let i = source.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [source[i], source[j]] = [source[j], source[i]];
+  }
+  return source.slice(0, count);
+}
+
 class AquaAudioEngine {
   private ctx: AudioContext | null = null;
   private ambientGain: GainNode | null = null;
@@ -354,6 +382,77 @@ class AquaAudioEngine {
       src.start(now);
     } catch {
       // ignore
+    }
+  }
+
+  public playCustomSound(soundId?: string, force = false) {
+    if (!this.enabled && !force) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const tone = (
+      type: OscillatorType,
+      startFreq: number,
+      endFreq: number,
+      dur: number,
+      delay = 0,
+      vol = 0.14
+    ) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(startFreq, now + delay);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + delay + dur);
+      gain.gain.setValueAtTime(0.001, now + delay);
+      gain.gain.linearRampToValueAtTime(vol, now + delay + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + delay);
+      osc.stop(now + delay + dur + 0.02);
+    };
+
+    switch (soundId) {
+      case 'chirp':
+        tone('sine', 780, 1240, 0.09, 0, 0.13);
+        tone('sine', 960, 1480, 0.11, 0.08, 0.13);
+        break;
+      case 'boing':
+        tone('triangle', 190, 520, 0.14, 0, 0.16);
+        tone('triangle', 480, 260, 0.16, 0.11, 0.13);
+        break;
+      case 'sparkle':
+        tone('sine', 1046, 1080, 0.18, 0, 0.11);
+        tone('sine', 1318, 1360, 0.2, 0.06, 0.11);
+        tone('sine', 1568, 1640, 0.24, 0.12, 0.12);
+        break;
+      case 'whale':
+        tone('sine', 240, 130, 0.34, 0, 0.16);
+        tone('sine', 160, 220, 0.28, 0.22, 0.13);
+        break;
+      case 'quack':
+        tone('sawtooth', 420, 290, 0.11, 0, 0.09);
+        tone('sawtooth', 450, 310, 0.13, 0.11, 0.09);
+        break;
+      case 'bell':
+        tone('sine', 880, 875, 0.35, 0, 0.13);
+        tone('triangle', 1760, 1750, 0.25, 0, 0.06);
+        break;
+      case 'laser':
+        tone('square', 920, 210, 0.14, 0, 0.07);
+        tone('square', 760, 180, 0.12, 0.09, 0.06);
+        break;
+      case 'giggle':
+        tone('triangle', 523, 659, 0.1, 0, 0.14);
+        tone('triangle', 659, 784, 0.1, 0.08, 0.14);
+        tone('triangle', 784, 1046, 0.14, 0.16, 0.13);
+        break;
+      case 'bubble':
+      default:
+        tone('sine', 340, 760, 0.12, 0, 0.14);
+        tone('sine', 420, 920, 0.11, 0.08, 0.11);
+        break;
     }
   }
 

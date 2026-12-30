@@ -461,9 +461,10 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
       {/* Top-Left Clickable Theme Switcher Pill (replaces static brand badge!) */}
       <div
         ref={themeMenuRef}
-        className={`fixed top-3.5 left-4 z-[105] transition-all duration-500 ${
+        className={`fixed left-4 z-[105] transition-all duration-500 ${
           toolbarVisible ? 'translate-y-0 opacity-100' : '-translate-y-3 pointer-events-none opacity-0'
         }`}
+        style={{ top: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}
       >
         <button
           type="button"
@@ -483,12 +484,12 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
           />
         </button>
 
-        {/* Compact 2×3 Ocean Theme Popover */}
+        {/* Compact 2×4 Ocean Theme Popover (use `hidden` when closed so iOS PWA never swallows left-sky taps!) */}
         <div
           className={`mt-2 w-[236px] origin-top-left rounded-2xl border border-white/25 bg-slate-900/94 p-2.5 text-white shadow-2xl backdrop-blur-xl transition-all duration-200 ease-out ${
             themeMenuOpen
-              ? 'scale-100 opacity-100'
-              : 'pointer-events-none scale-95 opacity-0'
+              ? 'block scale-100 opacity-100'
+              : 'hidden pointer-events-none scale-95 opacity-0'
           }`}
         >
           <div className="mb-1.5 flex items-center justify-between px-1">
@@ -529,11 +530,12 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
       {/* Top-Right Collapsible Vertical Toolbar */}
       <div
         ref={toolbarRef}
-        className={`fixed top-3.5 right-3 z-[100] flex flex-col items-end gap-1.5 transition-all duration-500 ${
+        className={`fixed right-3 z-[100] flex flex-col items-end gap-1.5 transition-all duration-500 ${
           toolbarVisible
             ? 'translate-x-0 opacity-100'
             : 'translate-x-3 pointer-events-none opacity-0'
         }`}
+        style={{ top: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}
       >
         {/* Single Compact Down/Up Toggle Pill */}
         <button
