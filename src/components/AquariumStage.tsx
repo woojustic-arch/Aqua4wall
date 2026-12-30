@@ -251,8 +251,10 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
   const [bursts, setBursts] = useState<BurstParticle[]>([]);
   const [ripples, setRipples] = useState<RippleItem[]>([]);
   const [cracks, setCracks] = useState<GlassCrackItem[]>([]);
+  const cracksRef = useRef<GlassCrackItem[]>([]);
   const knockHistoryRef = useRef<Array<{ x: number; y: number; time: number }>>([]);
   const crackTimersRef = useRef<Map<string, { fade: number; remove: number }>>(new Map());
+  cracksRef.current = cracks;
   const [berries, setBerries] = useState<BerryItem[]>([]);
   const [toastName, setToastName] = useState<string | null>(null);
   const [pixelatedUploads, setPixelatedUploads] = useState<Record<string, string>>({});
@@ -559,37 +561,39 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
         (k) => Math.hypot(k.x - px, k.y - py) < 95
       ).length;
 
-      let crackTriggeredLevel = 0;
-      const onCrack = (lv: 1 | 2 | 3) => {
-        crackTriggeredLevel = lv;
-        aquaAudio.playGlassCrack(lv);
-        if (lv >= 2) spawnBurstAtPx(px, py, 10 + lv * 3);
-      };
+      // Compute crack trigger SYNCHRONOUSLY via cracksRef so nearby fish IMMEDIATELY get angry!
+      let crackTriggeredLevel: 0 | 1 | 2 | 3 = 0;
+      const existing = cracksRef.current.find((c) => Math.hypot(c.x - px, c.y - py) < 95);
+      if (existing) {
+        const nextLevel: 1 | 2 | 3 =
+          nearbyCount >= 8 ? 3 : nearbyCount >= 6 ? 2 : (Math.min(3, existing.level + (nearbyCount >= 3 ? 1 : 0)) as 1 | 2 | 3);
+        if (nextLevel > existing.level) {
+          crackTriggeredLevel = nextLevel;
+        }
+        scheduleCrackHeal(existing.id, nextLevel === 3 ? 8500 : 6500);
+        const nextList = cracksRef.current.map((c) =>
+          c.id === existing.id ? { ...c, level: nextLevel, healing: false } : c
+        );
+        cracksRef.current = nextList;
+        setCracks(nextList);
+      } else if (nearbyCount >= 3) {
+        const newId = `crack-${nowMs}-${Math.random().toString(36).slice(2, 6)}`;
+        crackTriggeredLevel = 1;
+        scheduleCrackHeal(newId, 6500);
+        const nextList: GlassCrackItem[] = [
+          ...cracksRef.current.slice(-4),
+          { id: newId, x: px, y: py, level: 1, rotation: Math.random() * 360, healing: false },
+        ];
+        cracksRef.current = nextList;
+        setCracks(nextList);
+      }
 
-      setCracks((prev) => {
-        const existing = prev.find((c) => Math.hypot(c.x - px, c.y - py) < 95);
-        if (existing) {
-          const nextLevel: 1 | 2 | 3 =
-            nearbyCount >= 8 ? 3 : nearbyCount >= 6 ? 2 : (Math.min(3, existing.level + (nearbyCount >= 3 ? 1 : 0)) as 1 | 2 | 3);
-          if (nextLevel > existing.level) {
-            onCrack(nextLevel);
-          }
-          scheduleCrackHeal(existing.id, nextLevel === 3 ? 8500 : 6500);
-          return prev.map((c) =>
-            c.id === existing.id ? { ...c, level: nextLevel, healing: false } : c
-          );
-        }
-        if (nearbyCount >= 3) {
-          const newId = `crack-${nowMs}-${Math.random().toString(36).slice(2, 6)}`;
-          onCrack(1);
-          scheduleCrackHeal(newId, 6500);
-          return [
-            ...prev.slice(-4),
-            { id: newId, x: px, y: py, level: 1, rotation: Math.random() * 360, healing: false },
-          ];
-        }
-        return prev;
-      });
+      if (crackTriggeredLevel >= 1) {
+        aquaAudio.playGlassCrack(crackTriggeredLevel as 1 | 2 | 3);
+      }
+      if (crackTriggeredLevel >= 2) {
+        spawnBurstAtPx(px, py, 10 + crackTriggeredLevel * 3);
+      }
 
       const startleRadius = crackTriggeredLevel >= 2 ? 52 : 38;
       for (const c of creaturesRef.current) {
@@ -1327,13 +1331,13 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
                     />
                   </div>
 
-                  {/* Anime Angry Vein Pop (appears when glass cracks nearby!) */}
+                  {/* Anime Angry Vein Pop positioned tightly near the Pokémon's forehead! */}
                   <div
                     ref={(node) => {
                       if (node) angryRef.current.set(creature.id, node);
                       else angryRef.current.delete(creature.id);
                     }}
-                    className="pointer-events-none absolute -top-2 -right-1 z-30 text-xl leading-none drop-shadow-[0_2px_6px_rgba(239,68,68,0.85)] transition-opacity duration-200"
+                    className="pointer-events-none absolute top-[6%] right-[14%] z-30 text-2xl leading-none drop-shadow-[0_2px_8px_rgba(239,68,68,0.95)] transition-opacity duration-150"
                     style={{ opacity: 0 }}
                   >
                     💢

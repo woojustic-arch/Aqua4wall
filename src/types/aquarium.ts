@@ -51,6 +51,7 @@ export interface AquariumSettings {
   maxVisibleCreatures: number; // 4..55, default 14
   floatingPropCount: number; // 0..12, default 6
   powerSaveMode: boolean; // 30fps battery saver toggle
+  disabledGenerations: number[]; // persisted hidden Pokémon generations (1..9)
 }
 
 export interface MovementModeMeta {
@@ -391,6 +392,7 @@ export const DEFAULT_SETTINGS: AquariumSettings = {
   maxVisibleCreatures: 14,
   floatingPropCount: 6,
   powerSaveMode: false,
+  disabledGenerations: [],
 };
 
 export function resolveTimeOfDay(mode: TimeMode): TimeOfDay {

@@ -157,6 +157,9 @@ export function loadSettings(): AquariumSettings {
       maxVisibleCreatures: maxVisible,
       floatingPropCount,
       powerSaveMode: Boolean(parsed.powerSaveMode),
+      disabledGenerations: Array.isArray(parsed.disabledGenerations)
+        ? parsed.disabledGenerations.filter((n): n is number => typeof n === 'number')
+        : [],
     };
   } catch {
     return { ...DEFAULT_SETTINGS };
@@ -216,6 +219,18 @@ export async function fetchCreatures(randomizeShinies = false): Promise<Creature
     ? randomizePresetShiniesOnLoad(createSampleCreatures())
     : readLocalCreatures().filter((c) => c.isSample);
 
+  // Re-apply user's persisted generation switches across reloads!
+  const disabledGens = new Set(loadSettings().disabledGenerations);
+  const applyGenPrefs = (list: Creature[]) =>
+    disabledGens.size === 0
+      ? list
+      : list.map((c) => {
+          if (!c.isSample || !c.dexId) return c;
+          const gen =
+            c.dexId <= 151 ? 1 : c.dexId <= 251 ? 2 : c.dexId <= 386 ? 3 : c.dexId <= 493 ? 4 : c.dexId <= 649 ? 5 : c.dexId <= 721 ? 6 : c.dexId <= 809 ? 7 : c.dexId <= 905 ? 8 : 9;
+          return disabledGens.has(gen) ? { ...c, visible: false } : c;
+        });
+
   if (supabaseClient) {
     try {
       const { data, error } = await supabaseClient
@@ -229,15 +244,15 @@ export async function fetchCreatures(randomizeShinies = false): Promise<Creature
       const remotePresets = remoteRows.filter((r) => r.isSample);
 
       const basePresets = remotePresets.length > 0 ? remotePresets : localPresets;
-      return [...basePresets, ...remoteUploads];
+      return applyGenPrefs([...basePresets, ...remoteUploads]);
     } catch {
       const fallback = readLocalCreatures();
-      return randomizeShinies ? randomizePresetShiniesOnLoad(fallback) : fallback;
+      return applyGenPrefs(randomizeShinies ? randomizePresetShiniesOnLoad(fallback) : fallback);
     }
   }
 
   const localList = readLocalCreatures();
-  return randomizeShinies ? randomizePresetShiniesOnLoad(localList) : localList;
+  return applyGenPrefs(randomizeShinies ? randomizePresetShiniesOnLoad(localList) : localList);
 }
 
 function dataUrlToBlob(dataUrl: string): Blob {

@@ -25,6 +25,7 @@ interface OceanCanvasProps {
   onSwapBackdropTheme: (nextTheme: AquariumTheme) => void;
   onTransitionComplete: () => void;
   onPouringChange?: (pouring: boolean) => void;
+  onSpouterVisibleChange?: (visible: boolean) => void;
   powerSaveMode?: boolean;
   isPouringOverlay?: boolean;
   foregroundOnly?: boolean;
@@ -299,6 +300,7 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
       onSwapBackdropTheme,
       onTransitionComplete,
       onPouringChange,
+      onSpouterVisibleChange,
       powerSaveMode = false,
       isPouringOverlay = false,
       foregroundOnly = false,
@@ -312,9 +314,11 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
     const swapCbRef = useRef(onSwapBackdropTheme);
     const doneCbRef = useRef(onTransitionComplete);
     const pourCbRef = useRef(onPouringChange);
+    const spouterCbRef = useRef(onSpouterVisibleChange);
     const powerSaveRef = useRef(powerSaveMode);
     const pouringOverlayRef = useRef(isPouringOverlay);
     const lastPouringRef = useRef(false);
+    const lastSpouterRef = useRef(false);
 
     themeRef.current = theme;
     timeRef.current = timeOfDay;
@@ -322,6 +326,7 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
     swapCbRef.current = onSwapBackdropTheme;
     doneCbRef.current = onTransitionComplete;
     pourCbRef.current = onPouringChange;
+    spouterCbRef.current = onSpouterVisibleChange;
     powerSaveRef.current = powerSaveMode;
     pouringOverlayRef.current = isPouringOverlay;
 
@@ -927,21 +932,25 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
         const wn = wNight / sum;
 
         let isPouring = false;
+        let isSpouterVisible = false;
         let isDrainedWet = false;
         const tr = transRef.current;
         if (!foregroundOnly && tr.active) {
           tr.elapsed += dt;
-          if (tr.elapsed < 1.0) {
-            const p = easeInOutCubic(tr.elapsed / 1.0);
+          if (tr.elapsed < 0.95) {
+            const p = easeInOutCubic(tr.elapsed / 0.95);
             waterLevelPctRef.current = lerp(WATERLINE_RATIO * 100, 92, p);
-          } else if (tr.elapsed < 1.5) {
+          } else if (tr.elapsed < 1.55) {
+            // Spouter Pokémon slides in FIRST before spraying water!
             waterLevelPctRef.current = 92;
             isDrainedWet = true;
-          } else if (tr.elapsed < 2.5) {
+            isSpouterVisible = true;
+          } else if (tr.elapsed < 2.65) {
+            isSpouterVisible = true;
             isPouring = true;
-            const p = easeInOutCubic((tr.elapsed - 1.5) / 1.0);
+            const p = easeInOutCubic((tr.elapsed - 1.55) / 1.1);
             waterLevelPctRef.current = lerp(92, WATERLINE_RATIO * 100, p);
-            if (!tr.swapped && tr.elapsed >= 2.0) {
+            if (!tr.swapped && tr.elapsed >= 2.05) {
               tr.swapped = true;
               swapCbRef.current(tr.nextTheme);
             }
@@ -970,6 +979,11 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
             tr.active = false;
             doneCbRef.current();
           }
+        }
+
+        if (isSpouterVisible !== lastSpouterRef.current) {
+          lastSpouterRef.current = isSpouterVisible;
+          spouterCbRef.current?.(isSpouterVisible);
         }
 
         if (isPouring !== lastPouringRef.current) {
@@ -1122,10 +1136,10 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
           // Draw the rushing 3D waterfall in the FOREGROUND (z-30) directly IN FRONT of the spouting Pokémon's mouth (z-25)!
           if (pouringOverlayRef.current) {
             const fgWaterY = height * (waterLevelPctRef.current / 100);
-            const wfTopY = Math.max(24, height * WATERLINE_RATIO - 4);
+            const wfTopY = Math.max(46, height * WATERLINE_RATIO + 2);
             const wfBottomY = Math.max(wfTopY + 18, fgWaterY + 8);
             const wfH = wfBottomY - wfTopY;
-            const mouthX = width * 0.87;
+            const mouthX = width * 0.86 - 10;
             const impactX = width * 0.68 + Math.sin(t * 9) * 8;
 
             ctx.save();

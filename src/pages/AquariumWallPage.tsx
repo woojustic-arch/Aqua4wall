@@ -63,6 +63,7 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
   const [transitionTrigger, setTransitionTrigger] = useState(0);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [isPouringWater, setIsPouringWater] = useState(false);
+  const [spouterVisible, setSpouterVisible] = useState(false);
   const [spouterDex, setSpouterDex] = useState<number>(() => WATER_SPOUTERS[Math.floor(Math.random() * WATER_SPOUTERS.length)]);
   const [ghostDex, setGhostDex] = useState<number>(() => NIGHT_GHOSTS[Math.floor(Math.random() * NIGHT_GHOSTS.length)]);
 
@@ -223,6 +224,8 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
   const handleToggleAllPokemon = async (visible: boolean) => {
     const targets = creatures.filter((c) => c.isSample);
     setCreatures((prev) => prev.map((c) => (c.isSample ? { ...c, visible } : c)));
+    const nextDisabled = visible ? [] : [1, 2, 3, 4, 5, 6, 7, 8, 9];
+    handleUpdateSettings({ disabledGenerations: nextDisabled });
     await Promise.all(targets.map((c) => toggleCreatureVisibility(c.id, visible)));
   };
 
@@ -233,6 +236,10 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
         c.isSample && getPokemonGeneration(c.dexId) === gen ? { ...c, visible } : c
       )
     );
+    const currentSet = new Set(settings.disabledGenerations);
+    if (visible) currentSet.delete(gen);
+    else currentSet.add(gen);
+    handleUpdateSettings({ disabledGenerations: Array.from(currentSet) });
     await Promise.all(targets.map((c) => toggleCreatureVisibility(c.id, visible)));
   };
 
@@ -304,7 +311,11 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
 
   const handlePouringChange = useCallback((pouring: boolean) => {
     setIsPouringWater(pouring);
-    if (pouring) {
+  }, []);
+
+  const handleSpouterVisibleChange = useCallback((visible: boolean) => {
+    setSpouterVisible(visible);
+    if (visible) {
       setSpouterDex(WATER_SPOUTERS[Math.floor(Math.random() * WATER_SPOUTERS.length)]);
     }
   }, []);
@@ -577,10 +588,10 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
           </div>
         )}
 
-        {/* HILARIOUS WATER-SPOUTING POKÉMON peeking in bigger from the right edge (z-[25], BEHIND foreground waterfall z-30!) */}
+        {/* HILARIOUS WATER-SPOUTING POKÉMON peeks in FIRST lower near waterline, then blasts water from mouth! */}
         <div
-          className={`pointer-events-none absolute right-[-6px] top-[0.5%] z-[25] flex items-center justify-center transition-all duration-500 ease-out ${
-            isPouringWater
+          className={`pointer-events-none absolute right-[1%] top-[6%] sm:top-[6.5%] z-[25] flex items-center justify-center transition-all duration-500 ease-out ${
+            spouterVisible
               ? 'translate-x-0 opacity-100 scale-100'
               : 'translate-x-[120%] opacity-0 scale-95'
           }`}
@@ -612,6 +623,7 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
           onSwapBackdropTheme={handleSwapBackdropTheme}
           onTransitionComplete={handleTransitionComplete}
           onPouringChange={handlePouringChange}
+          onSpouterVisibleChange={handleSpouterVisibleChange}
         />
 
         {/* LAYER 4: Creatures (Depth 0..1, min 36px, night rim light), Berries, 3 Ripples, Cards & Find Game */}
