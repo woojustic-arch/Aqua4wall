@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   SlidersHorizontal,
   Send,
+  Crop,
 } from 'lucide-react';
 import {
   CreatureSize,
@@ -32,14 +33,33 @@ interface UploadPageProps {
   onBackToWall: () => void;
 }
 
-type UploadStep = 'pick' | 'processing' | 'customize' | 'done';
+type UploadStep = 'pick' | 'crop' | 'processing' | 'customize' | 'done';
+
+interface CropBox {
+  x: number; // 0..1
+  y: number; // 0..1
+  w: number; // 0.15..1
+  h: number; // 0.15..1
+}
+
+type CropDragMode = 'move' | 'nw' | 'ne' | 'sw' | 'se' | null;
 
 export const UploadPage: React.FC<UploadPageProps> = ({ onBackToWall }) => {
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const sourceCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const originalCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const cropStageRef = useRef<HTMLDivElement | null>(null);
+  const cropDragRef = useRef<{
+    mode: CropDragMode;
+    startX: number;
+    startY: number;
+    startBox: CropBox;
+  } | null>(null);
 
   const [step, setStep] = useState<UploadStep>('pick');
+  const [originalDataUrl, setOriginalDataUrl] = useState<string>('');
+  const [cropBox, setCropBox] = useState<CropBox>({ x: 0.1, y: 0.1, w: 0.8, h: 0.8 });
   const [rawDataUrl, setRawDataUrl] = useState<string>('');
   const [previewUrl, setPreviewUrl] = useState<string>('');
   const [statusMessage, setStatusMessage] = useState<string>('');
@@ -73,16 +93,111 @@ export const UploadPage: React.FC<UploadPageProps> = ({ onBackToWall }) => {
   const handleFileSelected = async (file: File | undefined) => {
     if (!file) return;
     setErrorMsg('');
+
+    try {
+      const canvas = await loadAndResizeImage(file, 1024);
+      originalCanvasRef.current = canvas;
+      const dataUrl = canvas.toDataURL('image/png');
+      setOriginalDataUrl(dataUrl);
+      setCropBox({ x: 0.1, y: 0.1, w: 0.8, h: 0.8 });
+      setStep('crop');
+    } catch {
+      setErrorMsg('圖片讀取失敗，請再試一次或換一張照片。');
+      setStep('pick');
+    }
+  };
+
+  const handleCropPointerDown = (
+    e: React.PointerEvent<HTMLElement>,
+    mode: CropDragMode
+  ) => {
+    e.stopPropagation();
+    cropDragRef.current = {
+      mode,
+      startX: e.clientX,
+      startY: e.clientY,
+      startBox: { ...cropBox },
+    };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const handleCropPointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    const drag = cropDragRef.current;
+    const stage = cropStageRef.current;
+    if (!drag || !stage || !drag.mode) return;
+    e.stopPropagation();
+
+    const rect = stage.getBoundingClientRect();
+    const dx = (e.clientX - drag.startX) / Math.max(1, rect.width);
+    const dy = (e.clientY - drag.startY) / Math.max(1, rect.height);
+    const b = drag.startBox;
+    const minSize = 0.18;
+
+    let { x, y, w, h } = b;
+    if (drag.mode === 'move') {
+      x = Math.max(0, Math.min(1 - w, b.x + dx));
+      y = Math.max(0, Math.min(1 - h, b.y + dy));
+    } else if (drag.mode === 'nw') {
+      const right = b.x + b.w;
+      const bottom = b.y + b.h;
+      x = Math.max(0, Math.min(right - minSize, b.x + dx));
+      y = Math.max(0, Math.min(bottom - minSize, b.y + dy));
+      w = right - x;
+      h = bottom - y;
+    } else if (drag.mode === 'ne') {
+      const bottom = b.y + b.h;
+      w = Math.max(minSize, Math.min(1 - b.x, b.w + dx));
+      y = Math.max(0, Math.min(bottom - minSize, b.y + dy));
+      h = bottom - y;
+    } else if (drag.mode === 'sw') {
+      const right = b.x + b.w;
+      x = Math.max(0, Math.min(right - minSize, b.x + dx));
+      w = right - x;
+      h = Math.max(minSize, Math.min(1 - b.y, b.h + dy));
+    } else if (drag.mode === 'se') {
+      w = Math.max(minSize, Math.min(1 - b.x, b.w + dx));
+      h = Math.max(minSize, Math.min(1 - b.y, b.h + dy));
+    }
+
+    setCropBox({ x, y, w, h });
+  };
+
+  const handleCropPointerUp = (e: React.PointerEvent<HTMLElement>) => {
+    if (!cropDragRef.current) return;
+    cropDragRef.current = null;
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleConfirmCrop = async () => {
+    const orig = originalCanvasRef.current;
+    if (!orig) return;
+    setErrorMsg('');
     setStep('processing');
 
     try {
-      const canvas = await loadAndResizeImage(file, 768);
-      sourceCanvasRef.current = canvas;
-      const resizedDataUrl = canvas.toDataURL('image/png');
-      setRawDataUrl(resizedDataUrl);
+      const sx = Math.round(cropBox.x * orig.width);
+      const sy = Math.round(cropBox.y * orig.height);
+      const sw = Math.max(32, Math.round(cropBox.w * orig.width));
+      const sh = Math.max(32, Math.round(cropBox.h * orig.height));
 
-      const aiRes = await requestAiRemoveBg(resizedDataUrl);
-      // Store the AI-processed canvas so the tuner adjusts the AI result instead of wiping it!
+      const croppedCanvas = document.createElement('canvas');
+      const maxDim = 768;
+      const scale = Math.min(1, maxDim / Math.max(sw, sh));
+      croppedCanvas.width = Math.max(1, Math.round(sw * scale));
+      croppedCanvas.height = Math.max(1, Math.round(sh * scale));
+      const cctx = croppedCanvas.getContext('2d');
+      if (!cctx) throw new Error('無法建立裁切畫布');
+      cctx.drawImage(orig, sx, sy, sw, sh, 0, 0, croppedCanvas.width, croppedCanvas.height);
+
+      sourceCanvasRef.current = croppedCanvas;
+      const croppedDataUrl = croppedCanvas.toDataURL('image/png');
+      setRawDataUrl(croppedDataUrl);
+
+      const aiRes = await requestAiRemoveBg(croppedDataUrl);
       if (aiRes.sourceCanvas) {
         sourceCanvasRef.current = aiRes.sourceCanvas;
       }
@@ -93,8 +208,8 @@ export const UploadPage: React.FC<UploadPageProps> = ({ onBackToWall }) => {
       setShowTuner(aiRes.usedFallback);
       setStep('customize');
     } catch {
-      setErrorMsg('圖片讀取失敗，請再試一次或換一張照片。');
-      setStep('pick');
+      setErrorMsg('圖片裁切或處理失敗，請再試一次。');
+      setStep('crop');
     }
   };
 
@@ -141,6 +256,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({ onBackToWall }) => {
 
   const handleReset = () => {
     setStep('pick');
+    setOriginalDataUrl('');
     setRawDataUrl('');
     setPreviewUrl('');
     setName('');
@@ -149,6 +265,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({ onBackToWall }) => {
     setFacingDirection('right');
     setErrorMsg('');
     sourceCanvasRef.current = null;
+    originalCanvasRef.current = null;
   };
 
   return (
@@ -241,6 +358,99 @@ export const UploadPage: React.FC<UploadPageProps> = ({ onBackToWall }) => {
             </div>
           )}
 
+          {/* STEP 1.5: Touch-Friendly Image Cropper */}
+          {step === 'crop' && originalDataUrl && (
+            <div className="space-y-4">
+              <div className="text-center">
+                <h2 className="font-display text-xl font-black text-sky-800">
+                  先框出你的海洋生物！
+                </h2>
+                <p className="mt-1 text-xs text-slate-500">
+                  拖曳四個角落把<strong>手指、桌子與紙張邊框</strong>裁切掉，去背會更乾淨喔
+                </p>
+              </div>
+
+              <div className="flex justify-center rounded-2xl bg-slate-950 p-2 shadow-inner">
+                <div
+                  ref={cropStageRef}
+                  className="relative inline-block max-h-[52vh] select-none touch-none overflow-hidden rounded-xl"
+                >
+                  <img
+                    src={originalDataUrl}
+                    alt="裁切預覽"
+                    draggable={false}
+                    className="block max-h-[52vh] max-w-full object-contain"
+                  />
+
+                  {/* Dimmed overlay outside the crop box */}
+                  <div
+                    className="absolute border-2 border-amber-300 shadow-[0_0_0_9999px_rgba(2,6,23,0.62)] cursor-move"
+                    style={{
+                      left: `${cropBox.x * 100}%`,
+                      top: `${cropBox.y * 100}%`,
+                      width: `${cropBox.w * 100}%`,
+                      height: `${cropBox.h * 100}%`,
+                    }}
+                    onPointerDown={(e) => handleCropPointerDown(e, 'move')}
+                    onPointerMove={handleCropPointerMove}
+                    onPointerUp={handleCropPointerUp}
+                    onPointerCancel={handleCropPointerUp}
+                  >
+                    {/* Subtle rule-of-thirds guides */}
+                    <div className="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3">
+                      <div className="border-r border-b border-white/25" />
+                      <div className="border-r border-b border-white/25" />
+                      <div className="border-b border-white/25" />
+                      <div className="border-r border-b border-white/25" />
+                      <div className="border-r border-b border-white/25" />
+                      <div className="border-b border-white/25" />
+                      <div className="border-r border-white/25" />
+                      <div className="border-r border-white/25" />
+                      <div />
+                    </div>
+
+                    {/* Large mobile-friendly corner drag handles */}
+                    {(
+                      [
+                        { mode: 'nw', cls: '-top-3 -left-3 cursor-nwse-resize' },
+                        { mode: 'ne', cls: '-top-3 -right-3 cursor-nesw-resize' },
+                        { mode: 'sw', cls: '-bottom-3 -left-3 cursor-nesw-resize' },
+                        { mode: 'se', cls: '-bottom-3 -right-3 cursor-nwse-resize' },
+                      ] as const
+                    ).map((h) => (
+                      <div
+                        key={h.mode}
+                        onPointerDown={(e) => handleCropPointerDown(e, h.mode)}
+                        onPointerMove={handleCropPointerMove}
+                        onPointerUp={handleCropPointerUp}
+                        onPointerCancel={handleCropPointerUp}
+                        className={`absolute h-7 w-7 rounded-full border-[3px] border-white bg-amber-400 shadow-lg ${h.cls}`}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  className="rounded-2xl border-2 border-slate-200 px-4 py-3 text-sm font-bold text-slate-600 transition hover:bg-slate-50 cursor-pointer"
+                >
+                  重選照片
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmCrop}
+                  className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-sky-500 to-cyan-500 px-5 py-3 text-base font-black text-white shadow-lg transition hover:brightness-105 active:scale-[0.98] cursor-pointer"
+                >
+                  <Crop className="h-4 w-4" />
+                  確認裁切並去背
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* STEP 2: AI Processing Animation */}
           {step === 'processing' && (
             <div className="flex flex-col items-center py-12 text-center">
@@ -267,6 +477,16 @@ export const UploadPage: React.FC<UploadPageProps> = ({ onBackToWall }) => {
                 <div className="mb-2 flex items-center justify-between">
                   <span className="text-sm font-black text-sky-800">去背預覽</span>
                   <div className="flex items-center gap-1.5">
+                    {originalCanvasRef.current && (
+                      <button
+                        type="button"
+                        onClick={() => setStep('crop')}
+                        className="flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800 transition hover:bg-amber-200 cursor-pointer"
+                      >
+                        <Crop className="h-3.5 w-3.5" />
+                        裁切
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => setShowTuner((v) => !v)}
