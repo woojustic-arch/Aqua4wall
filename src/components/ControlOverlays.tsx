@@ -973,10 +973,10 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
             <div className="mt-3.5 rounded-2xl border border-amber-300/25 bg-amber-500/10 p-3 text-[11px] leading-relaxed text-amber-100/90">
               <div className="mb-1 font-black text-amber-300">📣 道館館主偷報更新</div>
               <div>
-                <strong>最新：</strong>終於修好強化玻璃，但聽說太皮亂敲還是會裂開（別擔心，修建小匠半夜會扛著木頭偷偷修好）。也把躲在暗處的幽靈魚抓起來了，點空白處不會再憑空撈到魚！
+                <strong>最新：</strong>新開放 <strong>極光冰海</strong>、<strong>櫻花溫泉溪</strong> 兩大秘境，還有熱帶潟湖與珊瑚礁的活潑浪花！左上角點一下就能直接換場景，寶可夢已擴充至 <strong>第一～第九世代（70 隻）</strong>，順便加上 <strong>30fps 省電模式</strong>（不怕手機發燙！）。
               </div>
               <div className="mt-1">
-                <strong>上一版：</strong>解散了寶可夢的「行軍小隊」，現在換水後牠們會各自散步回來；四大海域也各自藏了傳說神獸彩蛋，你有找到幾隻？
+                <strong>上一版：</strong>補水寶可夢正式輪班（加完水還會自己退鏡）；玻璃敲裂時旁邊的寶可夢真的會氣到爆筋 💢，別擔心，修建小匠半夜會扛木頭偷修好！
               </div>
             </div>
 

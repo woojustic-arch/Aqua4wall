@@ -40,7 +40,17 @@ const BACKDROP_BASES: Record<AquariumTheme, string | null> = {
   sakura: null, // Uses rich built-in jade sakura hot-spring gradient
 };
 
-const WATER_SPOUTERS = [7, 9, 130, 158, 258, 320, 382]; // Squirtle, Blastoise, Gyarados, Totodile, Mudkip, Wailmer, Kyogre
+// Hand-tuned mouth offsets so each spouter Pokémon's mouth lines up cleanly with the waterfall jet!
+const WATER_SPOUTER_CONFIG: Record<number, { tx: string; ty: string; sizeClass: string }> = {
+  7: { tx: '6%', ty: '18%', sizeClass: 'h-24 w-24 sm:h-32 sm:w-32' }, // 傑尼龜
+  9: { tx: '2%', ty: '10%', sizeClass: 'h-28 w-28 sm:h-36 sm:w-36' }, // 水箭龜
+  130: { tx: '-4%', ty: '14%', sizeClass: 'h-32 w-32 sm:h-40 sm:w-40' }, // 暴鯉龍
+  158: { tx: '4%', ty: '18%', sizeClass: 'h-24 w-24 sm:h-32 sm:w-32' }, // 小鋸鱷
+  258: { tx: '6%', ty: '22%', sizeClass: 'h-24 w-24 sm:h-32 sm:w-32' }, // 水躍魚
+  320: { tx: '0%', ty: '16%', sizeClass: 'h-28 w-28 sm:h-36 sm:w-36' }, // 吼吼鯨
+  382: { tx: '-2%', ty: '16%', sizeClass: 'h-32 w-32 sm:h-40 sm:w-40' }, // 蓋歐卡
+};
+const WATER_SPOUTERS = [7, 9, 130, 158, 258, 320, 382];
 const NIGHT_GHOSTS = [92, 93, 200]; // Gastly, Haunter, Misdreavus
 
 interface AquariumWallPageProps {
@@ -206,6 +216,8 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
 
   const handleUpdateSettings = (patch: Partial<AquariumSettings>) => {
     if (patch.theme && patch.theme !== settings.theme) {
+      // Pick the refill spouter Pokémon ONCE per tank transition (never morphs mid-animation!)
+      setSpouterDex(WATER_SPOUTERS[Math.floor(Math.random() * WATER_SPOUTERS.length)]);
       setIsTransitioning(true);
       oceanRef.current?.startTankTransition(patch.theme);
     }
@@ -315,9 +327,6 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
 
   const handleSpouterVisibleChange = useCallback((visible: boolean) => {
     setSpouterVisible(visible);
-    if (visible) {
-      setSpouterDex(WATER_SPOUTERS[Math.floor(Math.random() * WATER_SPOUTERS.length)]);
-    }
   }, []);
 
   const isPortraitFrame = settings.orientation === 'portrait';
@@ -588,36 +597,31 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
           </div>
         )}
 
-        {/* HILARIOUS WATER-SPOUTING POKÉMON peeks in low near waterline & gets partially submerged as water rises! */}
-        <div
-          className={`pointer-events-none absolute right-[1%] top-[10.5%] sm:top-[11.5%] z-[25] flex items-center justify-center transition-all duration-500 ease-out ${
-            spouterVisible
-              ? 'translate-x-0 opacity-100 scale-100'
-              : 'translate-x-[120%] opacity-0 scale-95'
-          }`}
-          style={
-            isPouringWater
-              ? {
-                  WebkitMaskImage:
-                    'linear-gradient(to bottom, black 58%, rgba(0,0,0,0.55) 82%, rgba(0,0,0,0.22) 100%)',
-                  maskImage:
-                    'linear-gradient(to bottom, black 58%, rgba(0,0,0,0.55) 82%, rgba(0,0,0,0.22) 100%)',
-                }
-              : undefined
-          }
-        >
-          <img
-            src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/${spouterDex}.gif`}
-            alt="補水寶可夢"
-            draggable={false}
-            onError={(e) => {
-              const img = e.currentTarget;
-              if (img.dataset.fb) return;
-              img.dataset.fb = '1';
-              img.src = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/${spouterDex}.gif`;
-            }}
-            className="aqua-pixelated h-32 w-32 sm:h-44 sm:w-44 object-contain drop-shadow-[0_8px_22px_rgba(125,211,252,0.92)]"
-          />
+        {/* WATER-SPOUTING POKÉMON strictly clipped above waterline so NO lower body shows underwater! */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-[25] h-[17.8%] overflow-hidden">
+          <div
+            className={`absolute right-[3%] bottom-[-8px] flex items-end justify-center transition-all duration-500 ease-out ${
+              spouterVisible
+                ? 'translate-x-0 opacity-100 scale-100'
+                : 'translate-x-[130%] opacity-0 scale-95'
+            }`}
+          >
+            <img
+              src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/${spouterDex}.gif`}
+              alt="補水寶可夢"
+              draggable={false}
+              onError={(e) => {
+                const img = e.currentTarget;
+                if (img.dataset.fb) return;
+                img.dataset.fb = '1';
+                img.src = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/${spouterDex}.gif`;
+              }}
+              style={{
+                transform: `translate(${(WATER_SPOUTER_CONFIG[spouterDex] ?? WATER_SPOUTER_CONFIG[7]).tx}, ${(WATER_SPOUTER_CONFIG[spouterDex] ?? WATER_SPOUTER_CONFIG[7]).ty})`,
+              }}
+              className={`aqua-pixelated ${(WATER_SPOUTER_CONFIG[spouterDex] ?? WATER_SPOUTER_CONFIG[7]).sizeClass} object-contain drop-shadow-[0_6px_18px_rgba(125,211,252,0.88)]`}
+            />
+          </div>
         </div>
 
         {/* LAYERS 1–3: Sky, Diverse Clouds, Horizon, Sun/Moon, Drain/Refill Waterline, Soft Rays & Caustics */}

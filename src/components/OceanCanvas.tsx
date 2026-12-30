@@ -1021,6 +1021,27 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
         if (foregroundOnly) {
           ctx.clearRect(0, 0, width, height);
 
+          // Soft translucent foreground wispy sky clouds (z-30) so distant sky easter eggs
+          // (Lugia, Pelipper, Moltres, Articuno, Gastly) feel genuinely veiled behind sky depth!
+          ctx.save();
+          const skyH = height * WATERLINE_RATIO;
+          for (let i = 0; i < 3; i++) {
+            const cx = (((i * 0.36 + t * (0.008 + i * 0.003)) % 1.28) - 0.14) * width;
+            const cy = skyH * (0.28 + (i % 2) * 0.24);
+            const rx = width * (0.11 + (i % 2) * 0.04);
+            const ry = skyH * 0.22;
+            const cg = ctx.createRadialGradient(cx, cy, rx * 0.08, cx, cy, rx);
+            const col = mix3([255, 255, 255], [254, 218, 192], [100, 128, 168], wd, ws, wn, lerp(0.36, 0.22, wn));
+            cg.addColorStop(0, col);
+            cg.addColorStop(0.65, mix3([240, 249, 255], [254, 198, 168], [72, 98, 138], wd, ws, wn, lerp(0.16, 0.1, wn)));
+            cg.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.fillStyle = cg;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+
           // Theme-matched foreground reef / coral / basalt rock silhouettes for real creature occlusion!
           ctx.save();
           const baseRockY = height + 10;
