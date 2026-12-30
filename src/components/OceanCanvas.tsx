@@ -13,6 +13,7 @@ export interface OceanCanvasHandle {
   startTankTransition: (nextTheme: AquariumTheme) => void;
   spawnBubble: (xPct: number, yPct: number, count?: number, sizeScale?: number) => void;
   triggerMagmaFlare: () => void;
+  boostWaterfall: () => void;
 }
 
 interface OceanCanvasProps {
@@ -339,6 +340,7 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
     const propsRef = useRef<FloatingProp[]>([]);
     const spriteCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
     const magmaFlareRef = useRef(0);
+    const waterfallBoostRef = useRef(0);
 
     const transRef = useRef<{
       active: boolean;
@@ -439,6 +441,24 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
       },
       triggerMagmaFlare() {
         magmaFlareRef.current = 1.0;
+      },
+      boostWaterfall() {
+        waterfallBoostRef.current = 1.0;
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const w = canvas.clientWidth || window.innerWidth;
+        const h = canvas.clientHeight || window.innerHeight;
+        const wy = h * (waterLevelPctRef.current / 100);
+        for (let i = 0; i < 16; i++) {
+          splashesRef.current.push({
+            x: w * (0.6 + Math.random() * 0.28),
+            y: wy,
+            vx: -120 - Math.random() * 260,
+            vy: -130 - Math.random() * 210,
+            r: 2.5 + Math.random() * 4.5,
+            alpha: 0.96,
+          });
+        }
       },
     }));
 
@@ -1041,47 +1061,54 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
         const ws = wSunset / sum;
         const wn = wNight / sum;
 
+        if (waterfallBoostRef.current > 0) {
+          waterfallBoostRef.current = Math.max(0, waterfallBoostRef.current - dt * 1.4);
+        }
+        const wfBoost = waterfallBoostRef.current;
+
         let isPouring = false;
         let isSpouterVisible = false;
         let isDrainedWet = false;
         const tr = transRef.current;
         if (!foregroundOnly && tr.active) {
-          tr.elapsed += dt;
+          tr.elapsed += dt * (1 + wfBoost * 0.85);
           if (tr.elapsed < 0.95) {
             const p = easeInOutCubic(tr.elapsed / 0.95);
             waterLevelPctRef.current = lerp(WATERLINE_RATIO * 100, 92, p);
           } else if (tr.elapsed < 1.55) {
-            // Spouter Pokémon slides in FIRST before spraying water!
+            // Spouter Pokémon slides in FIRST and charges up!
             waterLevelPctRef.current = 92;
             isDrainedWet = true;
             isSpouterVisible = true;
-          } else if (tr.elapsed < 2.65) {
+          } else if (tr.elapsed < 3.55) {
+            // Full 2.0s dramatic Hydro Pump refill so everyone enjoys watching!
             isSpouterVisible = true;
             isPouring = true;
-            const p = easeInOutCubic((tr.elapsed - 1.55) / 1.1);
+            const p = easeInOutCubic((tr.elapsed - 1.55) / 2.0);
             waterLevelPctRef.current = lerp(92, WATERLINE_RATIO * 100, p);
-            if (!tr.swapped && tr.elapsed >= 2.05) {
+            if (!tr.swapped && tr.elapsed >= 2.55) {
               tr.swapped = true;
               swapCbRef.current(tr.nextTheme);
             }
             const wy = height * (waterLevelPctRef.current / 100);
             // Vigorous multi-size splash beads exploding outward from waterfall impact!
-            for (let s = 0; s < 3; s++) {
-              const isFine = s === 2;
+            const dropCount = wfBoost > 0.1 ? 5 : 3;
+            for (let s = 0; s < dropCount; s++) {
+              const isFine = s >= 2;
               splashesRef.current.push({
-                x: width * (0.68 + Math.random() * 0.28),
+                x: width * (0.66 + Math.random() * 0.28),
                 y: wy + (Math.random() - 0.5) * 6,
-                vx: -80 - Math.random() * (isFine ? 320 : 220),
-                vy: -90 - Math.random() * (isFine ? 230 : 165),
-                r: isFine ? 1.8 + Math.random() * 2.6 : 3.2 + Math.random() * 5.2,
-                alpha: isFine ? 0.85 : 0.96,
+                vx: -80 - Math.random() * (isFine ? 340 : 240) * (1 + wfBoost * 0.35),
+                vy: -90 - Math.random() * (isFine ? 250 : 180) * (1 + wfBoost * 0.35),
+                r: isFine ? 1.8 + Math.random() * 2.8 : 3.4 + Math.random() * 5.2,
+                alpha: isFine ? 0.88 : 0.96,
               });
             }
-            if (Math.random() < 0.28) {
+            if (Math.random() < 0.32) {
               waveImpulsesRef.current.push({
-                x: width * 0.78,
+                x: width * 0.75,
                 age: 0,
-                strength: 0.75 + Math.random() * 0.5,
+                strength: (0.8 + Math.random() * 0.5) * (1 + wfBoost * 0.4),
               });
             }
           } else {
@@ -1450,6 +1477,29 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
               ctx.beginPath();
               ctx.moveTo(p0.x, p0.y);
               ctx.lineTo(p1.x, p1.y);
+              ctx.stroke();
+            }
+            ctx.restore();
+
+            // METHOD 3: High-pressure glowing hydro orb + spinning concentric shock rings at the mouth!
+            ctx.save();
+            const orbR = 16 + Math.sin(t * 22) * 3.5 + wfBoost * 8;
+            const hg = ctx.createRadialGradient(mouthX, wfTopY + 2, 2, mouthX, wfTopY + 2, orbR * 1.9);
+            hg.addColorStop(0, 'rgba(255,255,255,0.98)');
+            hg.addColorStop(0.42, 'rgba(125,211,252,0.85)');
+            hg.addColorStop(1, 'rgba(56,189,248,0)');
+            ctx.fillStyle = hg;
+            ctx.beginPath();
+            ctx.arc(mouthX, wfTopY + 2, orbR * 1.9, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = 'rgba(240,249,255,0.88)';
+            ctx.lineWidth = 2.4;
+            for (let r = 0; r < 2; r++) {
+              const rp = (t * 3.2 + r * 0.5) % 1;
+              ctx.globalAlpha = (1 - rp) * 0.85;
+              ctx.beginPath();
+              ctx.ellipse(mouthX - rp * 20, wfTopY + 4 + rp * 26, 12 + rp * 18, 6 + rp * 6, -0.4, 0, Math.PI * 2);
               ctx.stroke();
             }
             ctx.restore();

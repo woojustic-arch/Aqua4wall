@@ -456,6 +456,39 @@
   animation: aqua-ghost-wander 38s ease-in-out infinite;
 }
 
+/* Water-spouting Pokémon acting sequence: inhale charge → high-pressure recoil! */
+@keyframes aqua-spouter-charge {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.09, 0.94) rotate(5deg);
+  }
+}
+
+.aqua-spouter-charge {
+  animation: aqua-spouter-charge 0.55s ease-in-out infinite;
+}
+
+@keyframes aqua-spouter-recoil {
+  0%, 100% {
+    transform: translate(0px, 0px) scale(1.02);
+  }
+  25% {
+    transform: translate(3px, -1px) scale(0.99, 1.03);
+  }
+  50% {
+    transform: translate(5px, 1px) scale(1.04, 0.97);
+  }
+  75% {
+    transform: translate(2px, -1px) scale(1.01, 1.01);
+  }
+}
+
+.aqua-spouter-recoil {
+  animation: aqua-spouter-recoil 0.14s linear infinite;
+}
+
 /* Custom sleek range slider */
 input[type='range'].aqua-slider {
   -webkit-appearance: none;

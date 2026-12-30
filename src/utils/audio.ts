@@ -318,6 +318,45 @@ class AquaAudioEngine {
     });
   }
 
+  public playWaterfallBurst(durationSec = 1.9, boost = 1) {
+    if (!this.enabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime;
+      const len = Math.max(1, Math.floor(ctx.sampleRate * durationSec));
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(680 * boost, now);
+      filter.frequency.linearRampToValueAtTime(980 * boost, now + durationSec * 0.35);
+      filter.frequency.exponentialRampToValueAtTime(420, now + durationSec);
+      filter.Q.value = 0.65;
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(Math.min(0.16, 0.095 * boost), now + 0.16);
+      gain.gain.setValueAtTime(Math.min(0.15, 0.085 * boost), now + durationSec * 0.72);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      src.start(now);
+    } catch {
+      // ignore
+    }
+  }
+
   public playSplashWelcome() {
     if (!this.enabled) return;
     this.playSplash(1.25);
