@@ -133,7 +133,7 @@ export function loadSettings(): AquariumSettings {
     const raw = localStorage.getItem(STORAGE_KEY_SETTINGS);
     if (!raw) return { ...DEFAULT_SETTINGS };
     const parsed = JSON.parse(raw) as Partial<AquariumSettings>;
-    const validThemes = ['dave_pixel', 'winds_waves', 'abyss', 'volcano'];
+    const validThemes = ['dave_pixel', 'winds_waves', 'abyss', 'volcano', 'aurora', 'sakura'];
     const theme = parsed.theme && validThemes.includes(parsed.theme) ? parsed.theme : DEFAULT_SETTINGS.theme;
     const validTimeModes: TimeMode[] = ['auto', 'day', 'sunset', 'night'];
     const timeMode: TimeMode =
@@ -156,6 +156,7 @@ export function loadSettings(): AquariumSettings {
       showCreatures: parsed.showCreatures ?? DEFAULT_SETTINGS.showCreatures,
       maxVisibleCreatures: maxVisible,
       floatingPropCount,
+      powerSaveMode: Boolean(parsed.powerSaveMode),
     };
   } catch {
     return { ...DEFAULT_SETTINGS };

@@ -96,6 +96,7 @@ interface AquariumStageProps {
   findGameActive: boolean;
   transitionTrigger: number;
   isTransitioning: boolean;
+  powerSaveMode?: boolean;
   onToggleFindGame: () => void;
   parallaxRef: React.MutableRefObject<{ x: number; y: number }>;
   waterLevelPctRef: React.MutableRefObject<number>;
@@ -216,6 +217,7 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
   findGameActive,
   transitionTrigger,
   isTransitioning,
+  powerSaveMode = false,
   onToggleFindGame,
   parallaxRef,
   waterLevelPctRef,
@@ -235,6 +237,7 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
   const creaturesRef = useRef<Creature[]>(creatures);
   const uiVisibleRef = useRef<boolean>(uiVisible);
   const timeRef = useRef<TimeOfDay>(timeOfDay);
+  const powerSaveRef = useRef<boolean>(powerSaveMode);
   const activeIdsRef = useRef<Set<string>>(new Set());
 
   const draggingIdRef = useRef<string | null>(null);
@@ -259,6 +262,7 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
   creaturesRef.current = creatures;
   uiVisibleRef.current = uiVisible;
   timeRef.current = timeOfDay;
+  powerSaveRef.current = powerSaveMode;
 
   const markInteracted = useCallback(() => {
     onUserInteract();
@@ -729,7 +733,11 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
     let lastTime = performance.now();
 
     const step = (now: number) => {
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      if (powerSaveRef.current && now - lastTime < 32) {
+        rafId = requestAnimationFrame(step);
+        return;
+      }
+      const dt = Math.min(0.06, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
 
       const list = creaturesRef.current;

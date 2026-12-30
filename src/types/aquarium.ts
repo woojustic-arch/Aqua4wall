@@ -15,7 +15,7 @@ export type CreatureSize = 'S' | 'M' | 'L';
 /** Growth duration (hours from baby size ~0.55x to full adult 1.0x) */
 export type GrowthCurveHours = 6 | 24 | 72;
 
-export type AquariumTheme = 'dave_pixel' | 'winds_waves' | 'abyss' | 'volcano';
+export type AquariumTheme = 'dave_pixel' | 'winds_waves' | 'abyss' | 'volcano' | 'aurora' | 'sakura';
 
 export type TimeMode = 'auto' | 'day' | 'sunset' | 'night';
 
@@ -48,8 +48,9 @@ export interface AquariumSettings {
   theme: AquariumTheme;
   orientation: ScreenOrientation;
   showCreatures: boolean;
-  maxVisibleCreatures: number; // 4..30, default 14
+  maxVisibleCreatures: number; // 4..55, default 14
   floatingPropCount: number; // 0..12, default 6
+  powerSaveMode: boolean; // 30fps battery saver toggle
 }
 
 export interface MovementModeMeta {
@@ -369,6 +370,16 @@ export const THEME_META: Record<
     subtitle: '海底熱泉煙囪、熔岩微光與神秘巨獸',
     badge: '🌋',
   },
+  aurora: {
+    label: '極光冰海',
+    subtitle: '極光絲帶、冰藍冰山與飄落細雪',
+    badge: '🧊',
+  },
+  sakura: {
+    label: '櫻花溫泉溪',
+    subtitle: '飄落櫻瓣、翡翠卵石與溫暖霧氣',
+    badge: '🌸',
+  },
 };
 
 export const DEFAULT_SETTINGS: AquariumSettings = {
@@ -379,6 +390,7 @@ export const DEFAULT_SETTINGS: AquariumSettings = {
   showCreatures: true,
   maxVisibleCreatures: 14,
   floatingPropCount: 6,
+  powerSaveMode: false,
 };
 
 export function resolveTimeOfDay(mode: TimeMode): TimeOfDay {

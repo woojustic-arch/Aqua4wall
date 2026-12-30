@@ -25,6 +25,7 @@ interface OceanCanvasProps {
   onSwapBackdropTheme: (nextTheme: AquariumTheme) => void;
   onTransitionComplete: () => void;
   onPouringChange?: (pouring: boolean) => void;
+  powerSaveMode?: boolean;
   foregroundOnly?: boolean;
 }
 
@@ -297,6 +298,7 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
       onSwapBackdropTheme,
       onTransitionComplete,
       onPouringChange,
+      powerSaveMode = false,
       foregroundOnly = false,
     },
     ref
@@ -308,6 +310,7 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
     const swapCbRef = useRef(onSwapBackdropTheme);
     const doneCbRef = useRef(onTransitionComplete);
     const pourCbRef = useRef(onPouringChange);
+    const powerSaveRef = useRef(powerSaveMode);
     const lastPouringRef = useRef(false);
 
     themeRef.current = theme;
@@ -316,6 +319,7 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
     swapCbRef.current = onSwapBackdropTheme;
     doneCbRef.current = onTransitionComplete;
     pourCbRef.current = onPouringChange;
+    powerSaveRef.current = powerSaveMode;
 
     const splashesRef = useRef<SplashDroplet[]>([]);
     const waveImpulsesRef = useRef<WaveImpulse[]>([]);
@@ -900,7 +904,11 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
       };
 
       const render = (now: number) => {
-        const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
+        if (powerSaveRef.current && now - last < 32) {
+          rafId = requestAnimationFrame(render);
+          return;
+        }
+        const dt = Math.min(0.06, Math.max(0.001, (now - last) / 1000));
         last = now;
         const t = now * 0.001;
 
@@ -1150,6 +1158,18 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
           skyGrad.addColorStop(0.8, mix3([182, 136, 118], [238, 114, 64], [74, 30, 28], wd, ws, wn, 0.94));
           skyGrad.addColorStop(0.93, mix3([112, 74, 74], [148, 56, 42], [44, 18, 22], wd, ws, wn, 0.46));
           skyGrad.addColorStop(1, mix3([112, 74, 74], [148, 56, 42], [44, 18, 22], wd, ws, wn, 0));
+        } else if (curTheme === 'aurora') {
+          skyGrad.addColorStop(0, mix3([10, 38, 72], [28, 26, 68], [4, 10, 28], wd, ws, wn));
+          skyGrad.addColorStop(0.52, mix3([34, 96, 138], [64, 68, 128], [10, 28, 58], wd, ws, wn));
+          skyGrad.addColorStop(0.8, mix3([132, 212, 232], [148, 168, 214], [32, 78, 116], wd, ws, wn, 0.94));
+          skyGrad.addColorStop(0.93, mix3([168, 228, 242], [134, 152, 196], [20, 56, 88], wd, ws, wn, 0.46));
+          skyGrad.addColorStop(1, mix3([168, 228, 242], [134, 152, 196], [20, 56, 88], wd, ws, wn, 0));
+        } else if (curTheme === 'sakura') {
+          skyGrad.addColorStop(0, mix3([244, 188, 206], [218, 128, 164], [36, 24, 54], wd, ws, wn));
+          skyGrad.addColorStop(0.52, mix3([254, 218, 226], [250, 174, 168], [64, 38, 72], wd, ws, wn));
+          skyGrad.addColorStop(0.8, mix3([248, 240, 236], [254, 214, 192], [88, 54, 86], wd, ws, wn, 0.94));
+          skyGrad.addColorStop(0.93, mix3([206, 236, 228], [224, 186, 182], [44, 48, 68], wd, ws, wn, 0.46));
+          skyGrad.addColorStop(1, mix3([206, 236, 228], [224, 186, 182], [44, 48, 68], wd, ws, wn, 0));
         } else {
           skyGrad.addColorStop(0, mix3([8, 148, 224], [98, 52, 124], [4, 10, 26], wd, ws, wn));
           skyGrad.addColorStop(0.5, mix3([92, 208, 248], [232, 106, 94], [10, 24, 52], wd, ws, wn));
@@ -1214,6 +1234,76 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
           c.x += c.speed * dt;
           if (c.x > 1.18) c.x = -0.18;
           drawCloud(c, t, pSkyX, pSkyY, wd, ws, wn);
+        }
+
+        // Swaying Emerald-Violet Aurora Borealis curtains in Aurora Ice Sea!
+        if (curTheme === 'aurora') {
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          for (let r = 0; r < 3; r++) {
+            const baseY = skyHeight * (0.28 + r * 0.18);
+            const grad = ctx.createLinearGradient(0, baseY - 26, 0, baseY + 34);
+            grad.addColorStop(0, 'rgba(52,211,153,0)');
+            grad.addColorStop(0.45, r % 2 === 0 ? 'rgba(52,211,153,0.44)' : 'rgba(167,139,250,0.42)');
+            grad.addColorStop(0.75, 'rgba(56,189,248,0.28)');
+            grad.addColorStop(1, 'rgba(56,189,248,0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.moveTo(0, baseY + 36);
+            for (let x = 0; x <= width + 40; x += 40) {
+              const wave = Math.sin(x * 0.008 + t * (0.55 + r * 0.16) + r * 2) * 14;
+              ctx.lineTo(x, baseY + wave);
+            }
+            ctx.lineTo(width + 40, baseY + 46);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // Gentle falling snowflakes (Aurora) or fluttering pink sakura petals (Sakura)!
+        if (curTheme === 'aurora' || curTheme === 'sakura') {
+          ctx.save();
+          const count = 24;
+          for (let i = 0; i < count; i++) {
+            const px = ((i * 0.043 + Math.sin(t * 0.4 + i) * 0.03 + t * 0.012) % 1) * width;
+            const py = ((i * 0.071 + t * (curTheme === 'aurora' ? 0.032 : 0.025)) % 1) * Math.max(waterY + 12, skyHeight + 18);
+            if (curTheme === 'aurora') {
+              ctx.fillStyle = 'rgba(240,249,255,0.78)';
+              ctx.beginPath();
+              ctx.arc(px, py, 1.5 + (i % 3) * 0.9, 0, Math.PI * 2);
+              ctx.fill();
+            } else {
+              ctx.save();
+              ctx.translate(px, py);
+              ctx.rotate(t * 1.4 + i);
+              ctx.fillStyle = i % 2 === 0 ? 'rgba(251,182,206,0.88)' : 'rgba(254,226,236,0.92)';
+              ctx.beginPath();
+              ctx.ellipse(0, 0, 4.2, 2.2, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+            }
+          }
+          ctx.restore();
+        }
+
+        // Soft warm rising hot-spring steam wisps above the waterline in Sakura Spring!
+        if (curTheme === 'sakura') {
+          ctx.save();
+          for (let s = 0; s < 6; s++) {
+            const age = (t * 0.18 + s / 6) % 1;
+            const sx = width * (0.12 + s * 0.16) + Math.sin(t * 0.7 + s * 1.5) * 24;
+            const sy = waterY + 2 - age * 42;
+            const sr = 36 + age * 42;
+            const sg = ctx.createRadialGradient(sx, sy, 4, sx, sy, sr);
+            sg.addColorStop(0, `rgba(255,245,248,${((1 - age) * 0.28).toFixed(3)})`);
+            sg.addColorStop(1, 'rgba(255,245,248,0)');
+            ctx.fillStyle = sg;
+            ctx.beginPath();
+            ctx.ellipse(sx, sy, sr * 1.4, sr * 0.52, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
         }
 
         // Soaring seabirds / Wingull silhouettes (day & sunset)

@@ -34,6 +34,8 @@ import {
   Upload,
   ChevronDown,
   ChevronUp,
+  Battery,
+  BatteryCharging,
 } from 'lucide-react';
 import {
   AquariumSettings,
@@ -547,6 +549,19 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
               )}
             </ToolbarButton>
 
+            {/* 6.5 省電模式 30fps */}
+            <ToolbarButton
+              title={settings.powerSaveMode ? '已開啟 30fps 省電模式（點擊切回 60fps）' : '開啟 30fps 省電模式'}
+              active={settings.powerSaveMode}
+              onClick={() => onUpdateSettings({ powerSaveMode: !settings.powerSaveMode })}
+            >
+              {settings.powerSaveMode ? (
+                <BatteryCharging className="h-4 w-4 text-slate-950" />
+              ) : (
+                <Battery className="h-4 w-4 text-emerald-300" />
+              )}
+            </ToolbarButton>
+
             {/* 7. 全螢幕 */}
             <ToolbarButton
               title={isFullscreen ? '退出全螢幕' : '全螢幕展示'}
@@ -749,6 +764,26 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
               <p className="mt-1 text-[10px] text-sky-200/70">
                 超過上限的寶可夢會游到畫面外休息，並定時輪替登場。
               </p>
+
+              {/* Floating Surface Props Count Slider moved here with Pokémon controls! */}
+              <div className="mt-3 border-t border-white/10 pt-2.5">
+                <div className="mb-1 flex items-center justify-between">
+                  <span className="text-xs font-bold text-amber-100">水面漂浮物數量</span>
+                  <span className="rounded-full bg-amber-400/25 px-2.5 py-0.5 text-xs font-black text-amber-200">
+                    {settings.floatingPropCount} 個
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={12}
+                  value={settings.floatingPropCount}
+                  onChange={(e) =>
+                    onUpdateSettings({ floatingPropCount: Number(e.target.value) })
+                  }
+                  className="aqua-slider w-full"
+                />
+              </div>
             </div>
 
             {/* Generation Switcher Cards (Gen 1–6) */}
@@ -840,13 +875,13 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
           </div>
 
           <div className="flex-1 space-y-4 overflow-y-auto p-3.5">
-            {/* 3 Ocean Styles (auto-closes drawer on click!) */}
+            {/* 6 Ocean Styles in sleek 2x3 grid (auto-closes drawer on click!) */}
             <section>
               <h3 className="mb-2 text-[11px] font-bold tracking-wider text-sky-200/80 uppercase">
-                海洋風格
+                海洋風格（6 種場景）
               </h3>
-              <div className="space-y-1.5">
-                {(['dave_pixel', 'winds_waves', 'abyss', 'volcano'] as AquariumTheme[]).map((key) => {
+              <div className="grid grid-cols-2 gap-1.5">
+                {(['dave_pixel', 'winds_waves', 'abyss', 'volcano', 'aurora', 'sakura'] as AquariumTheme[]).map((key) => {
                   const meta = THEME_META[key];
                   const active = settings.theme === key;
                   return (
@@ -857,43 +892,18 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
                         onUpdateSettings({ theme: key });
                         setSettingsOpen(false);
                       }}
-                      className={`flex w-full items-center gap-2.5 rounded-2xl border px-3 py-2 text-left transition cursor-pointer ${
+                      className={`flex flex-col items-center justify-center gap-1 rounded-2xl border px-2 py-2.5 text-center transition cursor-pointer ${
                         active
                           ? 'border-teal-300 bg-teal-500/25 shadow-md'
                           : 'border-white/15 bg-white/10 hover:bg-white/15'
                       }`}
                     >
-                      <span className="text-lg">{meta.badge}</span>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-xs font-bold">{meta.label}</div>
-                      </div>
-                      {active && (
-                        <span className="h-2 w-2 shrink-0 rounded-full bg-teal-300 shadow-[0_0_8px_#5eead4]" />
-                      )}
+                      <span className="text-xl">{meta.badge}</span>
+                      <div className="text-[11px] font-bold leading-tight">{meta.label}</div>
                     </button>
                   );
                 })}
               </div>
-            </section>
-
-            {/* Floating Surface Props Count Slider */}
-            <section>
-              <div className="mb-1 flex items-center justify-between">
-                <h3 className="text-xs font-bold text-sky-200/85">水面漂浮物數量</h3>
-                <span className="rounded-full bg-amber-400/25 px-2 py-0.5 text-[11px] font-black text-amber-200">
-                  {settings.floatingPropCount} 個
-                </span>
-              </div>
-              <input
-                type="range"
-                min={0}
-                max={12}
-                value={settings.floatingPropCount}
-                onChange={(e) =>
-                  onUpdateSettings({ floatingPropCount: Number(e.target.value) })
-                }
-                className="aqua-slider w-full"
-              />
             </section>
           </div>
         </div>
