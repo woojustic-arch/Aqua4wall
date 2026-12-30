@@ -233,6 +233,59 @@ class AquaAudioEngine {
     osc.stop(now + 0.12);
   }
 
+  public playGlassCrack(level: 1 | 2 | 3 = 1) {
+    if (!this.enabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime;
+      const bursts = level === 3 ? 5 : level === 2 ? 3 : 2;
+
+      // Crisp high-frequency fracture noise bursts
+      for (let b = 0; b < bursts; b++) {
+        const start = now + b * (0.022 + Math.random() * 0.018);
+        const dur = 0.055 + level * 0.025;
+        const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.4);
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'highpass';
+        filter.frequency.value = 1800 + b * 420;
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(Math.min(0.32, 0.14 + level * 0.055), start);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        src.start(start);
+      }
+
+      // Sharp crystalline glass ping harmonic
+      const osc = ctx.createOscillator();
+      const og = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(2200 + level * 320, now);
+      osc.frequency.exponentialRampToValueAtTime(980, now + 0.09);
+      og.gain.setValueAtTime(0.07 + level * 0.02, now);
+      og.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+      osc.connect(og);
+      og.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.12);
+    } catch {
+      // ignore
+    }
+  }
+
   public playFoodDrop() {
     if (!this.enabled) return;
     this.playBubblePop(1.35);

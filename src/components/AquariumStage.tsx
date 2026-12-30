@@ -542,31 +542,39 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
       aquaAudio.playGlassKnock();
       onTriggerGlassShake();
 
-      // Track rapid knocks at the same spot (5 taps → Stage 1 crack, more taps → Stage 2 & 3!)
+      // Track rapid knocks at the same spot (3 taps → Stage 1 crack, 6 → Stage 2, 8+ → Stage 3!)
       const nowMs = Date.now();
       knockHistoryRef.current = [
         ...knockHistoryRef.current.filter((k) => nowMs - k.time < 3500),
         { x: px, y: py, time: nowMs },
       ];
       const nearbyCount = knockHistoryRef.current.filter(
-        (k) => Math.hypot(k.x - px, k.y - py) < 90
+        (k) => Math.hypot(k.x - px, k.y - py) < 95
       ).length;
 
-      let crackTriggeredLevel: 0 | 1 | 2 | 3 = 0;
+      let crackTriggeredLevel = 0;
+      const onCrack = (lv: 1 | 2 | 3) => {
+        crackTriggeredLevel = lv;
+        aquaAudio.playGlassCrack(lv);
+        if (lv >= 2) spawnBurstAtPx(px, py, 10 + lv * 3);
+      };
+
       setCracks((prev) => {
-        const existing = prev.find((c) => Math.hypot(c.x - px, c.y - py) < 90);
+        const existing = prev.find((c) => Math.hypot(c.x - px, c.y - py) < 95);
         if (existing) {
           const nextLevel: 1 | 2 | 3 =
-            nearbyCount >= 11 ? 3 : nearbyCount >= 8 ? 2 : Math.min(3, existing.level + 1) as 1 | 2 | 3;
-          crackTriggeredLevel = nextLevel;
+            nearbyCount >= 8 ? 3 : nearbyCount >= 6 ? 2 : (Math.min(3, existing.level + (nearbyCount >= 3 ? 1 : 0)) as 1 | 2 | 3);
+          if (nextLevel > existing.level) {
+            onCrack(nextLevel);
+          }
           scheduleCrackHeal(existing.id, nextLevel === 3 ? 8500 : 6500);
           return prev.map((c) =>
             c.id === existing.id ? { ...c, level: nextLevel, healing: false } : c
           );
         }
-        if (nearbyCount >= 5) {
+        if (nearbyCount >= 3) {
           const newId = `crack-${nowMs}-${Math.random().toString(36).slice(2, 6)}`;
-          crackTriggeredLevel = 1;
+          onCrack(1);
           scheduleCrackHeal(newId, 6500);
           return [
             ...prev.slice(-4),
@@ -575,10 +583,6 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
         }
         return prev;
       });
-
-      if (crackTriggeredLevel >= 2) {
-        spawnBurstAtPx(px, py, 10 + crackTriggeredLevel * 3);
-      }
 
       const startleRadius = crackTriggeredLevel >= 2 ? 52 : 38;
       for (const c of creaturesRef.current) {
@@ -1330,20 +1334,24 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
           />
         ))}
 
-        {cracks.map((crack) => (
-          <div
-            key={crack.id}
-            className={`pointer-events-none absolute z-[35] -translate-x-1/2 -translate-y-1/2 transition-opacity duration-[1500ms] ${
-              crack.healing ? 'opacity-0' : 'opacity-100'
-            }`}
-            style={{
-              left: crack.x,
-              top: crack.y,
-              width: crack.level === 3 ? 210 : crack.level === 2 ? 156 : 108,
-              height: crack.level === 3 ? 210 : crack.level === 2 ? 156 : 108,
-              transform: `translate(-50%, -50%) rotate(${crack.rotation}deg)`,
-            }}
-          >
+        {cracks.map((crack) => {
+          const sz = crack.level === 3 ? 210 : crack.level === 2 ? 156 : 108;
+          return (
+            <div
+              key={crack.id}
+              className={`pointer-events-none absolute z-[35] transition-opacity duration-[1500ms] ${
+                crack.healing ? 'opacity-0' : 'opacity-100'
+              }`}
+              style={{
+                left: crack.x,
+                top: crack.y,
+                width: sz,
+                height: sz,
+                marginLeft: -sz / 2,
+                marginTop: -sz / 2,
+                transform: `rotate(${crack.rotation}deg)`,
+              }}
+            >
             <svg viewBox="-100 -100 200 200" className="h-full w-full overflow-visible drop-shadow-[0_0_6px_rgba(224,242,254,0.85)]">
               {/* Impact center chip */}
               <polygon points="-4,-2 2,-5 5,1 0,5" fill="rgba(255,255,255,0.65)" />
@@ -1375,7 +1383,8 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
               )}
             </svg>
           </div>
-        ))}
+          );
+        })}
 
         {bursts.map((b) =>
           b.kind === 'firework' ? (

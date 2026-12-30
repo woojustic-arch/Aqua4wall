@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import {
   Maximize2,
@@ -32,6 +32,8 @@ import {
   Search,
   Info,
   Upload,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import {
   AquariumSettings,
@@ -129,12 +131,26 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
   previewDirty,
   onTogglePreviewDirty,
 }) => {
+  const [menuExpanded, setMenuExpanded] = useState(false);
   const [customDrawerOpen, setCustomDrawerOpen] = useState(false);
   const [pokemonDrawerOpen, setPokemonDrawerOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const toolbarRef = useRef<HTMLDivElement>(null);
+
+  // Auto-collapse toolbar menu when clicking anywhere outside it
+  useEffect(() => {
+    if (!menuExpanded) return;
+    const onOutsideDown = (e: PointerEvent) => {
+      if (toolbarRef.current && !toolbarRef.current.contains(e.target as Node)) {
+        setMenuExpanded(false);
+      }
+    };
+    window.addEventListener('pointerdown', onOutsideDown);
+    return () => window.removeEventListener('pointerdown', onOutsideDown);
+  }, [menuExpanded]);
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
@@ -198,7 +214,7 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
   };
 
   const anyPanelOpen = customDrawerOpen || pokemonDrawerOpen || settingsOpen || qrOpen || infoOpen;
-  const toolbarVisible = uiVisible || anyPanelOpen;
+  const toolbarVisible = uiVisible || anyPanelOpen || menuExpanded;
 
   const renderTimeIcon = () => {
     switch (settings.timeMode) {
@@ -415,139 +431,164 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
 
   return (
     <>
-      {/* Top-Right Vertical Toolbar */}
+      {/* Top-Right Collapsible Vertical Toolbar */}
       <div
-        className={`fixed top-3.5 right-3 z-[100] flex flex-col items-end gap-2 transition-all duration-500 ${
+        ref={toolbarRef}
+        className={`fixed top-3.5 right-3 z-[100] flex flex-col items-end gap-1.5 transition-all duration-500 ${
           toolbarVisible
             ? 'translate-x-0 opacity-100'
             : 'translate-x-3 pointer-events-none opacity-0'
         }`}
       >
-        <div className="flex flex-col items-center gap-1 rounded-full border border-white/30 bg-slate-950/45 p-1.5 shadow-xl backdrop-blur-md">
-          {/* Custom Fish (Upload & Manage) */}
-          <ToolbarButton
-            title={`我畫的魚（${customFish.length} 隻）・上傳與管理`}
-            active={customDrawerOpen}
-            onClick={() => {
-              const next = !customDrawerOpen;
-              closeAllPanels();
-              setCustomDrawerOpen(next);
-            }}
-          >
-            <Fish className="h-4 w-4 text-amber-300" />
-            {customFish.length > 0 && (
-              <span className="mt-0.5 text-[9px] font-bold leading-none text-amber-200">
-                {customFish.length}
-              </span>
-            )}
-          </ToolbarButton>
+        {/* Single Compact Down/Up Toggle Pill */}
+        <button
+          type="button"
+          title={menuExpanded ? '收合工具列' : '展開工具列'}
+          aria-label={menuExpanded ? '收合工具列' : '展開工具列'}
+          onClick={() => setMenuExpanded((v) => !v)}
+          className="flex h-10 w-10 items-center justify-center rounded-full border border-white/35 bg-slate-950/55 text-white shadow-xl backdrop-blur-md transition hover:bg-slate-900/80 active:scale-95 cursor-pointer"
+        >
+          {menuExpanded ? (
+            <ChevronUp className="h-5 w-5 text-sky-200" />
+          ) : (
+            <ChevronDown className="h-5 w-5 text-sky-200" />
+          )}
+        </button>
 
-          {/* Pokémon Dex Management (Poké Ball Icon) */}
-          <ToolbarButton
-            title={`寶可夢圖鑑（${pokemonList.length} 隻）`}
-            active={pokemonDrawerOpen}
-            onClick={() => {
-              const next = !pokemonDrawerOpen;
-              closeAllPanels();
-              setPokemonDrawerOpen(next);
-            }}
-          >
-            <PokeballIcon className="h-4 w-4" />
-          </ToolbarButton>
+        {/* Expandable Ordered Menu: 時間/橫豎/原創魚/寶可夢/資訊/音量/全螢幕/隱藏/尋找/設定 */}
+        {menuExpanded && (
+          <div className="flex flex-col items-center gap-1 rounded-full border border-white/30 bg-slate-950/60 p-1.5 shadow-2xl backdrop-blur-md">
+            {/* 1. 時間 */}
+            <ToolbarButton
+              title={`${TIME_LABELS[settings.timeMode]}（點擊切換）`}
+              onClick={handleCycleTimeMode}
+            >
+              {renderTimeIcon()}
+            </ToolbarButton>
 
-          <div className="my-0.5 h-px w-5 bg-white/20" />
+            {/* 2. 橫豎 */}
+            <ToolbarButton
+              title={
+                settings.orientation === 'landscape'
+                  ? '目前：橫式 16:9（點擊切換直式）'
+                  : '目前：直式 9:16（點擊切換橫式）'
+              }
+              onClick={handleToggleOrientation}
+            >
+              {settings.orientation === 'landscape' ? (
+                <Monitor className="h-4 w-4 text-sky-300" />
+              ) : (
+                <Smartphone className="h-4 w-4 text-emerald-300" />
+              )}
+            </ToolbarButton>
 
-          {/* Quick Time-of-Day Cycle (auto / day / sunset / night) */}
-          <ToolbarButton
-            title={`${TIME_LABELS[settings.timeMode]}（點擊切換）`}
-            onClick={handleCycleTimeMode}
-          >
-            {renderTimeIcon()}
-          </ToolbarButton>
+            {/* 3. 原創魚 */}
+            <ToolbarButton
+              title={`我畫的魚（${customFish.length} 隻）・上傳與管理`}
+              active={customDrawerOpen}
+              onClick={() => {
+                const next = !customDrawerOpen;
+                closeAllPanels();
+                setCustomDrawerOpen(next);
+                setMenuExpanded(false);
+              }}
+            >
+              <Fish className="h-4 w-4 text-amber-300" />
+              {customFish.length > 0 && (
+                <span className="mt-0.5 text-[9px] font-bold leading-none text-amber-200">
+                  {customFish.length}
+                </span>
+              )}
+            </ToolbarButton>
 
-          {/* Quick Orientation Toggle (landscape / portrait) */}
-          <ToolbarButton
-            title={
-              settings.orientation === 'landscape'
-                ? '目前：橫式 16:9（點擊切換直式）'
-                : '目前：直式 9:16（點擊切換橫式）'
-            }
-            onClick={handleToggleOrientation}
-          >
-            {settings.orientation === 'landscape' ? (
-              <Monitor className="h-4 w-4 text-sky-300" />
-            ) : (
-              <Smartphone className="h-4 w-4 text-emerald-300" />
-            )}
-          </ToolbarButton>
+            {/* 4. 寶可夢 */}
+            <ToolbarButton
+              title={`寶可夢圖鑑（${pokemonList.length} 隻）`}
+              active={pokemonDrawerOpen}
+              onClick={() => {
+                const next = !pokemonDrawerOpen;
+                closeAllPanels();
+                setPokemonDrawerOpen(next);
+                setMenuExpanded(false);
+              }}
+            >
+              <PokeballIcon className="h-4 w-4" />
+            </ToolbarButton>
 
-          <div className="my-0.5 h-px w-5 bg-white/20" />
+            {/* 5. 資訊 */}
+            <ToolbarButton
+              title="互動說明與更新日誌"
+              active={infoOpen}
+              onClick={() => {
+                const next = !infoOpen;
+                closeAllPanels();
+                setInfoOpen(next);
+                setMenuExpanded(false);
+              }}
+            >
+              <Info className="h-4 w-4" />
+            </ToolbarButton>
 
-          {/* Find Game */}
-          <ToolbarButton
-            title={findGameActive ? '結束「找找看」小遊戲' : '開始「找找看」小遊戲'}
-            active={findGameActive}
-            onClick={onToggleFindGame}
-          >
-            <Search className="h-4 w-4" />
-          </ToolbarButton>
+            {/* 6. 音量 */}
+            <ToolbarButton
+              title={settings.soundEnabled ? '關閉互動音效' : '開啟互動音效'}
+              active={!settings.soundEnabled}
+              onClick={() => onUpdateSettings({ soundEnabled: !settings.soundEnabled })}
+            >
+              {settings.soundEnabled ? (
+                <Volume2 className="h-4 w-4 text-sky-200" />
+              ) : (
+                <VolumeX className="h-4 w-4" />
+              )}
+            </ToolbarButton>
 
-          {/* Fullscreen */}
-          <ToolbarButton
-            title={isFullscreen ? '退出全螢幕' : '全螢幕展示'}
-            onClick={onToggleFullscreen}
-          >
-            {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
-          </ToolbarButton>
+            {/* 7. 全螢幕 */}
+            <ToolbarButton
+              title={isFullscreen ? '退出全螢幕' : '全螢幕展示'}
+              onClick={() => {
+                onToggleFullscreen();
+                setMenuExpanded(false);
+              }}
+            >
+              {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+            </ToolbarButton>
 
-          {/* Global Hide All Creatures */}
-          <ToolbarButton
-            title={settings.showCreatures ? '暫時隱藏所有生物' : '顯示所有生物'}
-            active={!settings.showCreatures}
-            onClick={() => onUpdateSettings({ showCreatures: !settings.showCreatures })}
-          >
-            {settings.showCreatures ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
-          </ToolbarButton>
+            {/* 8. 隱藏 */}
+            <ToolbarButton
+              title={settings.showCreatures ? '暫時隱藏所有生物' : '顯示所有生物'}
+              active={!settings.showCreatures}
+              onClick={() => onUpdateSettings({ showCreatures: !settings.showCreatures })}
+            >
+              {settings.showCreatures ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+            </ToolbarButton>
 
-          {/* Quick Sound Toggle */}
-          <ToolbarButton
-            title={settings.soundEnabled ? '關閉互動音效' : '開啟互動音效'}
-            active={!settings.soundEnabled}
-            onClick={() => onUpdateSettings({ soundEnabled: !settings.soundEnabled })}
-          >
-            {settings.soundEnabled ? (
-              <Volume2 className="h-4 w-4 text-sky-200" />
-            ) : (
-              <VolumeX className="h-4 w-4" />
-            )}
-          </ToolbarButton>
+            {/* 9. 尋找 */}
+            <ToolbarButton
+              title={findGameActive ? '結束「找找看」小遊戲' : '開始「找找看」小遊戲'}
+              active={findGameActive}
+              onClick={() => {
+                onToggleFindGame();
+                setMenuExpanded(false);
+              }}
+            >
+              <Search className="h-4 w-4" />
+            </ToolbarButton>
 
-          {/* Interaction Guide Info */}
-          <ToolbarButton
-            title="互動說明資訊"
-            active={infoOpen}
-            onClick={() => {
-              const next = !infoOpen;
-              closeAllPanels();
-              setInfoOpen(next);
-            }}
-          >
-            <Info className="h-4 w-4" />
-          </ToolbarButton>
-
-          {/* Compact Settings */}
-          <ToolbarButton
-            title="功能設定"
-            active={settingsOpen}
-            onClick={() => {
-              const next = !settingsOpen;
-              closeAllPanels();
-              setSettingsOpen(next);
-            }}
-          >
-            <Settings className="h-4 w-4" />
-          </ToolbarButton>
-        </div>
+            {/* 10. 設定 */}
+            <ToolbarButton
+              title="功能設定"
+              active={settingsOpen}
+              onClick={() => {
+                const next = !settingsOpen;
+                closeAllPanels();
+                setSettingsOpen(next);
+                setMenuExpanded(false);
+              }}
+            >
+              <Settings className="h-4 w-4" />
+            </ToolbarButton>
+          </div>
+        )}
       </div>
 
       {/* DRAWER 1: Custom User-Drawn Fish Management & Upload */}
@@ -881,18 +922,25 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
               </button>
             </div>
 
-            <div className="space-y-2.5 text-sm text-sky-50/90">
-              <div className="rounded-2xl border border-white/10 bg-white/5 px-3.5 py-2.5">
-                🍓 <strong className="text-amber-300">點水面上（天空）</strong>：丟下 1～2 顆寶可夢樹果餵食，吃滿 2 顆會飽足休息喔！
+            <div className="space-y-2 text-xs text-sky-50/90">
+              <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-2">
+                🍓 <strong className="text-amber-300">天空投果</strong>：餵食樹果，吃滿 2 顆就滿足散步！
               </div>
-              <div className="rounded-2xl border border-white/10 bg-white/5 px-3.5 py-2.5">
-                💥 <strong className="text-sky-300">點水面下（空白處）</strong>：敲玻璃產生 3 圈漣漪＋微震動，附近魚群會受驚散開。
+              <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-2">
+                💥 <strong className="text-sky-300">敲擊玻璃</strong>：3／6／8 下會裂開（會自動修復啦）。
               </div>
-              <div className="rounded-2xl border border-white/10 bg-white/5 px-3.5 py-2.5">
-                📖 <strong className="text-emerald-300">點擊生物</strong>：開啟寶可夢圖鑑卡查看介紹與成長進度。
+              <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-2">
+                📖 <strong className="text-emerald-300">圖鑑觀察</strong>：輕點查看圖鑑；按住聽叫聲、拋向天空會跳水！
               </div>
-              <div className="rounded-2xl border border-white/10 bg-white/5 px-3.5 py-2.5">
-                ✋ <strong className="text-pink-300">按住拖移</strong>：播放官方叫聲並移動位置，拖到天空放開會噗通跳水濺水花！
+            </div>
+
+            <div className="mt-3.5 rounded-2xl border border-amber-300/25 bg-amber-500/10 p-3 text-[11px] leading-relaxed text-amber-100/90">
+              <div className="mb-1 font-black text-amber-300">📣 聯盟館長偷報更新</div>
+              <div>
+                <strong>最新：</strong>終於修好強化玻璃，連敲 3 下就會「啪！」裂給你看（別擔心，小精靈晚上會偷修好）。也把躲在暗處的幽靈魚抓起來了，點空白處不會再憑空撈到魚！
+              </div>
+              <div className="mt-1">
+                <strong>上一版：</strong>解散了寶可夢的「行軍小隊」，現在換水後牠們會各自散步回來；四大海域也各自藏了傳說神獸彩蛋，你有找到幾隻？
               </div>
             </div>
 
