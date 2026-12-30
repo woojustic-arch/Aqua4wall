@@ -76,6 +76,15 @@ interface RippleItem {
   kind: 'ripple' | 'knock';
 }
 
+interface GlassCrackItem {
+  id: string;
+  x: number;
+  y: number;
+  level: 1 | 2 | 3;
+  rotation: number;
+  healing: boolean;
+}
+
 interface AquariumStageProps {
   creatures: Creature[];
   theme: AquariumTheme;
@@ -235,6 +244,9 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
 
   const [bursts, setBursts] = useState<BurstParticle[]>([]);
   const [ripples, setRipples] = useState<RippleItem[]>([]);
+  const [cracks, setCracks] = useState<GlassCrackItem[]>([]);
+  const knockHistoryRef = useRef<Array<{ x: number; y: number; time: number }>>([]);
+  const crackTimersRef = useRef<Map<string, { fade: number; remove: number }>>(new Map());
   const [berries, setBerries] = useState<BerryItem[]>([]);
   const [toastName, setToastName] = useState<string | null>(null);
   const [pixelatedUploads, setPixelatedUploads] = useState<Record<string, string>>({});
@@ -500,6 +512,22 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
     aquaAudio.playFoodDrop();
   }, []);
 
+  const scheduleCrackHeal = useCallback((crackId: string, holdMs = 6500) => {
+    const prevTimers = crackTimersRef.current.get(crackId);
+    if (prevTimers) {
+      window.clearTimeout(prevTimers.fade);
+      window.clearTimeout(prevTimers.remove);
+    }
+    const fade = window.setTimeout(() => {
+      setCracks((prev) => prev.map((c) => (c.id === crackId ? { ...c, healing: true } : c)));
+    }, holdMs);
+    const remove = window.setTimeout(() => {
+      setCracks((prev) => prev.filter((c) => c.id !== crackId));
+      crackTimersRef.current.delete(crackId);
+    }, holdMs + 1600);
+    crackTimersRef.current.set(crackId, { fade, remove });
+  }, []);
+
   const knockGlassAt = useCallback(
     (clientX: number, clientY: number) => {
       if (!stageRef.current) return;
@@ -514,25 +542,64 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
       aquaAudio.playGlassKnock();
       onTriggerGlassShake();
 
+      // Track rapid knocks at the same spot (5 taps → Stage 1 crack, more taps → Stage 2 & 3!)
+      const nowMs = Date.now();
+      knockHistoryRef.current = [
+        ...knockHistoryRef.current.filter((k) => nowMs - k.time < 3500),
+        { x: px, y: py, time: nowMs },
+      ];
+      const nearbyCount = knockHistoryRef.current.filter(
+        (k) => Math.hypot(k.x - px, k.y - py) < 90
+      ).length;
+
+      let crackTriggeredLevel: 0 | 1 | 2 | 3 = 0;
+      setCracks((prev) => {
+        const existing = prev.find((c) => Math.hypot(c.x - px, c.y - py) < 90);
+        if (existing) {
+          const nextLevel: 1 | 2 | 3 =
+            nearbyCount >= 11 ? 3 : nearbyCount >= 8 ? 2 : Math.min(3, existing.level + 1) as 1 | 2 | 3;
+          crackTriggeredLevel = nextLevel;
+          scheduleCrackHeal(existing.id, nextLevel === 3 ? 8500 : 6500);
+          return prev.map((c) =>
+            c.id === existing.id ? { ...c, level: nextLevel, healing: false } : c
+          );
+        }
+        if (nearbyCount >= 5) {
+          const newId = `crack-${nowMs}-${Math.random().toString(36).slice(2, 6)}`;
+          crackTriggeredLevel = 1;
+          scheduleCrackHeal(newId, 6500);
+          return [
+            ...prev.slice(-4),
+            { id: newId, x: px, y: py, level: 1, rotation: Math.random() * 360, healing: false },
+          ];
+        }
+        return prev;
+      });
+
+      if (crackTriggeredLevel >= 2) {
+        spawnBurstAtPx(px, py, 10 + crackTriggeredLevel * 3);
+      }
+
+      const startleRadius = crackTriggeredLevel >= 2 ? 52 : 38;
       for (const c of creaturesRef.current) {
         if (!c.visible || c.movementMode === 'coral') continue;
         const st = physicsRef.current.get(c.id);
         if (!st || !st.inActivePool || st.enterDelay > 0 || st.diving) continue;
         const dist = Math.hypot(st.x - relX, st.y - relY);
-        if (dist < 38) {
-          st.startleTimer = 1.45;
+        if (dist < startleRadius) {
+          st.startleTimer = crackTriggeredLevel >= 2 ? 2.1 : 1.45;
           st.pauseTimer = 0;
           st.labelTimer = 3.2;
           const escDir: 1 | -1 = st.x >= relX ? 1 : -1;
           st.dir = escDir;
-          st.vx = escDir * 16;
+          st.vx = escDir * (crackTriggeredLevel >= 2 ? 21 : 16);
           if (c.movementMode !== 'bottom_crawler' && c.movementMode !== 'starfish') {
             st.vy = st.y < relY ? -9 : 7;
           }
         }
       }
     },
-    [onTriggerGlassShake, spawnBurstAtPx, spawnTripleKnockRipples]
+    [onTriggerGlassShake, scheduleCrackHeal, spawnBurstAtPx, spawnTripleKnockRipples]
   );
 
   const handleStagePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -1261,6 +1328,53 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
             }
             style={{ left: r.x, top: r.y }}
           />
+        ))}
+
+        {cracks.map((crack) => (
+          <div
+            key={crack.id}
+            className={`pointer-events-none absolute z-[35] -translate-x-1/2 -translate-y-1/2 transition-opacity duration-[1500ms] ${
+              crack.healing ? 'opacity-0' : 'opacity-100'
+            }`}
+            style={{
+              left: crack.x,
+              top: crack.y,
+              width: crack.level === 3 ? 210 : crack.level === 2 ? 156 : 108,
+              height: crack.level === 3 ? 210 : crack.level === 2 ? 156 : 108,
+              transform: `translate(-50%, -50%) rotate(${crack.rotation}deg)`,
+            }}
+          >
+            <svg viewBox="-100 -100 200 200" className="h-full w-full overflow-visible drop-shadow-[0_0_6px_rgba(224,242,254,0.85)]">
+              {/* Impact center chip */}
+              <polygon points="-4,-2 2,-5 5,1 0,5" fill="rgba(255,255,255,0.65)" />
+              {/* Level 1: 4 delicate hairline fractures */}
+              <g stroke="rgba(240,249,255,0.9)" strokeWidth={crack.level === 3 ? '2' : '1.4'} strokeLinecap="round" fill="none">
+                <path d="M 0 0 L 16 -14 L 38 -20 L 58 -36" />
+                <path d="M 0 0 L -18 -12 L -36 -30 L -50 -48" />
+                <path d="M 0 0 L -14 20 L -26 42 L -44 58" />
+                <path d="M 0 0 L 18 16 L 40 28 L 62 34" />
+              </g>
+              {/* Level 2: 4 extra deeper cracks + inner ring */}
+              {crack.level >= 2 && (
+                <g stroke="rgba(255,255,255,0.85)" strokeWidth="1.35" strokeLinecap="round" fill="none">
+                  <path d="M 0 0 L 4 -24 L -8 -52 L -4 -76" />
+                  <path d="M 0 0 L 28 -2 L 56 6 L 78 -6" />
+                  <path d="M 0 0 L -26 6 L -54 2 L -74 14" />
+                  <path d="M 0 0 L 6 28 L 14 58 L 28 78" />
+                  <path d="M 16 -14 L 4 -24 L -18 -12 L -26 6 L -14 20 L 6 28 L 18 16 L 28 -2 Z" strokeOpacity="0.65" />
+                </g>
+              )}
+              {/* Level 3: Full dramatic spiderweb shatter rings + outer branches */}
+              {crack.level >= 3 && (
+                <g stroke="rgba(255,255,255,0.92)" strokeWidth="1.5" strokeLinecap="round" fill="none">
+                  <path d="M 38 -20 L 56 6 L 40 28 L 14 58 L -26 42 L -54 2 L -36 -30 L -8 -52 Z" strokeOpacity="0.72" />
+                  <path d="M 58 -36 L 76 -48 M 62 34 L 84 48 M -50 -48 L -70 -64 M -44 58 L -62 76" strokeOpacity="0.8" />
+                  <path d="M -8 -52 L 18 -64 M 56 6 L 68 24 M -54 2 L -44 -20" strokeOpacity="0.6" />
+                  <circle cx="0" cy="0" r="10" fill="rgba(224,242,254,0.28)" stroke="rgba(255,255,255,0.95)" strokeWidth="1.8" />
+                </g>
+              )}
+            </svg>
+          </div>
         ))}
 
         {bursts.map((b) =>
