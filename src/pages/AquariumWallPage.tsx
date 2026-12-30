@@ -36,8 +36,8 @@ const BACKDROP_BASES: Record<AquariumTheme, string | null> = {
   winds_waves: 'tropical-lagoon',
   abyss: 'abyss-trench',
   volcano: 'deep-volcano',
-  aurora: null, // Uses rich built-in glacial aurora underwater gradient
-  sakura: null, // Uses rich built-in jade sakura hot-spring gradient
+  aurora: 'aurora-ice',
+  sakura: 'sakura-spring',
 };
 
 // Hand-tuned mouth offsets & iconic move names for the refill spouter squad!
@@ -80,6 +80,15 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
   const [spouterBoosted, setSpouterBoosted] = useState(false);
   const [spouterDex, setSpouterDex] = useState<number>(() => WATER_SPOUTERS[Math.floor(Math.random() * WATER_SPOUTERS.length)]);
   const [ghostDex, setGhostDex] = useState<number>(() => NIGHT_GHOSTS[Math.floor(Math.random() * NIGHT_GHOSTS.length)]);
+  const [easterToast, setEasterToast] = useState<string | null>(null);
+
+  // 互動 4: Tapping any hidden easter egg Pokémon plays its cry & pops a celebratory toast!
+  const handleDiscoverEasterEgg = useCallback((name: string, dexId: number) => {
+    aquaAudio.playPokemonCry(dexId);
+    aquaAudio.playFindSuccess();
+    setEasterToast(`✨ 你發現了隱藏彩蛋「${name}」！`);
+    window.setTimeout(() => setEasterToast(null), 3200);
+  }, []);
 
   const [effectiveTime, setEffectiveTime] = useState<TimeOfDay>(() =>
     resolveTimeOfDay(loadSettings().timeMode)
@@ -443,10 +452,20 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
           )}
         </div>
 
+        {/* 互動 4: Celebratory toast when discovering a hidden easter egg Pokémon! */}
+        {easterToast && (
+          <div className="pointer-events-none fixed top-16 left-1/2 z-[130] -translate-x-1/2 rounded-full border border-amber-300/70 bg-slate-950/90 px-4 py-2 text-sm font-black text-amber-200 shadow-2xl backdrop-blur-md">
+            {easterToast}
+          </div>
+        )}
+
         {/* THEME EASTER EGG: 暮水鎮海域 — Sky Pelipper (#279) + Wingull (#278) + Deep Lapras (#131) */}
         {backdropTheme === 'dave_pixel' && (
           <>
-            <div className="aqua-sky-easter pointer-events-none absolute top-[5.5%] z-[1] w-[62px]">
+            <div
+              onPointerDown={() => handleDiscoverEasterEgg('大嘴鷗', 279)}
+              className="aqua-sky-easter pointer-events-auto cursor-pointer absolute top-[5.5%] z-[1] w-[62px]"
+            >
               <img
                 src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/279.gif"
                 alt="大嘴鷗"
@@ -456,7 +475,8 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
               />
             </div>
             <div
-              className="aqua-sky-easter pointer-events-none absolute top-[2.5%] z-[1] w-[42px]"
+              onPointerDown={() => handleDiscoverEasterEgg('長翅鷗', 278)}
+              className="aqua-sky-easter pointer-events-auto cursor-pointer absolute top-[2.5%] z-[1] w-[42px]"
               style={{ animationDelay: '-16s' }}
             >
               <img
@@ -467,7 +487,10 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
                 style={{ filter: 'grayscale(0.6) brightness(0.95) contrast(0.86)' }}
               />
             </div>
-            <div className="aqua-deep-easter pointer-events-none absolute top-[60%] z-[1] w-[14vw] max-w-[165px] min-w-[96px]">
+            <div
+              onPointerDown={() => handleDiscoverEasterEgg('拉普拉斯', 131)}
+              className="aqua-deep-easter pointer-events-auto cursor-pointer absolute top-[60%] z-[1] w-[14vw] max-w-[165px] min-w-[96px]"
+            >
               <img
                 src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/131.gif"
                 alt="拉普拉斯剪影"
@@ -485,7 +508,10 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
         {/* THEME EASTER EGG: 熱帶潟湖海 — Distant Sky Lugia (#249) OPAQUE grayscale behind islands/palm/clouds + Deep Manaphy (#490) */}
         {backdropTheme === 'winds_waves' && (
           <>
-            <div className="aqua-sky-easter pointer-events-none absolute top-[6.5%] z-[1] w-[86px]">
+            <div
+              onPointerDown={() => handleDiscoverEasterEgg('洛奇亞', 249)}
+              className="aqua-sky-easter pointer-events-auto cursor-pointer absolute top-[6.5%] z-[1] w-[86px]"
+            >
               <img
                 src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/249.gif"
                 alt="洛奇亞"
@@ -494,7 +520,10 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
                 style={{ filter: 'grayscale(0.6) brightness(0.9) contrast(0.88)' }}
               />
             </div>
-            <div className="aqua-deep-easter pointer-events-none absolute top-[56%] z-[1] w-[58px]">
+            <div
+              onPointerDown={() => handleDiscoverEasterEgg('瑪納霏', 490)}
+              className="aqua-deep-easter pointer-events-auto cursor-pointer absolute top-[56%] z-[1] w-[58px]"
+            >
               <img
                 src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/490.gif"
                 alt="瑪納霏"
@@ -512,7 +541,10 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
         {/* THEME EASTER EGG: 雙子島冰窟 — Sky Cryogonal (#615) + Froslass (#478) + Deep Suicune (#245) */}
         {backdropTheme === 'aurora' && (
           <>
-            <div className="aqua-sky-easter pointer-events-none absolute top-[5%] z-[1] w-[66px]">
+            <div
+              onPointerDown={() => handleDiscoverEasterEgg('幾何雪花', 615)}
+              className="aqua-sky-easter pointer-events-auto cursor-pointer absolute top-[5%] z-[1] w-[66px]"
+            >
               <img
                 src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/615.gif"
                 alt="幾何雪花"
@@ -522,7 +554,8 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
               />
             </div>
             <div
-              className="aqua-deep-easter pointer-events-none absolute top-[44%] z-[1] w-[64px]"
+              onPointerDown={() => handleDiscoverEasterEgg('雪妖女', 478)}
+              className="aqua-deep-easter pointer-events-auto cursor-pointer absolute top-[44%] z-[1] w-[64px]"
               style={{ animationDelay: '-22s' }}
             >
               <img
@@ -536,7 +569,10 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
                 }}
               />
             </div>
-            <div className="aqua-deep-easter pointer-events-none absolute top-[58%] z-[1] w-[110px]">
+            <div
+              onPointerDown={() => handleDiscoverEasterEgg('水君', 245)}
+              className="aqua-deep-easter pointer-events-auto cursor-pointer absolute top-[58%] z-[1] w-[110px]"
+            >
               <img
                 src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/245.gif"
                 alt="水君"
@@ -554,7 +590,10 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
         {/* THEME EASTER EGG: 釜炎鎮秘泉 — Sky Altaria (#334) + Ethereal Mew (#151) */}
         {backdropTheme === 'sakura' && (
           <>
-            <div className="aqua-sky-easter pointer-events-none absolute top-[4%] z-[1] w-[78px]">
+            <div
+              onPointerDown={() => handleDiscoverEasterEgg('七夕青鳥', 334)}
+              className="aqua-sky-easter pointer-events-auto cursor-pointer absolute top-[4%] z-[1] w-[78px]"
+            >
               <img
                 src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/334.gif"
                 alt="七夕青鳥"
@@ -563,7 +602,10 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
                 style={{ filter: 'grayscale(0.42) brightness(0.95) contrast(0.9)' }}
               />
             </div>
-            <div className="aqua-deep-easter pointer-events-none absolute top-[46%] z-[1] w-[62px]">
+            <div
+              onPointerDown={() => handleDiscoverEasterEgg('夢幻', 151)}
+              className="aqua-deep-easter pointer-events-auto cursor-pointer absolute top-[46%] z-[1] w-[62px]"
+            >
               <img
                 src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/151.gif"
                 alt="夢幻"
@@ -580,7 +622,10 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
 
         {/* THEME EASTER EGG: 深海火山 — Sky Moltres (#146) OPAQUE grayscale behind volcanic cone & steam! */}
         {backdropTheme === 'volcano' && (
-          <div className="aqua-sky-easter pointer-events-none absolute top-[5%] z-[1] w-[94px]">
+          <div
+            onPointerDown={() => handleDiscoverEasterEgg('火焰鳥', 146)}
+            className="aqua-sky-easter pointer-events-auto cursor-pointer absolute top-[5%] z-[1] w-[94px]"
+          >
             <img
               src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/146.gif"
               alt="火焰鳥"
@@ -594,7 +639,10 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
         {/* THEME EASTER EGG: 豐緣深淵 — Distant Sky Rayquaza (#384) + Deep Kyogre (#382)! */}
         {backdropTheme === 'abyss' && (
           <>
-            <div className="aqua-sky-easter pointer-events-none absolute top-[3.5%] z-[1] w-[108px]">
+            <div
+              onPointerDown={() => handleDiscoverEasterEgg('烈空坐', 384)}
+              className="aqua-sky-easter pointer-events-auto cursor-pointer absolute top-[3.5%] z-[1] w-[108px]"
+            >
               <img
                 src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/384.gif"
                 alt="烈空坐"
@@ -603,7 +651,10 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
                 style={{ filter: 'grayscale(0.65) brightness(0.8) contrast(0.9)' }}
               />
             </div>
-            <div className="aqua-kyogre-glide pointer-events-none absolute top-[54%] z-[1] w-[22vw] max-w-[270px] min-w-[140px]">
+            <div
+              onPointerDown={() => handleDiscoverEasterEgg('蓋歐卡', 382)}
+              className="aqua-kyogre-glide pointer-events-auto cursor-pointer absolute top-[54%] z-[1] w-[22vw] max-w-[270px] min-w-[140px]"
+            >
             <div className="relative w-full">
               <img
                 src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/382.gif"
@@ -640,10 +691,13 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
         {/* MYSTERIOUS ANIMATED VOLCANO TITAN: randomly Groudon (#383) or Heatran (#485)! */}
         {backdropTheme === 'volcano' && (
           <div
+            onPointerDown={() =>
+              handleDiscoverEasterEgg(volcanoTitanDex === 383 ? '固拉多' : '席多藍恩', volcanoTitanDex)
+            }
             onAnimationIteration={() =>
               setVolcanoTitanDex((prev) => (Math.random() > 0.35 ? (prev === 383 ? 485 : 383) : prev))
             }
-            className="aqua-volcano-titan pointer-events-none absolute top-[62%] z-[1] w-[20vw] max-w-[240px] min-w-[130px]"
+            className="aqua-volcano-titan pointer-events-auto cursor-pointer absolute top-[62%] z-[1] w-[20vw] max-w-[240px] min-w-[130px]"
           >
             <div className="relative w-full">
               <img
@@ -680,10 +734,16 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
         {/* NIGHT SKY GHOST POKÉMON wandering playfully BEHIND clouds & islands (opaque atmospheric grayscale-violet!) */}
         {effectiveTime === 'night' && (
           <div
+            onPointerDown={() =>
+              handleDiscoverEasterEgg(
+                ghostDex === 92 ? '鬼斯' : ghostDex === 93 ? '鬼斯通' : '夢妖',
+                ghostDex
+              )
+            }
             onAnimationIteration={() =>
               setGhostDex(NIGHT_GHOSTS[Math.floor(Math.random() * NIGHT_GHOSTS.length)])
             }
-            className="aqua-ghost-wander pointer-events-none absolute top-[5.5%] z-[1] w-[64px]"
+            className="aqua-ghost-wander pointer-events-auto cursor-pointer absolute top-[5.5%] z-[1] w-[64px]"
           >
             <img
               src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/${ghostDex}.gif`}

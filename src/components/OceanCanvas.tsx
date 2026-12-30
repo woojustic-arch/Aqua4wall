@@ -492,6 +492,8 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
         r: 0.8 + Math.random() * 1.8,
         phase: Math.random() * Math.PI * 2,
       }));
+      let shootingStar: { x: number; y: number; vx: number; vy: number; age: number; maxAge: number } | null = null;
+      let nextStarIn = 5 + Math.random() * 10;
 
       // Foreground giant ambient soft bubbles only (creature bubbles come from AquariumStage!)
       const giantBubbles: Bubble[] = Array.from({ length: 5 }, () => ({
@@ -1583,6 +1585,48 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
             ctx.arc(s.x * width + pSkyX, s.y * height + pSkyY, s.r, 0, Math.PI * 2);
             ctx.fill();
           }
+          // 觀賞 1: Occasional wishing shooting star streaking gracefully across the night sky!
+          nextStarIn -= dt;
+          if (!shootingStar && nextStarIn <= 0) {
+            shootingStar = {
+              x: width * (0.18 + Math.random() * 0.55),
+              y: skyHeight * (0.08 + Math.random() * 0.35),
+              vx: 260 + Math.random() * 140,
+              vy: 42 + Math.random() * 34,
+              age: 0,
+              maxAge: 0.72,
+            };
+            nextStarIn = 9 + Math.random() * 14;
+          }
+          if (shootingStar) {
+            shootingStar.age += dt;
+            shootingStar.x += shootingStar.vx * dt;
+            shootingStar.y += shootingStar.vy * dt;
+            const prog = shootingStar.age / shootingStar.maxAge;
+            if (prog >= 1) {
+              shootingStar = null;
+            } else {
+              const sAlpha = Math.sin(prog * Math.PI) * starVis;
+              const sg = ctx.createLinearGradient(
+                shootingStar.x,
+                shootingStar.y,
+                shootingStar.x - 68,
+                shootingStar.y - 11
+              );
+              sg.addColorStop(0, `rgba(255,252,235,${sAlpha.toFixed(3)})`);
+              sg.addColorStop(0.35, `rgba(186,230,253,${(sAlpha * 0.65).toFixed(3)})`);
+              sg.addColorStop(1, 'rgba(186,230,253,0)');
+              ctx.save();
+              ctx.strokeStyle = sg;
+              ctx.lineWidth = 2.2;
+              ctx.lineCap = 'round';
+              ctx.beginPath();
+              ctx.moveTo(shootingStar.x, shootingStar.y);
+              ctx.lineTo(shootingStar.x - 68, shootingStar.y - 11);
+              ctx.stroke();
+              ctx.restore();
+            }
+          }
         }
 
         // Single clean Sun Orb (or Moon) + remember X for water shimmer reflection
@@ -2144,6 +2188,39 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
           ctx.beginPath();
           ctx.arc(m.x * width + pFarX, m.y * height + pFarY, isVolcano ? m.r * 1.15 : m.r, 0, Math.PI * 2);
           ctx.fill();
+        }
+
+        // 觀賞 4: Theme environmental life (Abyss ancient rune glow & Reef pearl bubble stream!)
+        if (curTheme === 'abyss' && fullness > 0.3) {
+          const runePulse = Math.max(0, Math.sin(t * 0.45));
+          if (runePulse > 0.05) {
+            const rx = width * 0.5 + pFarX;
+            const ry = height * 0.8 + pFarY;
+            const rAlpha = runePulse * 0.28 * fullness;
+            ctx.save();
+            ctx.strokeStyle = `rgba(56,189,248,${rAlpha.toFixed(3)})`;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(rx, ry, 84, 24, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.strokeStyle = `rgba(167,139,250,${(rAlpha * 0.8).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.ellipse(rx, ry, 54, 15, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+        } else if (curTheme === 'dave_pixel' && fullness > 0.3 && Math.random() < 0.04) {
+          // Occasional soft shimmering pearl bubble rising from the reef seabed!
+          bubblesRef.current.push({
+            x: 0.48 + (Math.random() - 0.5) * 0.08,
+            y: 0.92,
+            r: 4 + Math.random() * 4.5,
+            speed: 0.05 + Math.random() * 0.03,
+            swayAmp: 0.008,
+            swayPhase: Math.random() * Math.PI * 2,
+            alpha: 0.85,
+            tier: 'mid',
+          });
         }
 
         // Creature-following rising bubbles (no fixed vents!)

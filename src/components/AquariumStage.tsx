@@ -209,8 +209,47 @@ function initPhysics(
 
 const FIREWORK_COLORS = ['#fde047', '#38bdf8', '#fb7185', '#4ade80', '#c084fc', '#fb923c'];
 
+const GLOW_COLORS: Record<number, string> = {
+  120: 'rgba(248,113,113,0.72)', // 海星星
+  121: 'rgba(244,114,182,0.75)', // 寶石海星
+  170: 'rgba(250,204,21,0.78)', // 燈籠魚
+  171: 'rgba(253,224,71,0.82)', // 電燈怪
+  456: 'rgba(125,211,252,0.78)', // 螢光魚
+  457: 'rgba(96,165,250,0.82)', // 霓虹魚
+  489: 'rgba(125,211,252,0.76)', // 霏歐納
+  592: 'rgba(249,168,212,0.68)', // 輕飄飄
+  593: 'rgba(167,139,250,0.72)', // 胖嘟嘟
+  602: 'rgba(224,242,254,0.75)', // 麻麻小魚
+  603: 'rgba(250,204,21,0.72)', // 麻麻鰻
+  604: 'rgba(250,204,21,0.76)', // 麻麻鰻魚王
+  686: 'rgba(251,191,36,0.72)', // 好啦魷
+  687: 'rgba(244,114,182,0.72)', // 烏賊王
+};
+
+// Iconic Pokémon buddy pairs that gently seek each other out and swim together!
+const BUDDY_PARTNER_MAP: Record<number, number> = {
+  223: 226, // 鐵炮魚 follows 巨翅飛魚
+  978: 977, // 米立龍 follows 吃吼霸
+};
+
+function getThemeTintFilter(theme: AquariumTheme): string {
+  switch (theme) {
+    case 'volcano':
+      return 'sepia(0.14) hue-rotate(-14deg)';
+    case 'abyss':
+      return 'hue-rotate(8deg) saturate(0.92)';
+    case 'aurora':
+      return 'hue-rotate(12deg) brightness(1.04)';
+    case 'sakura':
+      return 'sepia(0.08) hue-rotate(-8deg)';
+    default:
+      return '';
+  }
+}
+
 export const AquariumStage: React.FC<AquariumStageProps> = ({
   creatures,
+  theme,
   timeOfDay,
   showCreatures,
   maxVisibleCreatures,
@@ -240,6 +279,7 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
   const creaturesRef = useRef<Creature[]>(creatures);
   const uiVisibleRef = useRef<boolean>(uiVisible);
   const timeRef = useRef<TimeOfDay>(timeOfDay);
+  const themeRef = useRef<AquariumTheme>(theme);
   const powerSaveRef = useRef<boolean>(powerSaveMode);
   const activeIdsRef = useRef<Set<string>>(new Set());
 
@@ -267,6 +307,7 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
   creaturesRef.current = creatures;
   uiVisibleRef.current = uiVisible;
   timeRef.current = timeOfDay;
+  themeRef.current = theme;
   powerSaveRef.current = powerSaveMode;
 
   const markInteracted = useCallback(() => {
@@ -940,6 +981,27 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
           }
 
           if (!chasedBerry) {
+            // 互動 5: Iconic Pokémon buddy pairing (Remoraid ↔ Mantine, Tatsugiri ↔ Dondozo!)
+            const partnerDex = creature.dexId ? BUDDY_PARTNER_MAP[creature.dexId] : undefined;
+            if (partnerDex) {
+              const partner = list.find(
+                (p) => p.dexId === partnerDex && p.visible && activeIdsRef.current.has(p.id)
+              );
+              const pSt = partner ? physicsRef.current.get(partner.id) : undefined;
+              if (pSt && pSt.enterDelay <= 0 && pSt.x > 6 && pSt.x < 94) {
+                const targetX = pSt.x - pSt.dir * 7.5;
+                const targetY = pSt.y + 2.5;
+                const dx = targetX - st.x;
+                const dy = targetY - st.y;
+                const dist = Math.hypot(dx, dy);
+                if (dist > 3.5 && dist < 48) {
+                  st.dir = pSt.dir;
+                  st.x += (dx / dist) * 6.8 * spd * dt;
+                  st.y += (dy / dist) * 5.2 * spd * dt;
+                }
+              }
+            }
+
             switch (creature.movementMode) {
               case 'swimmer': {
                 const baseSpeed = 6.2 * spd;
@@ -1207,26 +1269,34 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
           : String(depthOpacity.toFixed(2));
         el.style.pointerEvents = 'auto';
 
-        // Atmospheric depth cue: ONLY distant creatures (depth < 0.45) get subtle grayscale + light blur!
+        // Atmospheric depth cue + theme color tint + bioluminescent night glow!
         const farFactor = st.isDragging ? 0 : Math.max(0, (0.45 - depth) / 0.45);
         const grayAmt = (farFactor * 0.52).toFixed(2);
         const blurPx = (farFactor * 1.25).toFixed(2);
+        const curTheme = themeRef.current;
+        const themeTint = getThemeTintFilter(curTheme);
+        const glowColor = creature.dexId ? GLOW_COLORS[creature.dexId] : undefined;
+        const shouldGlow = Boolean(glowColor && (isNight || curTheme === 'abyss' || curTheme === 'volcano'));
 
         if (isTinySilhouette) {
           el.style.filter = 'brightness(0) saturate(100%) invert(82%) sepia(24%) hue-rotate(175deg) brightness(96%)';
         } else if (isNight) {
           const sat = (0.78 + depth * 0.3).toFixed(2);
           const bright = (0.94 - farFactor * 0.22).toFixed(2);
+          const glowShadow = shouldGlow
+            ? `drop-shadow(0 0 14px ${glowColor})`
+            : 'drop-shadow(0 0 6px rgba(147,213,255,0.68))';
           el.style.filter =
             farFactor > 0.04
-              ? `grayscale(${grayAmt}) blur(${blurPx}px) saturate(${sat}) brightness(${bright})`
-              : `saturate(${sat}) brightness(0.92) drop-shadow(0 0 6px rgba(147,213,255,0.68))`;
+              ? `grayscale(${grayAmt}) blur(${blurPx}px) saturate(${sat}) brightness(${bright}) ${themeTint}`
+              : `saturate(${sat}) brightness(0.95) ${themeTint} ${glowShadow}`;
         } else {
           const bright = (0.82 + depth * 0.26 - farFactor * 0.1).toFixed(2);
+          const glowShadow = shouldGlow && curTheme === 'abyss' ? `drop-shadow(0 0 12px ${glowColor})` : '';
           el.style.filter =
             farFactor > 0.04
-              ? `grayscale(${grayAmt}) blur(${blurPx}px) saturate(${(0.78 + depth * 0.32).toFixed(2)}) brightness(${bright})`
-              : `saturate(${(0.8 + depth * 0.32).toFixed(2)}) brightness(${bright})`;
+              ? `grayscale(${grayAmt}) blur(${blurPx}px) saturate(${(0.78 + depth * 0.32).toFixed(2)}) brightness(${bright}) ${themeTint}`
+              : `saturate(${(0.8 + depth * 0.32).toFixed(2)}) brightness(${bright}) ${themeTint} ${glowShadow}`;
         }
 
         el.style.zIndex = st.isDragging ? '28' : String(5 + Math.round(depth * 20));
