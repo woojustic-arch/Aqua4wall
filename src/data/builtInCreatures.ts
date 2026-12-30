@@ -42,26 +42,6 @@ export function getCreatureSpriteUrls(
   };
 }
 
-function svgToDataUrl(svg: string): string {
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.trim())}`;
-}
-
-const CORAL_ICON_SVG = svgToDataUrl(`
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" fill="none">
-  <path d="M90 156 L90 78 M90 112 L52 78 M52 78 L38 50 M52 78 L66 52 M90 98 L128 66 M128 66 L144 40 M128 66 L118 42 M90 78 L86 42" stroke="#fb7185" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M90 156 L90 78 M90 112 L52 78 M52 78 L38 50 M90 98 L128 66 M128 66 L144 40" stroke="#fecdd3" stroke-width="5" stroke-linecap="round" opacity="0.6"/>
-</svg>
-`);
-
-const CLEANER_ICON_SVG = svgToDataUrl(`
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 130" fill="none">
-  <path d="M52 68 L18 44 L24 68 L18 92 Z" fill="#10b981" stroke="#064e3b" stroke-width="4" stroke-linejoin="round"/>
-  <path d="M48 68 C60 36, 138 32, 178 60 C190 68, 188 86, 168 90 C130 96, 72 92, 48 76 Z" fill="#34d399" stroke="#064e3b" stroke-width="4"/>
-  <circle cx="154" cy="64" r="7" fill="#fff" stroke="#064e3b" stroke-width="2.5"/>
-  <circle cx="156" cy="64" r="3.5" fill="#0f172a"/>
-</svg>
-`);
-
 export const MODE_ICON_SVG: Record<MovementMode, string> = {
   swimmer: getPixelAnimatedUrl(129),
   jellyfish: getPixelAnimatedUrl(72),
@@ -70,9 +50,9 @@ export const MODE_ICON_SVG: Record<MovementMode, string> = {
   shrimp: getPixelAnimatedUrl(138),
   bottom_crawler: getPixelAnimatedUrl(90),
   starfish: getPixelAnimatedUrl(120),
-  ray: getPixelAnimatedUrl(119),
-  glass_cleaner: CLEANER_ICON_SVG,
-  coral: CORAL_ICON_SVG,
+  ray: getPixelAnimatedUrl(226),
+  glass_cleaner: getPixelAnimatedUrl(339), // 泥泥鰍（像水族箱的清道夫泥鰍！）
+  coral: getPixelAnimatedUrl(222), // 太陽珊瑚
 };
 
 interface Gen1WaterPreset {
@@ -86,9 +66,8 @@ interface Gen1WaterPreset {
 }
 
 /**
- * Curated 24 pure aquatic Gen 1 + Gen 2 Water-type Pokémon whose Gen 5 animated pixel sprites
+ * Curated 40 pure aquatic Gen 1–4 Water-type Pokémon whose Gen 5 animated pixel sprites
  * look genuinely alive swimming, floating, gliding, or creeping underwater.
- * (All stiff 4-limbed / standing sprites removed per user review!)
  */
 const AQUATIC_PRESET_POKEMON: Gen1WaterPreset[] = [
   {
@@ -308,11 +287,157 @@ const AQUATIC_PRESET_POKEMON: Gen1WaterPreset[] = [
     size: 'L',
     facingDirection: 'left',
   },
+  // ── Gen 3 pure aquatic Water-type Pokémon ──
+  {
+    dexId: 318,
+    name: '利牙魚',
+    types: ['水', '惡'],
+    trivia: '成群游動的敏捷魚類，鋒利的牙齒連木船船底都能咬穿！',
+    movementMode: 'swimmer',
+    size: 'S',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 319,
+    name: '巨牙鯊',
+    types: ['水', '惡'],
+    trivia: '有著「大海惡霸」的稱號，從尾鰭噴射海水時速可超過 120 公里！',
+    movementMode: 'swimmer',
+    size: 'L',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 320,
+    name: '吼吼鯨',
+    types: ['水'],
+    trivia: '圓滾滾的身材可愛極了，喜歡大口吸進海水再從頭頂噴出彩虹水柱！',
+    movementMode: 'ray',
+    size: 'L',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 339,
+    name: '泥泥鰍',
+    types: ['水', '地面'],
+    trivia: '像水族箱裡的清道夫泥鰍一樣，會用長長的鬍鬚感應周圍、清潔水底！',
+    movementMode: 'glass_cleaner',
+    size: 'S',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 340,
+    name: '鯰魚王',
+    types: ['水', '地面'],
+    trivia: '領地意識很強，一旦心情不好用力拍動尾鰭，據說會讓水面掀起動靜。',
+    movementMode: 'bottom_crawler',
+    size: 'M',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 349,
+    name: '醜醜魚',
+    types: ['水'],
+    trivia: '雖然外表樸素不起眼，卻非常頑強，能在任何水域自在生存！',
+    movementMode: 'swimmer',
+    size: 'S',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 350,
+    name: '美納斯',
+    types: ['水'],
+    trivia: '被公認為「世界最美的寶可夢」，鱗片會在光束下閃耀七彩光澤！',
+    movementMode: 'serpent',
+    size: 'L',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 366,
+    name: '珍珠貝',
+    types: ['水'],
+    trivia: '堅硬貝殼中孕育著稀有的美麗珍珠，平時靜靜棲息在深海沙床上。',
+    movementMode: 'bottom_crawler',
+    size: 'S',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 367,
+    name: '獵斑魚',
+    types: ['水'],
+    trivia: '棲息在陽光幾乎照不到的深海，會擺動發光的魚型尾巴吸引小魚靠近。',
+    movementMode: 'serpent',
+    size: 'M',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 368,
+    name: '櫻花魚',
+    types: ['水'],
+    trivia: '粉嫩優雅的身體在暖流中特別美麗，是深海裡最耀眼的舞者之一。',
+    movementMode: 'serpent',
+    size: 'M',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 369,
+    name: '古空棘魚',
+    types: ['水', '岩石'],
+    trivia: '被稱為活化石，已經有一億年完全沒有改變過模樣的神秘深海魚！',
+    movementMode: 'bottom_crawler',
+    size: 'M',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 370,
+    name: '愛心魚',
+    types: ['水'],
+    trivia: '粉紅色愛心造型超討喜，聽說遇見牠的人會得到滿滿的幸福與好運！',
+    movementMode: 'swimmer',
+    size: 'S',
+    facingDirection: 'left',
+  },
+  // ── Gen 4 pure aquatic Water-type Pokémon ──
+  {
+    dexId: 456,
+    name: '螢光魚',
+    types: ['水'],
+    trivia: '被稱作「海之蝴蝶」，兩片尾鰭夜晚會發出迷人的粉藍微光！',
+    movementMode: 'swimmer',
+    size: 'S',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 457,
+    name: '霓虹魚',
+    types: ['水'],
+    trivia: '會在深海優雅拍動閃亮胸鰭，彷彿黑暗海底中緩慢飛舞的光蝶。',
+    movementMode: 'swimmer',
+    size: 'M',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 458,
+    name: '小球飛魚',
+    types: ['水', '飛行'],
+    trivia: '個性活潑親人，背上的花紋會依出生地的海域展現不同變化喔！',
+    movementMode: 'ray',
+    size: 'S',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 489,
+    name: '霏歐納',
+    types: ['水'],
+    trivia: '海溫升高時會成群漂浮於海上，頭頂的浮囊像透明藍寶石一樣可愛！',
+    movementMode: 'jellyfish',
+    size: 'S',
+    facingDirection: 'left',
+  },
 ];
 
 export function createSampleCreatures(): Creature[] {
   const now = new Date().toISOString();
-  const shinyCount = Math.random() > 0.45 ? 4 : 3;
+  const shinyCount = Math.random() > 0.45 ? 5 : 4;
   const indices = Array.from({ length: AQUATIC_PRESET_POKEMON.length }, (_, i) => i);
   for (let i = indices.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));

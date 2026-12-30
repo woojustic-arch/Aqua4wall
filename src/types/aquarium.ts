@@ -295,7 +295,7 @@ export const MOVEMENT_MODES: MovementModeMeta[] = [
   {
     id: 'glass_cleaner',
     label: '貼壁巡弋',
-    animal: '清潔魚',
+    animal: '泥泥鰍',
     zoneLabel: '底部與邊緣',
     description: '緩慢貼近底部或左右兩側邊緣移動，偶爾短暫停頓',
     accentColor: '#34d399',
@@ -303,7 +303,7 @@ export const MOVEMENT_MODES: MovementModeMeta[] = [
   {
     id: 'coral',
     label: '珊瑚固著',
-    animal: '珊瑚類',
+    animal: '太陽珊瑚',
     zoneLabel: '海底固定處',
     description: '固定棲息於海底岩沙上，隨洋流輕柔搖曳與微幅呼吸',
     accentColor: '#fb7185',
