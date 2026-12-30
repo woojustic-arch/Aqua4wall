@@ -147,15 +147,15 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
 
   return (
     <>
-      {/* Top-Right Toolbar (z-[100] always above tank & creatures!) */}
+      {/* Top-Right Vertical Toolbar (z-[100] always above tank & never blocks top-center update banner on mobile!) */}
       <div
-        className={`fixed top-3.5 right-4 z-[100] flex items-center gap-2 transition-all duration-500 ${
+        className={`fixed top-3.5 right-3 z-[100] flex flex-col items-end gap-2 transition-all duration-500 ${
           toolbarVisible
-            ? 'translate-y-0 opacity-100'
-            : '-translate-y-3 pointer-events-none opacity-0'
+            ? 'translate-x-0 opacity-100'
+            : 'translate-x-3 pointer-events-none opacity-0'
         }`}
       >
-        <div className="flex items-center gap-1.5 rounded-full border border-white/30 bg-slate-950/45 p-1.5 shadow-xl backdrop-blur-md">
+        <div className="flex flex-col items-center gap-1.5 rounded-full border border-white/30 bg-slate-950/45 p-1.5 shadow-xl backdrop-blur-md">
           <ToolbarButton
             title={findGameActive ? '結束「找找看」小遊戲' : '開始「找找看」小遊戲'}
             active={findGameActive}
@@ -188,7 +188,7 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
             }}
           >
             <Fish className="h-4 w-4" />
-            <span className="ml-1 hidden text-xs font-bold sm:inline">{creatures.length}</span>
+            <span className="mt-0.5 text-[10px] font-bold leading-none">{creatures.length}</span>
           </ToolbarButton>
 
           <ToolbarButton
@@ -699,7 +699,10 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
                     <button
                       key={key}
                       type="button"
-                      onClick={() => onUpdateSettings({ theme: key })}
+                      onClick={() => {
+                        onUpdateSettings({ theme: key });
+                        setSettingsOpen(false);
+                      }}
                       className={`flex w-full items-center gap-3 rounded-2xl border px-3.5 py-3 text-left transition cursor-pointer ${
                         active
                           ? 'border-teal-300 bg-teal-500/25 shadow-md'
@@ -954,7 +957,7 @@ const ToolbarButton: React.FC<ToolbarButtonProps> = ({ title, active, onClick, c
     title={title}
     aria-label={title}
     onClick={onClick}
-    className={`flex h-9 min-w-[36px] items-center justify-center rounded-full px-2.5 text-white transition cursor-pointer ${
+    className={`flex min-h-[36px] w-9 flex-col items-center justify-center rounded-full px-1 py-1.5 text-white transition cursor-pointer ${
       active ? 'bg-sky-400 text-slate-950 shadow-md' : 'hover:bg-white/20'
     }`}
   >

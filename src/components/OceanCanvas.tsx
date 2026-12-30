@@ -923,15 +923,15 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
               tr.swapped = true;
               swapCbRef.current(tr.nextTheme);
             }
-            if (Math.random() < 0.78) {
+            if (Math.random() < 0.85) {
               const wy = height * (waterLevelPctRef.current / 100);
               splashesRef.current.push({
-                x: width * (0.25 + Math.random() * 0.5),
+                x: width * (0.72 + Math.random() * 0.24),
                 y: wy,
-                vx: (Math.random() - 0.5) * 180,
-                vy: -90 - Math.random() * 140,
-                r: 2.5 + Math.random() * 4.5,
-                alpha: 0.9,
+                vx: -90 - Math.random() * 210,
+                vy: -95 - Math.random() * 145,
+                r: 2.5 + Math.random() * 4.8,
+                alpha: 0.92,
               });
             }
           } else {
@@ -1138,21 +1138,57 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
         }
 
         if (isPouring) {
-          const pourGrad = ctx.createLinearGradient(width * 0.3, skyHeight, width * 0.7, waterY);
-          pourGrad.addColorStop(0, 'rgba(224,242,254,0.82)');
-          pourGrad.addColorStop(0.5, 'rgba(125,211,252,0.48)');
-          pourGrad.addColorStop(1, 'rgba(240,249,255,0.92)');
+          // Dramatic rushing waterfall cascading in from the right edge into the rising water!
+          ctx.save();
+          const wfTopY = Math.max(0, skyHeight - 16);
+          const wfBottomY = Math.max(wfTopY + 12, waterY + 6);
+          const wfLeftTop = width * 0.85 + Math.sin(t * 14) * 5;
+          const wfLeftBot = width * 0.68 + Math.sin(t * 10) * 10;
+
+          const pourGrad = ctx.createLinearGradient(width, wfTopY, wfLeftBot, wfBottomY);
+          pourGrad.addColorStop(0, 'rgba(240,249,255,0.92)');
+          pourGrad.addColorStop(0.45, 'rgba(125,211,252,0.72)');
+          pourGrad.addColorStop(1, 'rgba(224,242,254,0.38)');
           ctx.fillStyle = pourGrad;
-          ctx.fillRect(width * 0.42 + Math.sin(t * 14) * 6, skyHeight, width * 0.16, Math.max(0, waterY - skyHeight));
-          ctx.strokeStyle = 'rgba(255,255,255,0.75)';
-          ctx.lineWidth = 3;
-          for (let i = 0; i < 6; i++) {
-            const lx = width * (0.43 + i * 0.028) + Math.sin(t * 18 + i) * 4;
+          ctx.beginPath();
+          ctx.moveTo(width + 12, wfTopY);
+          ctx.lineTo(wfLeftTop, wfTopY);
+          ctx.quadraticCurveTo(wfLeftTop - width * 0.08, (wfTopY + wfBottomY) * 0.55, wfLeftBot, wfBottomY);
+          ctx.lineTo(width + 12, wfBottomY);
+          ctx.closePath();
+          ctx.fill();
+
+          // Rushing white foam streaks curving along the waterfall arc
+          ctx.strokeStyle = 'rgba(255,255,255,0.78)';
+          ctx.lineCap = 'round';
+          for (let i = 0; i < 8; i++) {
+            const frac = i / 7;
+            const sx = lerp(wfLeftTop + 8, width + 4, frac) + Math.sin(t * 18 + i) * 3;
+            const ex = lerp(wfLeftBot + 14, width + 4, frac) + Math.sin(t * 15 + i) * 5;
+            ctx.lineWidth = i % 2 === 0 ? 3.5 : 2.0;
             ctx.beginPath();
-            ctx.moveTo(lx, skyHeight);
-            ctx.lineTo(lx, waterY);
+            ctx.moveTo(sx, wfTopY);
+            ctx.quadraticCurveTo((sx + ex) * 0.5 - width * 0.03, (wfTopY + wfBottomY) * 0.52, ex, wfBottomY);
             ctx.stroke();
           }
+
+          // Billowing white splash mist cloud where waterfall hits the rising water
+          const mistGrad = ctx.createRadialGradient(
+            width * 0.82,
+            wfBottomY,
+            10,
+            width * 0.82,
+            wfBottomY,
+            Math.max(85, width * 0.16)
+          );
+          mistGrad.addColorStop(0, 'rgba(255,255,255,0.88)');
+          mistGrad.addColorStop(0.55, 'rgba(224,242,254,0.45)');
+          mistGrad.addColorStop(1, 'rgba(224,242,254,0)');
+          ctx.fillStyle = mistGrad;
+          ctx.beginPath();
+          ctx.ellipse(width * 0.82, wfBottomY, Math.max(95, width * 0.17), 34, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
         }
 
         // UNDERWATER EFFECTS CLIPPED TO LIVE WATERLINE

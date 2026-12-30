@@ -220,6 +220,14 @@
   image-rendering: crisp-edges;
 }
 
+/* Crisp cute white cartoon gloved hand cursors for grabbing creatures */
+.aqua-cursor-grab {
+  cursor: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cpath d='M13 18V9.5a2.5 2.5 0 0 1 5 0V15m0-6a2.5 2.5 0 0 1 5 0v6m0-4a2.5 2.5 0 0 1 5 0v9c0 6-4.2 10.5-10.2 10.5-4.8 0-7.7-2.6-9.7-6.4l-2.6-4.8a2.3 2.3 0 0 1 3.7-2.7l3.8 3.6V9.5Z' fill='%23ffffff' stroke='%23111827' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M16 21v4M20 20.5v4.5M24 21v3.5' stroke='%23111827' stroke-width='1.8' stroke-linecap='round'/%3E%3Crect x='11' y='28.5' width='14' height='4.5' rx='2.2' fill='%23ffffff' stroke='%23111827' stroke-width='2'/%3E%3C/svg%3E") 18 18, grab;
+}
+.aqua-cursor-grab:active {
+  cursor: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cpath d='M9 21c-1.8-1.5-2-4.2 0-5.4 1.3-.8 2.8-.3 3.7.7V13a2.5 2.5 0 0 1 5 0v1a2.5 2.5 0 0 1 5 0v.8a2.5 2.5 0 0 1 5 0v6.7c0 5.5-4 9-9.5 9-4.2 0-7.2-2.2-9.2-5.5l-.5-.8Z' fill='%23ffffff' stroke='%23111827' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M15 20.5v4M19.5 20.5v4M24 20.5v3.5' stroke='%23111827' stroke-width='1.8' stroke-linecap='round'/%3E%3Crect x='11.5' y='28.2' width='13.5' height='4.5' rx='2.2' fill='%23ffffff' stroke='%23111827' stroke-width='2'/%3E%3C/svg%3E") 18 18, grabbing;
+}
+
 @keyframes aqua-knock-ring {
   0% {
     transform: translate(-50%, -50%) scale(0.3);

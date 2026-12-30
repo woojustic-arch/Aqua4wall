@@ -1172,7 +1172,7 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
                   onPointerMove={(e) => handleCreaturePointerMove(e, creature)}
                   onPointerUp={(e) => handleCreaturePointerUp(e, creature)}
                   onPointerCancel={(e) => handleCreaturePointerUp(e, creature)}
-                  className="absolute left-1/2 top-1/2 cursor-grab will-change-transform active:cursor-grabbing"
+                  className="aqua-cursor-grab absolute left-1/2 top-1/2 will-change-transform"
                   style={{ width: `${BASE_BOX_W}px`, height: '94px', opacity: 0 }}
                 >
                   <div className="flex h-full w-full items-center justify-center">
