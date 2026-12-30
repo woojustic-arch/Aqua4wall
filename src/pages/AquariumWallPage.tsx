@@ -223,7 +223,7 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
     await Promise.all(targets.map((c) => toggleCreatureVisibility(c.id, visible)));
   };
 
-  const handleToggleGeneration = async (gen: 1 | 2 | 3 | 4, visible: boolean) => {
+  const handleToggleGeneration = async (gen: 1 | 2 | 3 | 4 | 5 | 6, visible: boolean) => {
     const targets = creatures.filter((c) => c.isSample && getPokemonGeneration(c.dexId) === gen);
     setCreatures((prev) =>
       prev.map((c) =>

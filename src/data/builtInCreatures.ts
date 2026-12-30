@@ -34,6 +34,15 @@ export function getCreatureSpriteUrls(
   }
 
   const shiny = Boolean(creature.isShiny);
+  // Gen 6+ Pokémon (dexId > 649) have no Gen 5 BW sprite, so load Showdown animated GIF directly!
+  if (creature.dexId > 649) {
+    return {
+      primary: getShowdownAnimatedUrl(creature.dexId, shiny),
+      fallback1: getPokemonArtworkUrl(creature.dexId, shiny),
+      fallback2: getPokemonArtworkUrl(creature.dexId, false),
+      isPixel: true,
+    };
+  }
   return {
     primary: getPixelAnimatedUrl(creature.dexId, shiny),
     fallback1: getShowdownAnimatedUrl(creature.dexId, shiny),
@@ -65,17 +74,21 @@ interface Gen1WaterPreset {
   facingDirection: FacingDirection;
 }
 
-export function getPokemonGeneration(dexId?: number): 1 | 2 | 3 | 4 | null {
+export type PokemonGeneration = 1 | 2 | 3 | 4 | 5 | 6;
+
+export function getPokemonGeneration(dexId?: number): PokemonGeneration | null {
   if (!dexId) return null;
   if (dexId <= 151) return 1;
   if (dexId <= 251) return 2;
   if (dexId <= 386) return 3;
   if (dexId <= 493) return 4;
+  if (dexId <= 649) return 5;
+  if (dexId <= 721) return 6;
   return null;
 }
 
 /**
- * Curated 39 pure aquatic Gen 1–4 Water-type Pokémon whose Gen 5 animated pixel sprites
+ * Curated 53 pure aquatic Gen 1–6 Water/Ocean Pokémon whose animated sprites
  * look genuinely alive swimming, floating, gliding, or creeping underwater.
  */
 const AQUATIC_PRESET_POKEMON: Gen1WaterPreset[] = [
@@ -433,11 +446,139 @@ const AQUATIC_PRESET_POKEMON: Gen1WaterPreset[] = [
     size: 'S',
     facingDirection: 'left',
   },
+  // ── Gen 5 pure aquatic Pokémon (Unova) ──
+  {
+    dexId: 550,
+    name: '野蠻鱸魚',
+    types: ['水'],
+    trivia: '泳姿非常俐落敏捷，常在清澈的河流與淺海裡成群迅速穿梭。',
+    movementMode: 'swimmer',
+    size: 'M',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 592,
+    name: '輕飄飄',
+    types: ['水', '幽靈'],
+    trivia: '宛如漂浮在深海裡的透明水母貴族，粉藍配色在夜晚特別顯眼！',
+    movementMode: 'jellyfish',
+    size: 'S',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 593,
+    name: '胖嘟嘟',
+    types: ['水', '幽靈'],
+    trivia: '體型蓬鬆優雅，會像皇家氣球一樣緩緩漂浮於深海海域之中。',
+    movementMode: 'jellyfish',
+    size: 'L',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 594,
+    name: '保姆曼波',
+    types: ['水'],
+    trivia: '個性非常溫柔善良，遇到受傷的海洋夥伴時會用特殊黏膜細心照顧牠！',
+    movementMode: 'swimmer',
+    size: 'M',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 602,
+    name: '麻麻小魚',
+    types: ['電'],
+    trivia: '雖然體型小小一隻，但成群像白銀絲帶一樣漂浮在深海裡非常可愛。',
+    movementMode: 'serpent',
+    size: 'S',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 603,
+    name: '麻麻鰻',
+    types: ['電'],
+    trivia: '身體側面的圓形斑點是發電器官，在水中扭動遊行時會微微閃光。',
+    movementMode: 'serpent',
+    size: 'M',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 604,
+    name: '麻麻鰻魚王',
+    types: ['電'],
+    trivia: '靠著發達的臂力在水中自由蜿蜒穿梭，是氣勢十足的深海電鰻王者！',
+    movementMode: 'serpent',
+    size: 'L',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 618,
+    name: '泥巴魚',
+    types: ['地面', '電'],
+    trivia: '扁扁地貼在沙地上幾乎看不見，被踩到或驚嚇時會露出超呆萌的微笑！',
+    movementMode: 'bottom_crawler',
+    size: 'S',
+    facingDirection: 'left',
+  },
+  // ── Gen 6 pure aquatic Pokémon (Kalos) ──
+  {
+    dexId: 686,
+    name: '好啦魷',
+    types: ['惡', '超能力'],
+    trivia: '會閃爍頭頂的發光體跟夥伴溝通，在深海裡像倒掛的小燈籠一樣漂浮！',
+    movementMode: 'jellyfish',
+    size: 'S',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 687,
+    name: '烏賊王',
+    types: ['惡', '超能力'],
+    trivia: '倒立漂浮的神秘深海烏賊，擁有一種令人著迷的催眠閃光能力。',
+    movementMode: 'jellyfish',
+    size: 'L',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 690,
+    name: '垃垃藻',
+    types: ['毒', '水'],
+    trivia: '外觀長得跟腐爛海藻幾乎一模一樣，最喜歡躲在搖曳的海草森林旁漂浮！',
+    movementMode: 'seahorse',
+    size: 'S',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 691,
+    name: '毒藻龍',
+    types: ['毒', '龍'],
+    trivia: '優雅如海底珊瑚與海藻融為一體的龍魚，靜靜飄蕩時宛如深海藝術品。',
+    movementMode: 'seahorse',
+    size: 'L',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 692,
+    name: '鐵臂槍蝦',
+    types: ['水'],
+    trivia: '右邊巨大的鉗子能像手槍一樣壓縮海水，發射出威力驚人的高速水彈！',
+    movementMode: 'shrimp',
+    size: 'S',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 693,
+    name: '鋼炮臂蝦',
+    types: ['水'],
+    trivia: '巨鉗尾端會噴射推進水流，在海底滑翔衝刺的速度快到讓人措手不及！',
+    movementMode: 'shrimp',
+    size: 'M',
+    facingDirection: 'left',
+  },
 ];
 
 export function createSampleCreatures(): Creature[] {
   const now = new Date().toISOString();
-  const shinyCount = Math.random() > 0.45 ? 5 : 4;
+  const shinyCount = Math.random() > 0.45 ? 6 : 5;
   const indices = Array.from({ length: AQUATIC_PRESET_POKEMON.length }, (_, i) => i);
   for (let i = indices.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));

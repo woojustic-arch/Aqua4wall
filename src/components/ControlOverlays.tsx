@@ -49,7 +49,7 @@ import {
   TimeMode,
   TimeOfDay,
 } from '../types/aquarium';
-import { getCreatureSpriteUrls, getPixelAnimatedUrl, getPokemonGeneration } from '../data/builtInCreatures';
+import { getCreatureSpriteUrls, getPixelAnimatedUrl, getPokemonGeneration, getShowdownAnimatedUrl } from '../data/builtInCreatures';
 import { isSupabaseConfigured } from '../services/aquariumStore';
 
 interface ControlOverlaysProps {
@@ -62,7 +62,7 @@ interface ControlOverlaysProps {
   creatures: Creature[];
   onToggleCreature: (id: string, visible: boolean) => void;
   onToggleAllPokemon: (visible: boolean) => void;
-  onToggleGeneration: (gen: 1 | 2 | 3 | 4, visible: boolean) => void;
+  onToggleGeneration: (gen: 1 | 2 | 3 | 4 | 5 | 6, visible: boolean) => void;
   onToggleShiny: (id: string, isShiny: boolean) => void;
   onUpdateCreature: (
     id: string,
@@ -739,7 +739,7 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
               <input
                 type="range"
                 min={4}
-                max={40}
+                max={55}
                 value={settings.maxVisibleCreatures}
                 onChange={(e) =>
                   onUpdateSettings({ maxVisibleCreatures: Number(e.target.value) })
@@ -751,13 +751,15 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
               </p>
             </div>
 
-            {/* Generation Switcher Cards (Gen 1–4) */}
+            {/* Generation Switcher Cards (Gen 1–6) */}
             {(
               [
                 { gen: 1 as const, label: '第一世代', region: '關都地區', icons: [129, 130, 120] },
                 { gen: 2 as const, label: '第二世代', region: '城都地區', icons: [170, 226, 230] },
                 { gen: 3 as const, label: '第三世代', region: '豐緣地區', icons: [318, 320, 339] },
                 { gen: 4 as const, label: '第四世代', region: '神奧地區', icons: [456, 457, 458] },
+                { gen: 5 as const, label: '第五世代', region: '合眾地區', icons: [592, 594, 604] },
+                { gen: 6 as const, label: '第六世代', region: '卡洛斯地區', icons: [686, 690, 693] },
               ]
             ).map(({ gen, label, region, icons }) => {
               const genList = pokemonList.filter((c) => getPokemonGeneration(c.dexId) === gen);
@@ -778,7 +780,7 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
                     {icons.map((dex) => (
                       <img
                         key={dex}
-                        src={getPixelAnimatedUrl(dex)}
+                        src={dex > 649 ? getShowdownAnimatedUrl(dex) : getPixelAnimatedUrl(dex)}
                         alt=""
                         draggable={false}
                         className="aqua-pixelated h-9 w-9 rounded-full border border-white/20 bg-slate-950/60 object-contain p-0.5"
