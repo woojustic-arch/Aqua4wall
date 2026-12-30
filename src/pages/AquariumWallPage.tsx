@@ -448,13 +448,13 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
         {/* THEME EASTER EGG: 極光冰海 — Sky Articuno (#144) + Deep Suicune (#245) */}
         {backdropTheme === 'aurora' && (
           <>
-            <div className="aqua-sky-easter pointer-events-none absolute top-[4%] z-[3] w-[88px]">
+            <div className="aqua-sky-easter pointer-events-none absolute top-[4%] z-[3] w-[66px]">
               <img
-                src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/144.gif"
-                alt="急凍鳥"
+                src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/615.gif"
+                alt="幾何雪花"
                 draggable={false}
-                className="aqua-pixelated w-full h-auto opacity-78"
-                style={{ filter: 'drop-shadow(0 0 16px rgba(125,211,252,0.85))' }}
+                className="aqua-pixelated w-full h-auto opacity-82"
+                style={{ filter: 'drop-shadow(0 0 16px rgba(125,211,252,0.9))' }}
               />
             </div>
             <div className="aqua-deep-easter pointer-events-none absolute top-[58%] z-[1] w-[110px]">
