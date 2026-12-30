@@ -17,9 +17,9 @@ export type GrowthCurveHours = 6 | 24 | 72;
 
 export type AquariumTheme = 'dave_pixel' | 'winds_waves' | 'abyss';
 
-export type TimeMode = 'auto' | 'day' | 'night';
+export type TimeMode = 'auto' | 'day' | 'sunset' | 'night';
 
-export type TimeOfDay = 'day' | 'night';
+export type TimeOfDay = 'day' | 'sunset' | 'night';
 
 export type ScreenOrientation = 'landscape' | 'portrait';
 
@@ -265,9 +265,10 @@ export const DEFAULT_SETTINGS: AquariumSettings = {
 };
 
 export function resolveTimeOfDay(mode: TimeMode): TimeOfDay {
-  if (mode === 'day' || mode === 'night') return mode;
+  if (mode === 'day' || mode === 'sunset' || mode === 'night') return mode;
   const hour = new Date().getHours();
-  return hour >= 6 && hour < 18 ? 'day' : 'night';
+  if (hour >= 17 && hour < 19) return 'sunset';
+  return hour >= 6 && hour < 17 ? 'day' : 'night';
 }
 
 /**

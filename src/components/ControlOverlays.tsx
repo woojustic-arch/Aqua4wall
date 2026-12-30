@@ -11,6 +11,7 @@ import {
   QrCode,
   Trash2,
   Sun,
+  Sunset,
   Moon,
   Clock,
   Volume2,
@@ -142,9 +143,9 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
 
   return (
     <>
-      {/* Top-Right Toolbar (sits cleanly in the sky above the waterline!) */}
+      {/* Top-Right Toolbar (z-[100] always above tank & creatures!) */}
       <div
-        className={`fixed top-3.5 right-4 z-40 flex items-center gap-2 transition-all duration-500 ${
+        className={`fixed top-3.5 right-4 z-[100] flex items-center gap-2 transition-all duration-500 ${
           toolbarVisible
             ? 'translate-y-0 opacity-100'
             : '-translate-y-3 pointer-events-none opacity-0'
@@ -203,7 +204,7 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
       <button
         type="button"
         onClick={() => setQrOpen(true)}
-        className={`fixed bottom-4 left-4 z-30 flex items-center gap-2 rounded-full border border-white/25 bg-slate-950/55 px-3.5 py-2 text-xs font-bold text-white shadow-lg backdrop-blur-md transition-all duration-500 hover:bg-slate-900/75 cursor-pointer ${
+        className={`fixed bottom-4 left-4 z-[95] flex items-center gap-2 rounded-full border border-white/25 bg-slate-950/55 px-3.5 py-2 text-xs font-bold text-white shadow-lg backdrop-blur-md transition-all duration-500 hover:bg-slate-900/75 cursor-pointer ${
           toolbarVisible ? 'translate-y-0 opacity-100' : 'translate-y-3 pointer-events-none opacity-0'
         }`}
       >
@@ -213,7 +214,7 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
 
       {/* Bottom-Right Subtle Interaction Hint */}
       <div
-        className={`pointer-events-none fixed bottom-4 right-4 z-30 hidden rounded-full border border-white/20 bg-slate-950/45 px-3 py-1.5 text-[11px] font-medium text-sky-100/90 backdrop-blur-md transition-all duration-500 md:block ${
+        className={`pointer-events-none fixed bottom-4 right-4 z-[95] hidden rounded-full border border-white/20 bg-slate-950/45 px-3 py-1.5 text-[11px] font-medium text-sky-100/90 backdrop-blur-md transition-all duration-500 md:block ${
           toolbarVisible ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'
         }`}
       >
@@ -222,7 +223,7 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
 
       {/* Management Side Drawer */}
       <div
-        className={`fixed inset-y-0 right-0 z-50 w-full max-w-[380px] border-l border-white/20 bg-slate-900/90 text-white shadow-2xl backdrop-blur-xl transition-transform duration-300 ${
+        className={`fixed inset-y-0 right-0 z-[120] w-full max-w-[380px] border-l border-white/20 bg-slate-900/92 text-white shadow-2xl backdrop-blur-xl transition-transform duration-300 ${
           manageOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
@@ -494,7 +495,7 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
 
       {/* Settings Drawer */}
       <div
-        className={`fixed inset-y-0 right-0 z-50 w-full max-w-[350px] border-l border-white/20 bg-slate-900/90 text-white shadow-2xl backdrop-blur-xl transition-transform duration-300 ${
+        className={`fixed inset-y-0 right-0 z-[120] w-full max-w-[350px] border-l border-white/20 bg-slate-900/92 text-white shadow-2xl backdrop-blur-xl transition-transform duration-300 ${
           settingsOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
@@ -548,38 +549,50 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
               </button>
             </section>
 
-            {/* Day / Night (Auto / Day / Night) */}
+            {/* Day / Sunset / Night (Auto / Day / Sunset / Night) */}
             <section>
               <div className="mb-2 flex items-center justify-between">
                 <h3 className="text-xs font-bold tracking-wider text-sky-200/80 uppercase">
                   時間光影
                 </h3>
                 <span className="text-[11px] text-sky-300">
-                  目前：{effectiveTime === 'day' ? '☀️ 白天' : '🌙 黑夜'}
+                  目前：
+                  {effectiveTime === 'day'
+                    ? '☀️ 白天'
+                    : effectiveTime === 'sunset'
+                    ? '🌇 黃昏'
+                    : '🌙 黑夜'}
                 </span>
               </div>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-4 gap-1.5">
                 {(
                   [
                     { id: 'auto', label: '自動', icon: Clock },
                     { id: 'day', label: '白天', icon: Sun },
+                    { id: 'sunset', label: '黃昏', icon: Sunset },
                     { id: 'night', label: '黑夜', icon: Moon },
                   ] as Array<{ id: TimeMode; label: string; icon: React.ComponentType<{ className?: string }> }>
                 ).map(({ id, label, icon: Icon }) => {
                   const active = settings.timeMode === id;
+                  const activeCls =
+                    id === 'sunset'
+                      ? 'border-orange-300 bg-orange-500/30 text-orange-100 shadow-md'
+                      : id === 'night'
+                      ? 'border-indigo-300 bg-indigo-500/30 text-indigo-100 shadow-md'
+                      : 'border-amber-300 bg-amber-400/25 text-amber-100 shadow-md';
                   return (
                     <button
                       key={id}
                       type="button"
                       onClick={() => onUpdateSettings({ timeMode: id })}
-                      className={`flex flex-col items-center gap-1 rounded-2xl border p-2.5 transition cursor-pointer ${
+                      className={`flex flex-col items-center gap-1 rounded-2xl border p-2 transition cursor-pointer ${
                         active
-                          ? 'border-amber-300 bg-amber-400/25 text-amber-100 shadow-md'
+                          ? activeCls
                           : 'border-white/15 bg-white/10 text-white/80 hover:bg-white/15'
                       }`}
                     >
-                      <Icon className="h-5 w-5" />
-                      <span className="text-xs font-bold">{label}</span>
+                      <Icon className="h-4 w-4" />
+                      <span className="text-[11px] font-bold">{label}</span>
                     </button>
                   );
                 })}
@@ -711,7 +724,7 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
       {/* QR Code Modal */}
       {qrOpen && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[140] flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm"
           onClick={() => setQrOpen(false)}
         >
           <div

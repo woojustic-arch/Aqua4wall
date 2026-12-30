@@ -14,7 +14,7 @@ export const DirtyTankOverlay: React.FC<DirtyTankOverlayProps> = ({ active, onRe
   if (!active) return null;
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-[55] overflow-hidden">
+    <div className="pointer-events-none fixed inset-0 z-[80] overflow-hidden">
       {/* Subtle Murky Greenish Water Film */}
       <div
         className="absolute inset-0 transition-opacity duration-1000"
@@ -83,7 +83,7 @@ export const DirtyTankOverlay: React.FC<DirtyTankOverlayProps> = ({ active, onRe
       </svg>
 
       {/* Persistent Top-Center Update Banner */}
-      <div className="pointer-events-auto fixed top-4 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-3 rounded-2xl border border-lime-300/60 bg-slate-950/88 px-4 py-2.5 text-white shadow-[0_12px_36px_rgba(0,0,0,0.55)] backdrop-blur-md">
+      <div className="pointer-events-auto fixed top-4 left-1/2 z-[110] flex -translate-x-1/2 items-center gap-3 rounded-2xl border border-lime-300/60 bg-slate-950/88 px-4 py-2.5 text-white shadow-[0_12px_36px_rgba(0,0,0,0.55)] backdrop-blur-md">
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-lime-500/25 text-lime-300">
           <Droplets className="h-5 w-5 animate-pulse" />
         </div>

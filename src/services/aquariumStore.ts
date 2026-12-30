@@ -122,7 +122,7 @@ export function loadSettings(): AquariumSettings {
     const parsed = JSON.parse(raw) as Partial<AquariumSettings>;
     const validThemes = ['dave_pixel', 'winds_waves', 'abyss'];
     const theme = parsed.theme && validThemes.includes(parsed.theme) ? parsed.theme : DEFAULT_SETTINGS.theme;
-    const validTimeModes: TimeMode[] = ['auto', 'day', 'night'];
+    const validTimeModes: TimeMode[] = ['auto', 'day', 'sunset', 'night'];
     const timeMode: TimeMode =
       parsed.timeMode && validTimeModes.includes(parsed.timeMode)
         ? parsed.timeMode

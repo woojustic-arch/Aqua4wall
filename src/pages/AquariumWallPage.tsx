@@ -32,6 +32,7 @@ interface AquariumWallPageProps {
 
 export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUpload }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const shakeWrapRef = useRef<HTMLDivElement>(null);
   const oceanRef = useRef<OceanCanvasHandle>(null);
   const idleTimerRef = useRef<number | null>(null);
   const parallaxRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -46,30 +47,21 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [previewDirty, setPreviewDirty] = useState(false);
   const [findGameActive, setFindGameActive] = useState(false);
-  const [glassShakeKey, setGlassShakeKey] = useState(0);
 
   const { hasUpdate, reloadPage } = useVersionCheck();
   const isTankDirty = hasUpdate || previewDirty;
 
-  // Mouse & mobile gyroscope parallax driver (-1..1)
+  // Keep camera stable on mouse move (user requested zero cursor-driven wobbling).
+  // Only gentle mobile gyroscope tilt applies subtle depth when tilted on a phone.
   useEffect(() => {
-    const onMouseMove = (e: MouseEvent) => {
-      const w = window.innerWidth || 1;
-      const h = window.innerHeight || 1;
-      parallaxRef.current.x = Math.max(-1, Math.min(1, (e.clientX / w) * 2 - 1));
-      parallaxRef.current.y = Math.max(-1, Math.min(1, (e.clientY / h) * 2 - 1));
-    };
-
     const onDeviceOrientation = (e: DeviceOrientationEvent) => {
       if (e.gamma === null || e.beta === null) return;
-      parallaxRef.current.x = Math.max(-1, Math.min(1, e.gamma / 30));
-      parallaxRef.current.y = Math.max(-1, Math.min(1, (e.beta - 45) / 30));
+      parallaxRef.current.x = Math.max(-1, Math.min(1, e.gamma / 35));
+      parallaxRef.current.y = Math.max(-1, Math.min(1, (e.beta - 45) / 35));
     };
 
-    window.addEventListener('mousemove', onMouseMove, { passive: true });
     window.addEventListener('deviceorientation', onDeviceOrientation, { passive: true });
     return () => {
-      window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('deviceorientation', onDeviceOrientation);
     };
   }, []);
@@ -202,7 +194,12 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
   }, []);
 
   const handleTriggerGlassShake = useCallback(() => {
-    setGlassShakeKey((k) => k + 1);
+    const el = shakeWrapRef.current;
+    if (!el) return;
+    // Restart 1px CSS shake WITHOUT changing React `key` (zero remount, zero reset!)
+    el.classList.remove('aqua-glass-shake');
+    void el.offsetWidth;
+    el.classList.add('aqua-glass-shake');
   }, []);
 
   const isPortraitFrame = settings.orientation === 'portrait';
@@ -212,12 +209,10 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
       ref={containerRef}
       className="relative flex h-screen w-screen items-center justify-center overflow-hidden bg-slate-950"
     >
-      {/* Adaptive Aquarium Container + 1px glass-knock shake wrapper */}
+      {/* Isolated Aquarium Container (z-0 isolate guarantees UI drawers always sit above creatures!) */}
       <div
-        key={glassShakeKey > 0 ? `shake-${glassShakeKey}` : 'stable'}
-        className={`relative overflow-hidden transition-all duration-500 ${
-          glassShakeKey > 0 ? 'aqua-glass-shake' : ''
-        } ${
+        ref={shakeWrapRef}
+        className={`relative z-0 isolate overflow-hidden transition-all duration-500 ${
           isPortraitFrame
             ? 'h-full max-h-[100vh] aspect-[9/16] max-w-full rounded-none sm:rounded-[32px] sm:border-4 sm:border-white/20 sm:shadow-[0_0_80px_rgba(14,165,233,0.35)]'
             : 'h-full w-full'
