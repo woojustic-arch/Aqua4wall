@@ -334,11 +334,11 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
         >
           <img
             src="/icon-192.png"
-            alt="AquaWall"
+            alt="親子水族館"
             className="aqua-pixelated h-5 w-5 rounded-full"
           />
           <span className="font-display text-sm font-black tracking-wide text-white drop-shadow">
-            AquaWall
+            親子水族館
           </span>
         </div>
       </div>
