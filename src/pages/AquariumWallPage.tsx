@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AquariumScenery } from '../components/AquariumScenery';
 import { AquariumStage } from '../components/AquariumStage';
 import { ControlOverlays } from '../components/ControlOverlays';
+import { DirtyTankOverlay } from '../components/DirtyTankOverlay';
+import { useVersionCheck } from '../hooks/useVersionCheck';
 import {
   AquariumSettings,
   Creature,
@@ -34,6 +36,10 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
   const [newlyAddedId, setNewlyAddedId] = useState<string | null>(null);
   const [uiVisible, setUiVisible] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [previewDirty, setPreviewDirty] = useState(false);
+
+  const { hasUpdate, reloadPage } = useVersionCheck();
+  const isTankDirty = hasUpdate || previewDirty;
 
   // Sync audio engine state
   useEffect(() => {
@@ -204,6 +210,17 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
         onDeleteCreature={handleDeleteCreature}
         onRestoreSamples={handleRestoreSamples}
         onOpenUpload={onNavigateUpload}
+        previewDirty={previewDirty}
+        onTogglePreviewDirty={() => setPreviewDirty((v) => !v)}
+      />
+
+      {/* Dirty Algae Glass + Trainer Water Change Prompt when new version detected */}
+      <DirtyTankOverlay
+        active={isTankDirty}
+        onReload={() => {
+          if (previewDirty && !hasUpdate) setPreviewDirty(false);
+          else reloadPage();
+        }}
       />
     </div>
   );

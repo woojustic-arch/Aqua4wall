@@ -9,7 +9,7 @@ import {
 } from '../types/aquarium';
 import { createSampleCreatures } from '../data/builtInCreatures';
 
-const STORAGE_KEY_CREATURES = 'aquawall_creatures_v2';
+const STORAGE_KEY_CREATURES = 'aquawall_creatures_v3';
 const STORAGE_KEY_SETTINGS = 'aquawall_settings_v2';
 const STORAGE_KEY_FACING_MAP = 'aquawall_facing_map_v1';
 const BROADCAST_CHANNEL_NAME = 'aquawall_realtime_sync';

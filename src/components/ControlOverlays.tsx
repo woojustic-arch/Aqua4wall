@@ -61,6 +61,8 @@ interface ControlOverlaysProps {
   onDeleteCreature: (id: string) => void;
   onRestoreSamples: () => void;
   onOpenUpload: () => void;
+  previewDirty: boolean;
+  onTogglePreviewDirty: () => void;
 }
 
 export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
@@ -75,6 +77,8 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
   onDeleteCreature,
   onRestoreSamples,
   onOpenUpload,
+  previewDirty,
+  onTogglePreviewDirty,
 }) => {
   const [manageOpen, setManageOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -590,6 +594,27 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
                   <span className="text-xs font-bold">直式 9:16</span>
                 </button>
               </div>
+            </section>
+
+            {/* Preview Dirty Tank / Water Change Alert */}
+            <section>
+              <h3 className="mb-2.5 text-xs font-bold tracking-wider text-sky-200/80 uppercase">
+                換水提醒預覽
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  setSettingsOpen(false);
+                  onTogglePreviewDirty();
+                }}
+                className={`w-full rounded-2xl border px-4 py-2.5 text-xs font-bold transition cursor-pointer ${
+                  previewDirty
+                    ? 'border-lime-400 bg-lime-500/25 text-lime-200'
+                    : 'border-white/15 bg-white/10 text-white/85 hover:bg-white/15'
+                }`}
+              >
+                {previewDirty ? '關閉污漬預覽（恢復乾淨）' : '💧 預覽「需要訓練家換水」污漬效果'}
+              </button>
             </section>
           </div>
         </div>

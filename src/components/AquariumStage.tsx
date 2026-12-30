@@ -50,17 +50,23 @@ interface AquariumStageProps {
 function getZoneBounds(mode: Creature['movementMode']): { minY: number; maxY: number } {
   switch (mode) {
     case 'jellyfish':
-      return { minY: 14, maxY: 50 };
+      return { minY: 14, maxY: 48 };
+    case 'serpent':
+      return { minY: 20, maxY: 58 };
     case 'swimmer':
-      return { minY: 24, maxY: 68 };
+      return { minY: 20, maxY: 70 };
     case 'seahorse':
       return { minY: 32, maxY: 72 };
     case 'ray':
-      return { minY: 42, maxY: 78 };
+      return { minY: 38, maxY: 76 };
     case 'shrimp':
-      return { minY: 56, maxY: 84 };
+      return { minY: 54, maxY: 82 };
     case 'bottom_crawler':
       return { minY: 84, maxY: 90 };
+    case 'starfish':
+      return { minY: 85, maxY: 91 };
+    case 'coral':
+      return { minY: 83, maxY: 89 };
     case 'glass_cleaner':
       return { minY: 28, maxY: 90 };
   }
@@ -69,10 +75,12 @@ function getZoneBounds(mode: Creature['movementMode']): { minY: number; maxY: nu
 function initPhysics(creature: Creature, isNewArrival: boolean): PhysicsState {
   const bounds = getZoneBounds(creature.movementMode);
   const dir: 1 | -1 = Math.random() > 0.5 ? 1 : -1;
-  const x = isNewArrival ? 50 : 12 + Math.random() * 76;
+  const x = isNewArrival ? 50 : 8 + Math.random() * 84;
   const y =
-    creature.movementMode === 'bottom_crawler'
-      ? 86 + Math.random() * 3
+    creature.movementMode === 'bottom_crawler' ||
+    creature.movementMode === 'starfish' ||
+    creature.movementMode === 'coral'
+      ? bounds.minY + Math.random() * (bounds.maxY - bounds.minY)
       : isNewArrival && creature.movementMode !== 'glass_cleaner'
       ? bounds.minY + (bounds.maxY - bounds.minY) * 0.35
       : bounds.minY + Math.random() * (bounds.maxY - bounds.minY);
@@ -333,6 +341,26 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
             break;
           }
 
+          case 'serpent': {
+            // Majestic serpentine deep-sea dragon glide with sweeping vertical wave
+            const baseSpeed = 5.4 * spd;
+            st.vx += (st.dir * baseSpeed * boost - st.vx) * Math.min(1, dt * 2.2);
+            st.x += st.vx * dt;
+            st.y += Math.sin(st.phase * 0.72) * 6.5 * dt;
+            if (st.x < 11) {
+              st.x = 11;
+              st.dir = 1;
+            } else if (st.x > 89) {
+              st.x = 89;
+              st.dir = -1;
+            }
+            st.y = Math.max(bounds.minY, Math.min(bounds.maxY, st.y));
+            tiltDeg = Math.cos(st.phase * 0.72) * 9;
+            squashX = 1 + Math.sin(st.phase * 1.5) * 0.05;
+            squashY = 1 - Math.sin(st.phase * 1.5) * 0.04;
+            break;
+          }
+
           case 'seahorse': {
             // Upright slight tilt, gentle bobbing & slow drift
             if (st.timer <= 0) {
@@ -402,7 +430,7 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
               st.pauseTimer -= dt;
               tiltDeg = Math.sin(st.phase * 6) * 5;
             } else {
-              st.x += st.dir * 3.2 * spd * boost * dt;
+              st.x += st.dir * 3.0 * spd * boost * dt;
               tiltDeg = Math.sin(st.phase * 4.5) * 3.5;
               if (st.timer <= 0) {
                 if (Math.random() < 0.42) {
@@ -421,6 +449,43 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
               st.dir = -1;
             }
             st.y = 87.5 + Math.sin(st.phase * 3) * 0.45;
+            break;
+          }
+
+          case 'starfish': {
+            // Very slow seafloor starfish creep with long restful pauses & subtle tilt
+            if (st.pauseTimer > 0) {
+              st.pauseTimer -= dt;
+              tiltDeg = Math.sin(st.phase * 1.2) * 3;
+            } else {
+              st.x += st.dir * 1.15 * spd * boost * dt;
+              tiltDeg = Math.sin(st.phase * 1.8) * 6;
+              if (st.timer <= 0) {
+                if (Math.random() < 0.52) {
+                  st.pauseTimer = 2.4 + Math.random() * 3.0;
+                } else if (Math.random() < 0.4) {
+                  st.dir = st.dir === 1 ? -1 : 1;
+                }
+                st.timer = 4.0 + Math.random() * 4.5;
+              }
+            }
+            if (st.x < 6) {
+              st.x = 6;
+              st.dir = 1;
+            } else if (st.x > 94) {
+              st.x = 94;
+              st.dir = -1;
+            }
+            st.y = 88.0 + Math.sin(st.phase * 1.1) * 0.6;
+            break;
+          }
+
+          case 'coral': {
+            // Anchored on seafloor, gently sways with deep-sea current & breathes
+            tiltDeg = Math.sin(st.phase * 0.75) * 6.5;
+            squashX = 1 + Math.sin(st.phase * 1.1) * 0.03;
+            squashY = 1 - Math.sin(st.phase * 1.1) * 0.025;
+            st.y = Math.max(bounds.minY, Math.min(bounds.maxY, st.y));
             break;
           }
 
