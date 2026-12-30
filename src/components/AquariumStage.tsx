@@ -555,7 +555,7 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
     e.stopPropagation();
     markInteracted();
     const st = physicsRef.current.get(creature.id);
-    if (!st || st.enterDelay > 0) return;
+    if (!st || !st.inActivePool || st.enterDelay > 0 || waterLevelPctRef.current > 42) return;
 
     draggingIdRef.current = creature.id;
     dragMovedRef.current = false;
@@ -721,18 +721,21 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
 
         if (!st.inActivePool && (st.x < -12 || st.x > 112)) {
           el.style.opacity = '0';
+          el.style.pointerEvents = 'none';
           continue;
         }
 
         if (st.enterDelay > 0) {
           st.enterDelay -= dt;
           el.style.opacity = '0';
+          el.style.pointerEvents = 'none';
           continue;
         }
 
-        // Never draw creatures hanging in dry air while the tank is drained!
+        // Never draw or allow clicking creatures hanging in dry air while the tank is drained!
         if (!st.isDragging && liveWaterPct > 42) {
           el.style.opacity = '0';
+          el.style.pointerEvents = 'none';
           continue;
         }
 
@@ -769,6 +772,7 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
           st.x += st.dir * 12 * dt;
           if (st.x < -12 || st.x > 112) {
             el.style.opacity = '0';
+            el.style.pointerEvents = 'none';
             continue;
           }
         } else if (st.diving) {
@@ -1110,6 +1114,7 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
           : isTinySilhouette
           ? '0.45'
           : String(depthOpacity.toFixed(2));
+        el.style.pointerEvents = 'auto';
 
         if (isTinySilhouette) {
           el.style.filter = 'brightness(0) saturate(100%) invert(82%) sepia(24%) hue-rotate(175deg) brightness(96%)';
@@ -1201,7 +1206,7 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
                   onPointerUp={(e) => handleCreaturePointerUp(e, creature)}
                   onPointerCancel={(e) => handleCreaturePointerUp(e, creature)}
                   className="aqua-cursor-grab absolute left-1/2 top-1/2 will-change-transform"
-                  style={{ width: `${BASE_BOX_W}px`, height: '94px', opacity: 0 }}
+                  style={{ width: `${BASE_BOX_W}px`, height: '94px', opacity: 0, pointerEvents: 'none' }}
                 >
                   <div className="flex h-full w-full items-center justify-center">
                     <img
