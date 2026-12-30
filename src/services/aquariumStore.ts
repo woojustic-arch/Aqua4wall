@@ -5,14 +5,15 @@ import {
   CreatureSize,
   DEFAULT_SETTINGS,
   FacingDirection,
+  GrowthCurveHours,
   MovementMode,
   TimeMode,
 } from '../types/aquarium';
 import { createSampleCreatures, randomizePresetShiniesOnLoad } from '../data/builtInCreatures';
 
-const STORAGE_KEY_CREATURES = 'aquawall_creatures_v4';
-const STORAGE_KEY_SETTINGS = 'aquawall_settings_v3';
-const STORAGE_KEY_FACING_MAP = 'aquawall_facing_map_v1';
+const STORAGE_KEY_CREATURES = 'aquawall_creatures_v5';
+const STORAGE_KEY_SETTINGS = 'aquawall_settings_v4';
+const STORAGE_KEY_META_MAP = 'aquawall_creature_meta_v1';
 const BROADCAST_CHANNEL_NAME = 'aquawall_realtime_sync';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
@@ -37,31 +38,36 @@ interface SupabaseCreatureRow {
   created_at: string;
 }
 
-function readFacingMap(): Record<string, FacingDirection> {
+interface LocalCreatureMeta {
+  facingDirection?: FacingDirection;
+  growthHours?: GrowthCurveHours;
+}
+
+function readMetaMap(): Record<string, LocalCreatureMeta> {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY_FACING_MAP);
-    return raw ? (JSON.parse(raw) as Record<string, FacingDirection>) : {};
+    const raw = localStorage.getItem(STORAGE_KEY_META_MAP);
+    return raw ? (JSON.parse(raw) as Record<string, LocalCreatureMeta>) : {};
   } catch {
     return {};
   }
 }
 
-function saveFacingOverride(id: string, dir: FacingDirection) {
+function saveMetaOverride(id: string, patch: LocalCreatureMeta) {
   try {
-    const map = readFacingMap();
-    map[id] = dir;
-    localStorage.setItem(STORAGE_KEY_FACING_MAP, JSON.stringify(map));
+    const map = readMetaMap();
+    map[id] = { ...(map[id] ?? {}), ...patch };
+    localStorage.setItem(STORAGE_KEY_META_MAP, JSON.stringify(map));
   } catch {
     // ignore
   }
 }
 
 function mapRowToCreature(row: SupabaseCreatureRow): Creature {
-  const facingMap = readFacingMap();
+  const meta = readMetaMap()[row.id] ?? {};
   const dir: FacingDirection =
     row.facing_direction === 'left' || row.facing_direction === 'right'
       ? row.facing_direction
-      : facingMap[row.id] ?? 'right';
+      : meta.facingDirection ?? 'right';
   return {
     id: row.id,
     name: row.name,
@@ -69,6 +75,7 @@ function mapRowToCreature(row: SupabaseCreatureRow): Creature {
     movementMode: row.movement_type,
     size: row.size,
     facingDirection: dir,
+    growthHours: meta.growthHours ?? 24,
     visible: row.is_visible ?? true,
     isSample: row.is_preset ?? false,
     createdAt: row.created_at,
@@ -104,7 +111,7 @@ function writeLocalCreatures(creatures: Creature[]) {
   try {
     localStorage.setItem(STORAGE_KEY_CREATURES, JSON.stringify(creatures));
   } catch {
-    // Handle storage quota gracefully
+    // ignore
   }
 }
 
@@ -112,22 +119,25 @@ export function loadSettings(): AquariumSettings {
   try {
     const raw = localStorage.getItem(STORAGE_KEY_SETTINGS);
     if (!raw) return { ...DEFAULT_SETTINGS };
-    const parsed = JSON.parse(raw) as Partial<AquariumSettings> & { timeOfDay?: 'day' | 'night' };
+    const parsed = JSON.parse(raw) as Partial<AquariumSettings>;
     const validThemes = ['dave_pixel', 'winds_waves', 'abyss'];
     const theme = parsed.theme && validThemes.includes(parsed.theme) ? parsed.theme : DEFAULT_SETTINGS.theme;
     const validTimeModes: TimeMode[] = ['auto', 'day', 'night'];
     const timeMode: TimeMode =
       parsed.timeMode && validTimeModes.includes(parsed.timeMode)
         ? parsed.timeMode
-        : parsed.timeOfDay
-        ? parsed.timeOfDay
         : DEFAULT_SETTINGS.timeMode;
+    const maxVisible =
+      typeof parsed.maxVisibleCreatures === 'number'
+        ? Math.max(4, Math.min(20, Math.round(parsed.maxVisibleCreatures)))
+        : DEFAULT_SETTINGS.maxVisibleCreatures;
     return {
       soundEnabled: parsed.soundEnabled ?? DEFAULT_SETTINGS.soundEnabled,
       timeMode,
       theme,
       orientation: parsed.orientation === 'portrait' ? 'portrait' : 'landscape',
       showCreatures: parsed.showCreatures ?? DEFAULT_SETTINGS.showCreatures,
+      maxVisibleCreatures: maxVisible,
     };
   } catch {
     return { ...DEFAULT_SETTINGS };
@@ -160,11 +170,6 @@ function notifyLocalChange(event: {
   ch.close();
 }
 
-/**
- * Fetches creatures for the main display wall:
- * - Always includes all 32 Gen 1 Water-type presets (with 2–3 fresh random shinies per page load!)
- * - Merges all user-uploaded creatures from Supabase (so phone uploads sync live to home TV!)
- */
 export async function fetchCreatures(randomizeShinies = false): Promise<Creature[]> {
   const localPresets = randomizeShinies
     ? randomizePresetShiniesOnLoad(createSampleCreatures())
@@ -212,6 +217,7 @@ export async function addCreature(input: {
   movementMode: MovementMode;
   size: CreatureSize;
   facingDirection: FacingDirection;
+  growthHours: GrowthCurveHours;
 }): Promise<Creature> {
   const trimmedName = input.name.trim().slice(0, 12) || '深海小夥伴';
 
@@ -237,7 +243,10 @@ export async function addCreature(input: {
         }
       }
 
-      saveFacingOverride(id, input.facingDirection);
+      saveMetaOverride(id, {
+        facingDirection: input.facingDirection,
+        growthHours: input.growthHours,
+      });
 
       let insertRes = await supabaseClient
         .from('creatures')
@@ -271,9 +280,10 @@ export async function addCreature(input: {
       }
 
       if (insertRes.error) throw insertRes.error;
-      const created = {
+      const created: Creature = {
         ...mapRowToCreature(insertRes.data as SupabaseCreatureRow),
         facingDirection: input.facingDirection,
+        growthHours: input.growthHours,
       };
       notifyLocalChange({ type: 'added', creature: created });
       return created;
@@ -289,11 +299,15 @@ export async function addCreature(input: {
     movementMode: input.movementMode,
     size: input.size,
     facingDirection: input.facingDirection,
+    growthHours: input.growthHours,
     visible: true,
     createdAt: new Date().toISOString(),
   };
 
-  saveFacingOverride(created.id, created.facingDirection);
+  saveMetaOverride(created.id, {
+    facingDirection: created.facingDirection,
+    growthHours: created.growthHours,
+  });
   const current = readLocalCreatures();
   writeLocalCreatures([...current, created]);
   notifyLocalChange({ type: 'added', creature: created });
@@ -307,12 +321,16 @@ export async function updateCreature(
     movementMode?: MovementMode;
     size?: CreatureSize;
     facingDirection?: FacingDirection;
+    growthHours?: GrowthCurveHours;
     isShiny?: boolean;
     visible?: boolean;
   }
 ): Promise<void> {
-  if (patch.facingDirection) {
-    saveFacingOverride(id, patch.facingDirection);
+  if (patch.facingDirection || patch.growthHours) {
+    saveMetaOverride(id, {
+      ...(patch.facingDirection ? { facingDirection: patch.facingDirection } : {}),
+      ...(patch.growthHours ? { growthHours: patch.growthHours } : {}),
+    });
   }
 
   if (supabaseClient && !id.startsWith('sample-') && !id.startsWith('local-')) {
@@ -350,6 +368,7 @@ export async function updateCreature(
       ...(patch.movementMode !== undefined ? { movementMode: patch.movementMode } : {}),
       ...(patch.size !== undefined ? { size: patch.size } : {}),
       ...(patch.facingDirection !== undefined ? { facingDirection: patch.facingDirection } : {}),
+      ...(patch.growthHours !== undefined ? { growthHours: patch.growthHours } : {}),
       ...(patch.isShiny !== undefined ? { isShiny: patch.isShiny } : {}),
       ...(patch.visible !== undefined ? { visible: patch.visible } : {}),
     };

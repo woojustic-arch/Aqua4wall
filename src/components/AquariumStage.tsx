@@ -1,10 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { X, Sparkles, Trophy, Search } from 'lucide-react';
 import {
   AquariumTheme,
+  BerryMeta,
   Creature,
   MOVEMENT_MODE_MAP,
+  POKEMON_BERRIES,
   SIZE_META,
   WATERLINE_RATIO,
+  getGrowthProgress,
 } from '../types/aquarium';
 import { getCreatureSpriteUrls } from '../data/builtInCreatures';
 import { pixelateDataUrl } from '../utils/pixelate';
@@ -14,11 +18,12 @@ const WATERLINE_PCT = WATERLINE_RATIO * 100; // 17%
 
 interface PhysicsState {
   id: string;
-  x: number; // % of stage width
-  y: number; // % of stage height
-  vx: number; // % per second
-  vy: number; // % per second
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
   dir: 1 | -1;
+  depth: number; // 0 (far) .. 1 (near)
   phase: number;
   timer: number;
   pauseTimer: number;
@@ -28,31 +33,34 @@ interface PhysicsState {
   cleanerEdge: 'bottom' | 'left' | 'right';
   targetY: number;
   spawnTimer: number;
-  // Staggered entrance / dive-in splash physics
   enterDelay: number;
-  enterMode: 'none' | 'side' | 'dive';
+  enterMode: 'none' | 'side' | 'dive' | 'exit';
   diving: boolean;
   wasAboveWater: boolean;
   isDragging: boolean;
   trailTimer: number;
+  inActivePool: boolean;
 }
 
-interface FoodPellet {
+interface BerryItem {
   id: string;
-  x: number; // %
-  y: number; // %
-  vy: number; // %/s
+  berry: BerryMeta;
+  x: number;
+  y: number;
+  vy: number;
   phase: number;
   eaten: boolean;
 }
 
 interface BurstParticle {
   id: string;
-  x: number; // px
-  y: number; // px
+  x: number;
+  y: number;
   dx: number;
   dy: number;
   size: number;
+  color?: string;
+  kind: 'bubble' | 'firework';
 }
 
 interface RippleItem {
@@ -66,11 +74,16 @@ interface AquariumStageProps {
   creatures: Creature[];
   theme: AquariumTheme;
   showCreatures: boolean;
+  maxVisibleCreatures: number;
   uiVisible: boolean;
   newlyAddedId: string | null;
+  findGameActive: boolean;
+  onToggleFindGame: () => void;
+  parallaxRef: React.MutableRefObject<{ x: number; y: number }>;
   onClearNewId: () => void;
   onUserInteract: () => void;
   onTriggerSplash: (xPx: number, intensity?: number) => void;
+  onTriggerGlassShake: () => void;
 }
 
 function getZoneBounds(mode: Creature['movementMode']): { minY: number; maxY: number } {
@@ -78,9 +91,9 @@ function getZoneBounds(mode: Creature['movementMode']): { minY: number; maxY: nu
     case 'jellyfish':
       return { minY: WATERLINE_PCT + 8, maxY: 50 };
     case 'serpent':
-      return { minY: WATERLINE_PCT + 10, maxY: 60 };
+      return { minY: WATERLINE_PCT + 10, maxY: 58 };
     case 'swimmer':
-      return { minY: WATERLINE_PCT + 9, maxY: 70 };
+      return { minY: WATERLINE_PCT + 10, maxY: 70 };
     case 'seahorse':
       return { minY: WATERLINE_PCT + 16, maxY: 74 };
     case 'ray':
@@ -88,11 +101,11 @@ function getZoneBounds(mode: Creature['movementMode']): { minY: number; maxY: nu
     case 'shrimp':
       return { minY: 54, maxY: 82 };
     case 'bottom_crawler':
-      return { minY: 84, maxY: 90 };
+      return { minY: 83, maxY: 89 };
     case 'starfish':
       return { minY: 85, maxY: 91 };
     case 'coral':
-      return { minY: 83, maxY: 89 };
+      return { minY: 82, maxY: 88 };
     case 'glass_cleaner':
       return { minY: WATERLINE_PCT + 12, maxY: 90 };
   }
@@ -102,46 +115,46 @@ function initPhysics(
   creature: Creature,
   isNewArrival: boolean,
   staggerIndex: number,
-  isInitialBatch: boolean
+  isActive: boolean
 ): PhysicsState {
   const bounds = getZoneBounds(creature.movementMode);
+  const depth = isNewArrival ? 0.78 + Math.random() * 0.2 : Math.random();
   const canDive =
     creature.movementMode === 'swimmer' ||
-    creature.movementMode === 'ray' ||
     creature.movementMode === 'serpent' ||
-    creature.movementMode === 'bottom_crawler' ||
+    creature.movementMode === 'ray' ||
     isNewArrival;
 
-  const enterMode: PhysicsState['enterMode'] = isNewArrival
+  const enterMode: PhysicsState['enterMode'] = !isActive
+    ? 'exit'
+    : isNewArrival
     ? 'dive'
-    : !isInitialBatch
-    ? 'none'
-    : canDive && Math.random() < 0.34
+    : canDive && Math.random() < 0.36
     ? 'dive'
     : 'side';
 
   const dir: 1 | -1 = Math.random() > 0.5 ? 1 : -1;
   const targetStartY = bounds.minY + Math.random() * (bounds.maxY - bounds.minY);
 
-  let x = 10 + Math.random() * 80;
+  let x = dir === 1 ? -12 : 112;
   let y = targetStartY;
-  let vx = dir * (4 + Math.random() * 2);
+  let vx = dir * (9 + Math.random() * 4);
   let vy = 0;
   let enterDelay = 0;
   let diving = false;
 
   if (enterMode === 'dive') {
     x = isNewArrival ? 42 + Math.random() * 16 : 16 + Math.random() * 68;
-    y = -12;
+    y = -14;
     vx = (Math.random() - 0.5) * 3;
     vy = 18;
-    enterDelay = isNewArrival ? 0 : staggerIndex * 0.28 + Math.random() * 0.4;
+    enterDelay = isNewArrival ? 0 : staggerIndex * 0.55 + Math.random() * 0.5;
     diving = true;
   } else if (enterMode === 'side') {
-    x = dir === 1 ? -10 : 110;
-    y = targetStartY;
-    vx = dir * (11 + Math.random() * 4);
-    enterDelay = staggerIndex * 0.25 + Math.random() * 0.35;
+    enterDelay = staggerIndex * 0.5 + Math.random() * 0.6;
+  } else {
+    x = -18;
+    enterDelay = 0;
   }
 
   return {
@@ -151,60 +164,101 @@ function initPhysics(
     vx,
     vy,
     dir,
+    depth,
     phase: Math.random() * Math.PI * 2,
-    timer: 1.5 + Math.random() * 3.5,
+    timer: 2 + Math.random() * 3.5,
     pauseTimer: 0,
     dashTimer: 0,
     startleTimer: 0,
-    labelTimer: isNewArrival ? 5.0 : 0,
+    labelTimer: isNewArrival ? 5.2 : 0,
     cleanerEdge: 'bottom',
     targetY: targetStartY,
-    spawnTimer: isNewArrival ? 1.5 : 0,
+    spawnTimer: isNewArrival ? 1.6 : 0,
     enterDelay,
     enterMode,
     diving,
     wasAboveWater: y < WATERLINE_PCT,
     isDragging: false,
     trailTimer: 0.2 + Math.random() * 0.8,
+    inActivePool: isActive,
   };
 }
+
+const FIREWORK_COLORS = ['#fde047', '#38bdf8', '#fb7185', '#4ade80', '#c084fc', '#fb923c'];
 
 export const AquariumStage: React.FC<AquariumStageProps> = ({
   creatures,
   theme,
   showCreatures,
+  maxVisibleCreatures,
   uiVisible,
   newlyAddedId,
+  findGameActive,
+  onToggleFindGame,
+  parallaxRef,
   onClearNewId,
   onUserInteract,
   onTriggerSplash,
+  onTriggerGlassShake,
 }) => {
   const stageRef = useRef<HTMLDivElement>(null);
+  const cameraWrapRef = useRef<HTMLDivElement>(null);
   const physicsRef = useRef<Map<string, PhysicsState>>(new Map());
   const domRef = useRef<Map<string, HTMLDivElement>>(new Map());
   const labelRef = useRef<Map<string, HTMLDivElement>>(new Map());
-  const foodDomRef = useRef<Map<string, HTMLDivElement>>(new Map());
-  const foodsRef = useRef<FoodPellet[]>([]);
+  const berryDomRef = useRef<Map<string, HTMLDivElement>>(new Map());
+  const berriesRef = useRef<BerryItem[]>([]);
   const creaturesRef = useRef<Creature[]>(creatures);
   const uiVisibleRef = useRef<boolean>(uiVisible);
-  const hasInitializedRef = useRef(false);
+  const prevThemeRef = useRef<AquariumTheme>(theme);
+  const activeIdsRef = useRef<Set<string>>(new Set());
 
   const draggingIdRef = useRef<string | null>(null);
   const dragMovedRef = useRef(false);
   const dragStartRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const lastInteractMsRef = useRef<number>(Date.now());
+
+  // Ken Burns auto-camera state (every 30s idle -> zoom onto random creature for 8s)
+  const camRef = useRef<{
+    activeId: string | null;
+    endAt: number;
+    nextAt: number;
+    scale: number;
+    tx: number;
+    ty: number;
+  }>({
+    activeId: null,
+    endAt: 0,
+    nextAt: Date.now() + 30_000,
+    scale: 1,
+    tx: 0,
+    ty: 0,
+  });
 
   const [bursts, setBursts] = useState<BurstParticle[]>([]);
   const [ripples, setRipples] = useState<RippleItem[]>([]);
-  const [foods, setFoods] = useState<FoodPellet[]>([]);
+  const [berries, setBerries] = useState<BerryItem[]>([]);
   const [toastName, setToastName] = useState<string | null>(null);
   const [pixelatedUploads, setPixelatedUploads] = useState<Record<string, string>>({});
+  const [selectedCreature, setSelectedCreature] = useState<Creature | null>(null);
+
+  // 「找找看」 mini-game state
+  const [findTargetId, setFindTargetId] = useState<string | null>(null);
+  const [findStreak, setFindStreak] = useState(0);
+  const [findFeedback, setFindFeedback] = useState<string | null>(null);
 
   creaturesRef.current = creatures;
   uiVisibleRef.current = uiVisible;
 
-  // Auto-pixelate uploaded hand-drawn creatures when in 《潛水員戴夫》藍洞像素風
+  const markInteracted = useCallback(() => {
+    lastInteractMsRef.current = Date.now();
+    camRef.current.activeId = null;
+    camRef.current.nextAt = Date.now() + 30_000;
+    onUserInteract();
+  }, [onUserInteract]);
+
+  // Unified pixelation for all uploaded hand-drawn creatures across all themes
   useEffect(() => {
-    if (theme !== 'dave_pixel') return;
     let cancelled = false;
     const uploads = creatures.filter((c) => !c.dexId && !pixelatedUploads[c.id]);
     for (const c of uploads) {
@@ -217,7 +271,7 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [creatures, theme, pixelatedUploads]);
+  }, [creatures, pixelatedUploads]);
 
   const spawnBurstAtPx = useCallback((px: number, py: number, count = 8) => {
     const newParticles: BurstParticle[] = Array.from({ length: count }, (_, i) => {
@@ -230,14 +284,36 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
         dx: Math.cos(angle) * dist,
         dy: Math.sin(angle) * dist - 18,
         size: 5 + Math.random() * 10,
+        kind: 'bubble',
       };
     });
-
-    setBursts((prev) => [...prev.slice(-45), ...newParticles]);
+    setBursts((prev) => [...prev.slice(-48), ...newParticles]);
     window.setTimeout(() => {
       const ids = new Set(newParticles.map((p) => p.id));
       setBursts((prev) => prev.filter((p) => !ids.has(p.id)));
     }, 980);
+  }, []);
+
+  const spawnFireworksAtPx = useCallback((px: number, py: number) => {
+    const particles: BurstParticle[] = Array.from({ length: 24 }, (_, i) => {
+      const angle = (i / 24) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
+      const dist = 55 + Math.random() * 95;
+      return {
+        id: `fw-${Date.now()}-${i}-${Math.random()}`,
+        x: px,
+        y: py,
+        dx: Math.cos(angle) * dist,
+        dy: Math.sin(angle) * dist,
+        size: 8 + Math.random() * 10,
+        color: FIREWORK_COLORS[i % FIREWORK_COLORS.length],
+        kind: 'firework',
+      };
+    });
+    setBursts((prev) => [...prev.slice(-60), ...particles]);
+    window.setTimeout(() => {
+      const ids = new Set(particles.map((p) => p.id));
+      setBursts((prev) => prev.filter((p) => !ids.has(p.id)));
+    }, 1200);
   }, []);
 
   const spawnRippleAtPx = useCallback((px: number, py: number, kind: 'ripple' | 'knock' = 'ripple') => {
@@ -248,61 +324,211 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
     }, 850);
   }, []);
 
-  // Sync physics map with staggered entrance on initial load & dive-in for new arrivals
+  // Reconcile active pool cap (default 10, adjustable in Settings) + stagger entrance
   useEffect(() => {
+    const visibleCandidates = creatures.filter((c) => c.visible);
     const map = physicsRef.current;
     const validIds = new Set(creatures.map((c) => c.id));
     for (const key of map.keys()) {
       if (!validIds.has(key)) map.delete(key);
     }
 
-    const isInitialBatch = !hasInitializedRef.current && creatures.length > 0;
-    creatures.forEach((c, idx) => {
-      if (!map.has(c.id)) {
-        const isNew = c.id === newlyAddedId;
-        map.set(c.id, initPhysics(c, isNew, idx, isInitialBatch));
+    // Prioritize newly added / user-uploaded creatures inside the active pool
+    const newActiveSet = new Set<string>();
+    const uploads = visibleCandidates.filter((c) => !c.isSample);
+    for (const u of uploads) {
+      if (newActiveSet.size < maxVisibleCreatures) newActiveSet.add(u.id);
+    }
+    // Keep already-active ones up to cap
+    for (const c of visibleCandidates) {
+      if (activeIdsRef.current.has(c.id) && newActiveSet.size < maxVisibleCreatures) {
+        newActiveSet.add(c.id);
       }
-    });
-    if (isInitialBatch) {
-      hasInitializedRef.current = true;
+    }
+    // Fill remaining slots randomly
+    const remaining = visibleCandidates.filter((c) => !newActiveSet.has(c.id));
+    for (let i = remaining.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [remaining[i], remaining[j]] = [remaining[j], remaining[i]];
+    }
+    for (const c of remaining) {
+      if (newActiveSet.size >= maxVisibleCreatures) break;
+      newActiveSet.add(c.id);
+    }
+    activeIdsRef.current = newActiveSet;
+
+    let stagger = 0;
+    for (const c of creatures) {
+      const isActive = newActiveSet.has(c.id);
+      const isNew = c.id === newlyAddedId;
+      const existing = map.get(c.id);
+      if (!existing) {
+        map.set(c.id, initPhysics(c, isNew, isActive ? stagger++ : 0, isActive));
+      } else {
+        if (isActive && !existing.inActivePool) {
+          existing.inActivePool = true;
+          existing.enterMode = Math.random() < 0.35 ? 'dive' : 'side';
+          existing.enterDelay = stagger++ * 0.45;
+          if (existing.enterMode === 'dive') {
+            existing.x = 18 + Math.random() * 64;
+            existing.y = -14;
+            existing.vy = 18;
+            existing.diving = true;
+            existing.wasAboveWater = true;
+          } else {
+            existing.dir = Math.random() > 0.5 ? 1 : -1;
+            existing.x = existing.dir === 1 ? -12 : 112;
+          }
+        } else if (!isActive && existing.inActivePool) {
+          existing.inActivePool = false;
+          existing.enterMode = 'exit';
+        }
+      }
     }
 
     if (newlyAddedId) {
       const target = creatures.find((c) => c.id === newlyAddedId);
       if (target) {
         aquaAudio.playSplashWelcome();
-        setToastName(`💦 歡迎「${target.name}」跳水加入水族箱！`);
-        window.setTimeout(() => setToastName(null), 4000);
+        setToastName(`💦 歡迎「${target.name}」噗通跳進水族箱！`);
+        window.setTimeout(() => setToastName(null), 4200);
       }
       onClearNewId();
     }
-  }, [creatures, newlyAddedId, onClearNewId]);
+  }, [creatures, maxVisibleCreatures, newlyAddedId, onClearNewId]);
 
-  // Drop food pellets above waterline
-  const dropFoodAt = useCallback(
-    (clientX: number, clientY: number) => {
-      if (!stageRef.current) return;
-      const rect = stageRef.current.getBoundingClientRect();
-      const relX = ((clientX - rect.left) / rect.width) * 100;
-      const relY = Math.min(WATERLINE_PCT - 2, Math.max(4, ((clientY - rect.top) / rect.height) * 100));
+  // Choreographed staggered re-entry when switching ocean theme!
+  useEffect(() => {
+    if (prevThemeRef.current === theme) return;
+    prevThemeRef.current = theme;
 
-      const pellets: FoodPellet[] = Array.from({ length: 4 }, (_, i) => ({
-        id: `food-${Date.now()}-${i}-${Math.random()}`,
-        x: Math.max(6, Math.min(94, relX + (Math.random() - 0.5) * 6)),
-        y: relY - Math.random() * 3,
-        vy: 12 + Math.random() * 4,
+    let idx = 0;
+    for (const c of creaturesRef.current) {
+      const st = physicsRef.current.get(c.id);
+      if (!st || !st.inActivePool) continue;
+      const canDive =
+        c.movementMode === 'swimmer' ||
+        c.movementMode === 'serpent' ||
+        c.movementMode === 'ray' ||
+        !c.isSample;
+      st.enterDelay = idx * 0.55 + Math.random() * 0.5;
+      idx++;
+      if (canDive && Math.random() < 0.42) {
+        st.enterMode = 'dive';
+        st.diving = true;
+        st.wasAboveWater = true;
+        st.x = 16 + Math.random() * 68;
+        st.y = -14;
+        st.vy = 16;
+      } else {
+        st.enterMode = 'side';
+        st.diving = false;
+        st.dir = Math.random() > 0.5 ? 1 : -1;
+        st.x = st.dir === 1 ? -12 : 112;
+      }
+    }
+  }, [theme]);
+
+  // Periodic gentle rotation: swap 1 visible creature out and 1 reserve creature in!
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const visibleList = creaturesRef.current.filter((c) => c.visible);
+      if (visibleList.length <= maxVisibleCreatures) return;
+      if (findGameActive) return;
+
+      const active = visibleList.filter((c) => activeIdsRef.current.has(c.id));
+      const reserve = visibleList.filter((c) => !activeIdsRef.current.has(c.id));
+      if (active.length === 0 || reserve.length === 0) return;
+
+      const outCandidate = active[Math.floor(Math.random() * active.length)];
+      const inCandidate = reserve[Math.floor(Math.random() * reserve.length)];
+      if (!outCandidate || !inCandidate || outCandidate.id === selectedCreature?.id) return;
+
+      activeIdsRef.current.delete(outCandidate.id);
+      activeIdsRef.current.add(inCandidate.id);
+
+      const stOut = physicsRef.current.get(outCandidate.id);
+      if (stOut) {
+        stOut.inActivePool = false;
+        stOut.enterMode = 'exit';
+        stOut.dir = stOut.x < 50 ? -1 : 1;
+      }
+      const stIn = physicsRef.current.get(inCandidate.id);
+      if (stIn) {
+        stIn.inActivePool = true;
+        stIn.enterDelay = 0.5;
+        if (Math.random() < 0.35 && inCandidate.movementMode === 'swimmer') {
+          stIn.enterMode = 'dive';
+          stIn.diving = true;
+          stIn.wasAboveWater = true;
+          stIn.x = 20 + Math.random() * 60;
+          stIn.y = -14;
+          stIn.vy = 18;
+        } else {
+          stIn.enterMode = 'side';
+          stIn.diving = false;
+          stIn.dir = Math.random() > 0.5 ? 1 : -1;
+          stIn.x = stIn.dir === 1 ? -12 : 112;
+        }
+      }
+    }, 18_000);
+    return () => window.clearInterval(timer);
+  }, [maxVisibleCreatures, findGameActive, selectedCreature?.id]);
+
+  // 「找找看」 mini-game target picker (guarantees target is inside current active pool!)
+  const pickNextFindTarget = useCallback(() => {
+    const active = creaturesRef.current.filter(
+      (c) => c.visible && activeIdsRef.current.has(c.id)
+    );
+    if (active.length === 0) {
+      setFindTargetId(null);
+      return;
+    }
+    const next = active[Math.floor(Math.random() * active.length)];
+    setFindTargetId(next.id);
+  }, []);
+
+  useEffect(() => {
+    if (findGameActive) {
+      setFindStreak(0);
+      pickNextFindTarget();
+    } else {
+      setFindTargetId(null);
+      setFindFeedback(null);
+    }
+  }, [findGameActive, pickNextFindTarget]);
+
+  const findTarget = findTargetId
+    ? creatures.find((c) => c.id === findTargetId) ?? null
+    : null;
+
+  // Drop 1–2 random Pokémon berries above waterline
+  const dropBerriesAt = useCallback((clientX: number, clientY: number) => {
+    if (!stageRef.current) return;
+    const rect = stageRef.current.getBoundingClientRect();
+    const relX = ((clientX - rect.left) / rect.width) * 100;
+    const relY = Math.min(WATERLINE_PCT - 2, Math.max(4, ((clientY - rect.top) / rect.height) * 100));
+
+    const count = Math.random() > 0.45 ? 2 : 1; // 1–2 berries per drop!
+    const items: BerryItem[] = Array.from({ length: count }, (_, i) => {
+      const berry = POKEMON_BERRIES[Math.floor(Math.random() * POKEMON_BERRIES.length)];
+      return {
+        id: `berry-${Date.now()}-${i}-${Math.random()}`,
+        berry,
+        x: Math.max(8, Math.min(92, relX + (i === 0 ? -2 : 3.5))),
+        y: relY - i * 2.5,
+        vy: 11 + Math.random() * 4,
         phase: Math.random() * Math.PI * 2,
         eaten: false,
-      }));
+      };
+    });
 
-      foodsRef.current = [...foodsRef.current.slice(-16), ...pellets];
-      setFoods([...foodsRef.current]);
-      aquaAudio.playFoodDrop();
-    },
-    []
-  );
+    berriesRef.current = [...berriesRef.current.slice(-12), ...items];
+    setBerries([...berriesRef.current]);
+    aquaAudio.playFoodDrop();
+  }, []);
 
-  // Knock glass underwater: shockwave + startle nearby creatures
+  // Knock glass underwater: ripple + 1px shake + startle nearby creatures
   const knockGlassAt = useCallback(
     (clientX: number, clientY: number) => {
       if (!stageRef.current) return;
@@ -313,52 +539,52 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
       const relY = (py / rect.height) * 100;
 
       spawnRippleAtPx(px, py, 'knock');
-      spawnBurstAtPx(px, py, 6);
+      spawnBurstAtPx(px, py, 7);
       aquaAudio.playGlassKnock();
+      onTriggerGlassShake();
 
-      // Startle creatures within radius
       for (const c of creaturesRef.current) {
         if (!c.visible || c.movementMode === 'coral') continue;
         const st = physicsRef.current.get(c.id);
-        if (!st || st.enterDelay > 0 || st.diving) continue;
+        if (!st || !st.inActivePool || st.enterDelay > 0 || st.diving) continue;
         const dist = Math.hypot(st.x - relX, st.y - relY);
-        if (dist < 28) {
-          st.startleTimer = 1.25;
+        if (dist < 32) {
+          st.startleTimer = 1.3;
           st.pauseTimer = 0;
           st.labelTimer = 3.2;
           const escDir: 1 | -1 = st.x >= relX ? 1 : -1;
           st.dir = escDir;
-          st.vx = escDir * 19;
+          st.vx = escDir * 20;
           if (c.movementMode !== 'bottom_crawler' && c.movementMode !== 'starfish') {
-            st.vy = st.y < relY ? -9 : 7;
+            st.vy = st.y < relY ? -10 : 8;
           }
         }
       }
     },
-    [spawnBurstAtPx, spawnRippleAtPx]
+    [onTriggerGlassShake, spawnBurstAtPx, spawnRippleAtPx]
   );
 
   const handleStagePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    // Only handle empty background clicks (creatures stop propagation)
-    onUserInteract();
+    markInteracted();
+    setSelectedCreature(null);
     if (!stageRef.current) return;
     const rect = stageRef.current.getBoundingClientRect();
     const relY = ((e.clientY - rect.top) / rect.height) * 100;
 
     if (relY < WATERLINE_PCT) {
-      dropFoodAt(e.clientX, e.clientY);
+      dropBerriesAt(e.clientX, e.clientY);
     } else {
       knockGlassAt(e.clientX, e.clientY);
     }
   };
 
-  // Dragging creature handlers
+  // Drag & Cry handlers
   const handleCreaturePointerDown = (
     e: React.PointerEvent<HTMLDivElement>,
     creature: Creature
   ) => {
     e.stopPropagation();
-    onUserInteract();
+    markInteracted();
     const st = physicsRef.current.get(creature.id);
     if (!st || st.enterDelay > 0) return;
 
@@ -369,6 +595,9 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
     st.labelTimer = 3.6;
     st.pauseTimer = 0;
     st.diving = false;
+
+    // Play authentic Pokémon cry when held/grabbed!
+    aquaAudio.playPokemonCry(creature.dexId);
     (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId);
   };
 
@@ -409,16 +638,34 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
     }
 
     if (!dragMovedRef.current) {
-      // Simple tap on creature = startled burst + name popup
-      st.startleTimer = 1.1;
+      // Mini-game check first!
+      if (findGameActive && findTargetId && stageRef.current) {
+        const rect = stageRef.current.getBoundingClientRect();
+        if (creature.id === findTargetId) {
+          spawnFireworksAtPx(e.clientX - rect.left, e.clientY - rect.top);
+          aquaAudio.playFindSuccess();
+          setFindStreak((s) => s + 1);
+          setFindFeedback(`🎉 答對了！就是 ${creature.name}！`);
+          window.setTimeout(() => {
+            setFindFeedback(null);
+            pickNextFindTarget();
+          }, 1400);
+          return;
+        } else {
+          setFindFeedback(`這隻是 ${creature.name}，再找找看！`);
+          window.setTimeout(() => setFindFeedback(null), 1200);
+        }
+      }
+
+      // Open sleek Pokédex mini-card on tap!
+      setSelectedCreature(creature);
+      st.startleTimer = 0.7;
       st.labelTimer = 3.8;
       if (stageRef.current) {
         const rect = stageRef.current.getBoundingClientRect();
-        spawnBurstAtPx(e.clientX - rect.left, e.clientY - rect.top, 9);
+        spawnBurstAtPx(e.clientX - rect.left, e.clientY - rect.top, 8);
       }
-      aquaAudio.playCreatureStartle();
     } else if (st.y < WATERLINE_PCT) {
-      // Dropped in the sky -> dive back down with big splash!
       st.diving = true;
       st.wasAboveWater = true;
       st.vy = 10;
@@ -429,7 +676,7 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
     }
   };
 
-  // Main 60fps requestAnimationFrame Physics Loop
+  // Main 60fps requestAnimationFrame Loop (Depth + Parallax + Ken Burns + Berries + Physics)
   useEffect(() => {
     let rafId = 0;
     let lastTime = performance.now();
@@ -441,41 +688,77 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
       const list = creaturesRef.current;
       const stageUiVisible = uiVisibleRef.current;
       const stageRect = stageRef.current?.getBoundingClientRect();
+      const maxShift = stageRect ? Math.min(48, stageRect.width * 0.04) : 28;
+      const curPx = parallaxRef.current.x;
+      const curPy = parallaxRef.current.y;
 
-      // Update sinking food pellets
-      let foodsChanged = false;
-      for (const f of foodsRef.current) {
-        if (f.eaten) continue;
-        f.phase += dt * 3;
-        if (f.y < WATERLINE_PCT) {
-          // Falling through air
-          f.vy += 45 * dt;
-          f.y += f.vy * dt;
-          if (f.y >= WATERLINE_PCT && stageRect) {
-            onTriggerSplash((f.x / 100) * stageRect.width, 0.35);
-            f.vy = 6;
+      // Ken Burns Auto-Camera: after 30s idle, zoom in gently on a random active creature for 8s
+      const cam = camRef.current;
+      const wallNow = Date.now();
+      let targetScale = 1;
+      let targetTx = 0;
+      let targetTy = 0;
+      if (!selectedCreature && !findGameActive && wallNow > cam.nextAt && !cam.activeId) {
+        const actives = list.filter((c) => c.visible && activeIdsRef.current.has(c.id));
+        if (actives.length > 0) {
+          const pick = actives[Math.floor(Math.random() * actives.length)];
+          cam.activeId = pick.id;
+          cam.endAt = wallNow + 8_000;
+        }
+      }
+      if (cam.activeId) {
+        if (wallNow >= cam.endAt) {
+          cam.activeId = null;
+          cam.nextAt = wallNow + 30_000;
+        } else {
+          const focusSt = physicsRef.current.get(cam.activeId);
+          if (focusSt && focusSt.inActivePool && focusSt.enterDelay <= 0) {
+            targetScale = 1.42;
+            targetTx = Math.max(-18, Math.min(18, (50 - focusSt.x) * 0.65));
+            targetTy = Math.max(-14, Math.min(14, (52 - focusSt.y) * 0.65));
+          }
+        }
+      }
+      cam.scale += (targetScale - cam.scale) * Math.min(1, dt * 0.8);
+      cam.tx += (targetTx - cam.tx) * Math.min(1, dt * 0.8);
+      cam.ty += (targetTy - cam.ty) * Math.min(1, dt * 0.8);
+      if (cameraWrapRef.current) {
+        cameraWrapRef.current.style.transform = `scale(${cam.scale.toFixed(4)}) translate(${cam.tx.toFixed(2)}%, ${cam.ty.toFixed(2)}%)`;
+      }
+
+      // Update sinking Pokémon Berries
+      let berriesChanged = false;
+      for (const b of berriesRef.current) {
+        if (b.eaten) continue;
+        b.phase += dt * 3;
+        if (b.y < WATERLINE_PCT) {
+          b.vy += 45 * dt;
+          b.y += b.vy * dt;
+          if (b.y >= WATERLINE_PCT && stageRect) {
+            onTriggerSplash((b.x / 100) * stageRect.width, 0.42);
+            b.vy = 5.5;
           }
         } else {
-          // Gently sinking underwater with wobble
-          f.y += 6.2 * dt;
-          f.x += Math.sin(f.phase) * 1.4 * dt;
-          if (f.y > 93) {
-            f.eaten = true;
-            foodsChanged = true;
+          b.y += 5.4 * dt;
+          b.x += Math.sin(b.phase) * 1.4 * dt;
+          if (b.y > 93) {
+            b.eaten = true;
+            berriesChanged = true;
           }
         }
-        const fEl = foodDomRef.current.get(f.id);
-        if (fEl) {
-          fEl.style.left = `${f.x}%`;
-          fEl.style.top = `${f.y}%`;
+        const bEl = berryDomRef.current.get(b.id);
+        if (bEl) {
+          bEl.style.left = `${b.x}%`;
+          bEl.style.top = `${b.y}%`;
+          bEl.style.transform = `translate(-50%, -50%) rotate(${Math.sin(b.phase) * 18}deg)`;
         }
       }
-      if (foodsChanged) {
-        foodsRef.current = foodsRef.current.filter((f) => !f.eaten);
-        setFoods([...foodsRef.current]);
+      if (berriesChanged) {
+        berriesRef.current = berriesRef.current.filter((b) => !b.eaten);
+        setBerries([...berriesRef.current]);
       }
 
-      const activeFoods = foodsRef.current.filter((f) => !f.eaten && f.y >= WATERLINE_PCT - 2);
+      const activeBerries = berriesRef.current.filter((b) => !b.eaten && b.y >= WATERLINE_PCT - 2);
 
       for (const creature of list) {
         if (!creature.visible) continue;
@@ -483,16 +766,23 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
         const el = domRef.current.get(creature.id);
         if (!st || !el) continue;
 
-        // Waiting for staggered entrance delay
         if (st.enterDelay > 0) {
           st.enterDelay -= dt;
           el.style.opacity = '0';
           continue;
         }
-        el.style.opacity = '1';
 
+        // Depth scaling, opacity, speed & saturation!
+        const depth = st.depth; // 0 far .. 1 near
+        const depthScale = 0.55 + depth * 0.65;
+        const depthOpacity = 0.65 + depth * 0.35;
+        const depthSpeed = 0.72 + depth * 0.52;
+        const depthFilter = `saturate(${(0.72 + depth * 0.36).toFixed(2)}) brightness(${(0.76 + depth * 0.32).toFixed(2)})`;
+
+        const growth = getGrowthProgress(creature);
         const sizeMeta = SIZE_META[creature.size];
-        const spd = sizeMeta.speedMultiplier;
+        const spd = sizeMeta.speedMultiplier * depthSpeed;
+
         st.phase += dt * (2.3 * spd);
         st.timer -= dt;
         if (st.startleTimer > 0) st.startleTimer = Math.max(0, st.startleTimer - dt);
@@ -506,11 +796,16 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
         let squashX = 1;
         let squashY = 1;
 
-        // If user is currently dragging this creature, just wiggle slightly
         if (st.isDragging) {
           tiltDeg = Math.sin(st.phase * 5) * 10;
+        } else if (st.enterMode === 'exit') {
+          // Smoothly swim offscreen to rest in reserve pool
+          st.x += st.dir * 12 * dt;
+          if (st.x < -16 || st.x > 116) {
+            el.style.opacity = '0';
+            continue;
+          }
         } else if (st.diving) {
-          // Gravity dive from sky -> BIG splash on crossing waterline!
           st.vy += 68 * dt;
           st.x += st.vx * dt;
           st.y += st.vy * dt;
@@ -522,9 +817,8 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
             aquaAudio.playSplash(0.75 + sizeMeta.scale * 0.35);
             spawnBurstAtPx((st.x / 100) * stageRect.width, stageRect.height * WATERLINE_RATIO, 8);
             st.wasAboveWater = false;
-            st.vy *= 0.42; // Water drag slows the plunge naturally
+            st.vy *= 0.42;
           }
-
           if (!st.wasAboveWater) {
             st.vy *= 0.91;
             if (st.y >= Math.min(bounds.maxY, Math.max(bounds.minY, st.targetY)) || st.vy < 4) {
@@ -534,30 +828,29 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
             }
           }
         } else {
-          // Food attraction check (swimmers, rays, serpents, seahorses, jellyfish, shrimp chase nearby pellets!)
-          let chasedFood = false;
+          // Chase nearby Pokémon Berries!
+          let chasedBerry = false;
           if (
-            activeFoods.length > 0 &&
+            activeBerries.length > 0 &&
             st.startleTimer <= 0 &&
             creature.movementMode !== 'coral' &&
             creature.movementMode !== 'starfish'
           ) {
-            let nearest: FoodPellet | null = null;
-            let bestDist = 42;
-            for (const f of activeFoods) {
-              const d = Math.hypot(f.x - st.x, f.y - st.y);
+            let nearest: BerryItem | null = null;
+            let bestDist = 45;
+            for (const b of activeBerries) {
+              const d = Math.hypot(b.x - st.x, b.y - st.y);
               if (d < bestDist) {
                 bestDist = d;
-                nearest = f;
+                nearest = b;
               }
             }
             if (nearest) {
-              chasedFood = true;
+              chasedBerry = true;
               const dx = nearest.x - st.x;
               const dy = nearest.y - st.y;
               const len = Math.max(0.01, Math.hypot(dx, dy));
-              const chaseSpeed =
-                creature.movementMode === 'bottom_crawler' ? 5.5 : 13.5 * spd;
+              const chaseSpeed = creature.movementMode === 'bottom_crawler' ? 5.5 : 13.5 * spd;
               st.dir = dx >= 0 ? 1 : -1;
               st.vx = (dx / len) * chaseSpeed;
               st.x += st.vx * dt;
@@ -566,12 +859,11 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
                 st.y = Math.max(WATERLINE_PCT + 3, Math.min(90, st.y));
               }
               tiltDeg = Math.max(-18, Math.min(18, (dy / len) * 20));
-
-              if (bestDist < 4.5 && stageRect) {
+              if (bestDist < 4.8 && stageRect) {
                 nearest.eaten = true;
-                foodsRef.current = foodsRef.current.filter((f) => !f.eaten);
-                setFoods([...foodsRef.current]);
-                st.labelTimer = 2.0;
+                berriesRef.current = berriesRef.current.filter((b) => !b.eaten);
+                setBerries([...berriesRef.current]);
+                st.labelTimer = 2.2;
                 st.startleTimer = 0.2;
                 spawnBurstAtPx((st.x / 100) * stageRect.width, (st.y / 100) * stageRect.height, 4);
                 aquaAudio.playEatFood();
@@ -579,8 +871,7 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
             }
           }
 
-          if (!chasedFood) {
-            // Standard mode-specific underwater physics
+          if (!chasedBerry) {
             switch (creature.movementMode) {
               case 'swimmer': {
                 const baseSpeed = 6.2 * spd;
@@ -588,14 +879,10 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
                 st.x += st.vx * dt;
                 st.y += Math.sin(st.phase * 0.9) * 1.8 * dt + st.vy * dt;
                 st.vy *= 0.92;
-                if (st.x < 7 && st.enterMode !== 'side') {
-                  st.x = 7;
-                  st.dir = 1;
-                } else if (st.x > 93 && st.enterMode !== 'side') {
-                  st.x = 93;
-                  st.dir = -1;
-                } else if (st.enterMode === 'side' && st.x > 10 && st.x < 90) {
-                  st.enterMode = 'none';
+                if (st.enterMode === 'side' && st.x > 10 && st.x < 90) st.enterMode = 'none';
+                else if (st.enterMode !== 'side') {
+                  if (st.x < 7) { st.x = 7; st.dir = 1; }
+                  else if (st.x > 93) { st.x = 93; st.dir = -1; }
                 }
                 st.y = Math.max(bounds.minY, Math.min(bounds.maxY, st.y));
                 tiltDeg = Math.sin(st.phase * 1.1) * 4 + st.vy * 0.6;
@@ -605,8 +892,7 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
               }
               case 'jellyfish': {
                 const cycle = (st.phase * 0.55) % (Math.PI * 2);
-                const isContracting = cycle < Math.PI * 0.58;
-                if (isContracting) {
+                if (cycle < Math.PI * 0.58) {
                   const pulse = Math.sin((cycle / (Math.PI * 0.58)) * Math.PI);
                   st.vy = -(7.0 * spd * pulse * boost + 1.1);
                   squashX = 1 - pulse * 0.12;
@@ -621,13 +907,8 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
                   if (st.x > 12 && st.x < 88) st.enterMode = 'none';
                 } else {
                   st.x += Math.sin(st.phase * 0.4) * 1.5 * dt + st.dir * 1.2 * spd * boost * dt;
-                  if (st.x < 10) {
-                    st.x = 10;
-                    st.dir = 1;
-                  } else if (st.x > 90) {
-                    st.x = 90;
-                    st.dir = -1;
-                  }
+                  if (st.x < 10) { st.x = 10; st.dir = 1; }
+                  else if (st.x > 90) { st.x = 90; st.dir = -1; }
                 }
                 st.y = Math.max(bounds.minY, Math.min(bounds.maxY, st.y + st.vy * dt));
                 tiltDeg = Math.sin(st.phase * 0.4) * 7;
@@ -650,7 +931,6 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
                   else if (st.x > 90) { st.x = 90; st.dir = -1; }
                 }
                 tiltDeg = st.vy * 2.2;
-                squashY = 1 + Math.sin(st.phase * 1.2) * 0.06;
                 break;
               }
               case 'serpent': {
@@ -701,16 +981,9 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
                   st.vx = st.dir * 3.1 * spd * boost;
                   if (st.timer <= 0) {
                     const roll = Math.random();
-                    if (roll < 0.45) {
-                      st.dashTimer = 0.42;
-                      st.timer = 2.6 + Math.random() * 2.8;
-                    } else if (roll < 0.78) {
-                      st.pauseTimer = 1.0 + Math.random() * 1.4;
-                      st.timer = 2.2 + Math.random() * 2.5;
-                    } else {
-                      st.dir = st.dir === 1 ? -1 : 1;
-                      st.timer = 2.8 + Math.random() * 2;
-                    }
+                    if (roll < 0.45) { st.dashTimer = 0.42; st.timer = 2.6 + Math.random() * 2.8; }
+                    else if (roll < 0.78) { st.pauseTimer = 1.0 + Math.random() * 1.4; st.timer = 2.2 + Math.random() * 2.5; }
+                    else { st.dir = st.dir === 1 ? -1 : 1; st.timer = 2.8 + Math.random() * 2; }
                   }
                 }
                 st.x += st.vx * dt;
@@ -727,12 +1000,12 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
                   if (st.x > 10 && st.x < 90) st.enterMode = 'none';
                 } else if (st.pauseTimer > 0) {
                   st.pauseTimer -= dt;
-                  tiltDeg = Math.sin(st.phase * 6) * 4;
+                  tiltDeg = Math.sin(st.phase * 5) * 4;
                 } else {
-                  st.x += st.dir * 2.8 * spd * boost * dt;
+                  st.x += st.dir * 2.4 * spd * boost * dt;
                   tiltDeg = Math.sin(st.phase * 4.2) * 3;
                   if (st.timer <= 0) {
-                    if (Math.random() < 0.42) st.pauseTimer = 1.2 + Math.random() * 1.8;
+                    if (Math.random() < 0.45) st.pauseTimer = 1.3 + Math.random() * 1.8;
                     else if (Math.random() < 0.5) st.dir = st.dir === 1 ? -1 : 1;
                     st.timer = 3 + Math.random() * 3.5;
                   }
@@ -741,7 +1014,7 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
                   if (st.x < 7) { st.x = 7; st.dir = 1; }
                   else if (st.x > 93) { st.x = 93; st.dir = -1; }
                 }
-                st.y = 87.5 + Math.sin(st.phase * 3) * 0.4;
+                st.y = 86.5 + Math.sin(st.phase * 2.6) * 0.6;
                 break;
               }
               case 'starfish': {
@@ -752,10 +1025,10 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
                   st.pauseTimer -= dt;
                   tiltDeg = Math.sin(st.phase * 1.2) * 3;
                 } else {
-                  st.x += st.dir * 1.15 * spd * boost * dt;
-                  tiltDeg = Math.sin(st.phase * 1.8) * 6;
+                  st.x += st.dir * 1.05 * spd * boost * dt;
+                  tiltDeg = Math.sin(st.phase * 1.6) * 5;
                   if (st.timer <= 0) {
-                    if (Math.random() < 0.52) st.pauseTimer = 2.4 + Math.random() * 3.0;
+                    if (Math.random() < 0.55) st.pauseTimer = 2.4 + Math.random() * 3.0;
                     else if (Math.random() < 0.4) st.dir = st.dir === 1 ? -1 : 1;
                     st.timer = 4.0 + Math.random() * 4.5;
                   }
@@ -764,7 +1037,7 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
                   if (st.x < 6) { st.x = 6; st.dir = 1; }
                   else if (st.x > 94) { st.x = 94; st.dir = -1; }
                 }
-                st.y = 88.0 + Math.sin(st.phase * 1.1) * 0.5;
+                st.y = 87.8 + Math.sin(st.phase * 1.1) * 0.4;
                 break;
               }
               case 'coral': {
@@ -773,7 +1046,6 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
                   st.enterMode = 'none';
                 }
                 tiltDeg = Math.sin(st.phase * 0.75) * 6.5;
-                squashX = 1 + Math.sin(st.phase * 1.1) * 0.03;
                 break;
               }
               case 'glass_cleaner': {
@@ -807,7 +1079,6 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
             }
           }
 
-          // Trailing swim bubbles when moving briskly or startled
           st.trailTimer -= dt;
           if (st.trailTimer <= 0 && stageRect && st.startleTimer > 0 && creature.movementMode !== 'coral') {
             st.trailTimer = 0.25;
@@ -815,16 +1086,22 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
           }
         }
 
+        // Apply individual depth parallax offset
+        const pxShift = -curPx * maxShift * (0.22 + depth * 0.28);
+        const pyShift = -curPy * maxShift * (0.12 + depth * 0.14);
+
         const spawnScale = st.spawnTimer > 0 ? 1 + Math.sin(st.spawnTimer * 5) * 0.2 : 1;
         const dragScale = st.isDragging ? 1.15 : 1;
-        const finalScale = sizeMeta.scale * spawnScale * dragScale;
+        const finalScale = sizeMeta.scale * depthScale * growth.multiplier * spawnScale * dragScale;
         const facingSign = creature.facingDirection === 'left' ? -1 : 1;
         const flipX = st.dir * facingSign;
 
         el.style.left = `${st.x}%`;
         el.style.top = `${st.y}%`;
-        el.style.transform = `translate(-50%, -50%) scale(${finalScale})`;
-        el.style.zIndex = st.isDragging ? '40' : String(Math.round(st.y));
+        el.style.opacity = st.isDragging ? '1' : String(depthOpacity.toFixed(2));
+        el.style.filter = depthFilter;
+        el.style.transform = `translate(calc(-50% + ${pxShift.toFixed(1)}px), calc(-50% + ${pyShift.toFixed(1)}px)) scale(${finalScale.toFixed(3)})`;
+        el.style.zIndex = st.isDragging ? '28' : String(5 + Math.round(depth * 20));
 
         const imgWrap = el.firstElementChild as HTMLElement | null;
         if (imgWrap) {
@@ -833,7 +1110,10 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
 
         const labelEl = labelRef.current.get(creature.id);
         if (labelEl) {
-          const shouldShow = st.isDragging || st.labelTimer > 0 || (stageUiVisible && st.startleTimer > 0);
+          const shouldShow =
+            st.isDragging ||
+            st.labelTimer > 0 ||
+            (stageUiVisible && st.startleTimer > 0);
           labelEl.style.opacity = shouldShow ? '1' : '0';
           labelEl.style.transform = shouldShow
             ? 'translate(-50%, -4px) scale(1)'
@@ -846,136 +1126,281 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
 
     rafId = requestAnimationFrame(step);
     return () => cancelAnimationFrame(rafId);
-  }, [onTriggerSplash, spawnBurstAtPx]);
+  }, [onTriggerSplash, parallaxRef, spawnBurstAtPx, selectedCreature, findGameActive]);
+
+  const selectedGrowth = selectedCreature ? getGrowthProgress(selectedCreature) : null;
 
   return (
     <div
       ref={stageRef}
       onPointerDown={handleStagePointerDown}
-      className="relative h-full w-full overflow-hidden touch-none select-none"
+      className="relative h-full w-full overflow-hidden touch-none select-none z-10"
     >
-      {/* Sinking Fish Food Pellets */}
-      {foods.map((f) => (
-        <div
-          key={f.id}
-          ref={(node) => {
-            if (node) foodDomRef.current.set(f.id, node);
-            else foodDomRef.current.delete(f.id);
-          }}
-          className="pointer-events-none absolute z-20 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border border-amber-200 bg-amber-500 shadow-[0_0_8px_rgba(251,191,36,0.9)]"
-          style={{ left: `${f.x}%`, top: `${f.y}%` }}
-        />
-      ))}
+      {/* Ken Burns smooth camera wrapper */}
+      <div
+        ref={cameraWrapRef}
+        className="relative h-full w-full origin-center transition-transform duration-150 will-change-transform"
+      >
+        {/* Sinking Pokémon Berries */}
+        {berries.map((b) => (
+          <div
+            key={b.id}
+            ref={(node) => {
+              if (node) berryDomRef.current.set(b.id, node);
+              else berryDomRef.current.delete(b.id);
+            }}
+            className="pointer-events-none absolute z-20 h-9 w-9 -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_0_8px_rgba(255,255,255,0.65)]"
+            style={{ left: `${b.x}%`, top: `${b.y}%` }}
+          >
+            <img
+              src={b.berry.imageUrl}
+              alt={b.berry.name}
+              className="aqua-pixelated h-full w-full object-contain"
+              draggable={false}
+            />
+          </div>
+        ))}
 
-      {/* Creatures Layer */}
-      {showCreatures &&
-        creatures
-          .filter((c) => c.visible)
-          .map((creature) => {
-            const modeMeta = MOVEMENT_MODE_MAP[creature.movementMode];
-            const sprites = getCreatureSpriteUrls(creature, theme);
-            const isUpload = !creature.dexId;
-            const imgSrc =
-              isUpload && theme === 'dave_pixel' && pixelatedUploads[creature.id]
-                ? pixelatedUploads[creature.id]
-                : sprites.primary;
+        {/* Creatures Layer (Layer 4 — behind foreground blurred kelp!) */}
+        {showCreatures &&
+          creatures
+            .filter((c) => c.visible)
+            .map((creature) => {
+              const modeMeta = MOVEMENT_MODE_MAP[creature.movementMode];
+              const sprites = getCreatureSpriteUrls(creature);
+              const isUpload = !creature.dexId;
+              const imgSrc =
+                isUpload && pixelatedUploads[creature.id]
+                  ? pixelatedUploads[creature.id]
+                  : sprites.primary;
 
-            return (
-              <div
-                key={`${creature.id}-${theme}-${creature.isShiny ? 's' : 'n'}`}
-                ref={(node) => {
-                  if (node) domRef.current.set(creature.id, node);
-                  else domRef.current.delete(creature.id);
-                }}
-                onPointerDown={(e) => handleCreaturePointerDown(e, creature)}
-                onPointerMove={(e) => handleCreaturePointerMove(e, creature)}
-                onPointerUp={(e) => handleCreaturePointerUp(e, creature)}
-                onPointerCancel={(e) => handleCreaturePointerUp(e, creature)}
-                className="absolute left-1/2 top-1/2 cursor-grab will-change-transform active:cursor-grabbing"
-                style={{ width: '116px', height: '100px', opacity: 0 }}
-              >
-                <div className="flex h-full w-full items-center justify-center transition-transform duration-100 ease-out">
-                  <img
-                    src={imgSrc}
-                    alt={creature.name}
-                    draggable={false}
-                    onError={(e) => {
-                      const img = e.currentTarget;
-                      if (img.dataset.fallbackStep === '2') return;
-                      if (!img.dataset.fallbackStep) {
-                        img.dataset.fallbackStep = '1';
-                        img.src = sprites.fallback1;
-                      } else {
-                        img.dataset.fallbackStep = '2';
-                        img.src = sprites.fallback2;
-                      }
-                    }}
-                    className={`max-h-full max-w-full object-contain ${
-                      sprites.isPixel ? 'aqua-pixelated' : ''
-                    } ${
-                      creature.isShiny
-                        ? 'drop-shadow-[0_0_12px_rgba(250,204,21,0.9)]'
-                        : 'drop-shadow-[0_8px_12px_rgba(2,18,40,0.45)]'
-                    }`}
-                  />
-                </div>
-
-                {/* Name + Shiny Badge */}
+              return (
                 <div
+                  key={`${creature.id}-${creature.isShiny ? 's' : 'n'}`}
                   ref={(node) => {
-                    if (node) labelRef.current.set(creature.id, node);
-                    else labelRef.current.delete(creature.id);
+                    if (node) domRef.current.set(creature.id, node);
+                    else domRef.current.delete(creature.id);
                   }}
-                  className="pointer-events-none absolute -top-7 left-1/2 z-30 whitespace-nowrap rounded-full border border-white/45 bg-slate-950/80 px-2.5 py-0.5 text-[11px] font-bold text-white shadow-lg backdrop-blur-md transition-all duration-200"
-                  style={{ opacity: 0 }}
+                  onPointerDown={(e) => handleCreaturePointerDown(e, creature)}
+                  onPointerMove={(e) => handleCreaturePointerMove(e, creature)}
+                  onPointerUp={(e) => handleCreaturePointerUp(e, creature)}
+                  onPointerCancel={(e) => handleCreaturePointerUp(e, creature)}
+                  className="absolute left-1/2 top-1/2 cursor-grab will-change-transform active:cursor-grabbing"
+                  style={{ width: '108px', height: '94px', opacity: 0 }}
                 >
-                  <span
-                    className="mr-1 inline-block h-2 w-2 rounded-full"
-                    style={{ backgroundColor: modeMeta.accentColor }}
-                  />
-                  {creature.isShiny && <span className="mr-0.5 text-amber-300">✨</span>}
-                  {creature.name}
+                  <div className="flex h-full w-full items-center justify-center transition-transform duration-100 ease-out">
+                    <img
+                      src={imgSrc}
+                      alt={creature.name}
+                      draggable={false}
+                      onError={(e) => {
+                        const img = e.currentTarget;
+                        if (img.dataset.fallbackStep === '2') return;
+                        if (!img.dataset.fallbackStep) {
+                          img.dataset.fallbackStep = '1';
+                          img.src = sprites.fallback1;
+                        } else {
+                          img.dataset.fallbackStep = '2';
+                          img.src = sprites.fallback2;
+                        }
+                      }}
+                      className={`aqua-pixelated max-h-full max-w-full object-contain ${
+                        creature.isShiny
+                          ? 'drop-shadow-[0_0_12px_rgba(250,204,21,0.95)]'
+                          : 'drop-shadow-[0_8px_12px_rgba(2,18,40,0.45)]'
+                      }`}
+                    />
+                  </div>
+
+                  {/* Floating Name + Shiny Tag */}
+                  <div
+                    ref={(node) => {
+                      if (node) labelRef.current.set(creature.id, node);
+                      else labelRef.current.delete(creature.id);
+                    }}
+                    className="pointer-events-none absolute -top-7 left-1/2 z-30 whitespace-nowrap rounded-full border border-white/45 bg-slate-950/80 px-2.5 py-0.5 text-[11px] font-bold text-white shadow-lg backdrop-blur-md transition-all duration-200"
+                    style={{ opacity: 0 }}
+                  >
+                    <span
+                      className="mr-1 inline-block h-2 w-2 rounded-full"
+                      style={{ backgroundColor: modeMeta.accentColor }}
+                    />
+                    {creature.isShiny && <span className="mr-0.5 text-amber-300">✨</span>}
+                    {creature.name}
+                  </div>
                 </div>
+              );
+            })}
+
+        {/* Glass Knock & Water Ripples */}
+        {ripples.map((r) => (
+          <div
+            key={r.id}
+            className={
+              r.kind === 'knock'
+                ? 'aqua-knock-ring pointer-events-none absolute z-30 h-16 w-16 rounded-full border-2 border-cyan-200/95 shadow-[0_0_16px_rgba(103,232,249,0.85)]'
+                : 'aqua-ripple pointer-events-none absolute z-30 h-16 w-16 rounded-full border-2 border-white/75'
+            }
+            style={{ left: r.x, top: r.y }}
+          />
+        ))}
+
+        {/* Bubble & Firework Bursts */}
+        {bursts.map((b) =>
+          b.kind === 'firework' ? (
+            <div
+              key={b.id}
+              className="aqua-firework pointer-events-none absolute z-40 rounded-full"
+              style={
+                {
+                  left: b.x,
+                  top: b.y,
+                  width: b.size,
+                  height: b.size,
+                  backgroundColor: b.color ?? '#fde047',
+                  boxShadow: `0 0 12px ${b.color ?? '#fde047'}`,
+                  '--fx': `${b.dx}px`,
+                  '--fy': `${b.dy}px`,
+                } as React.CSSProperties
+              }
+            />
+          ) : (
+            <div
+              key={b.id}
+              className="aqua-burst-bubble pointer-events-none absolute z-30 rounded-full border border-white/80"
+              style={
+                {
+                  left: b.x,
+                  top: b.y,
+                  width: b.size,
+                  height: b.size,
+                  background:
+                    'radial-gradient(circle at 30% 30%, rgba(255,255,255,0.95), rgba(186,230,253,0.28))',
+                  '--bx': `${b.dx}px`,
+                  '--by': `${b.dy}px`,
+                } as React.CSSProperties
+              }
+            />
+          )
+        )}
+      </div>
+
+      {/* 「找找看」 Mini-Game HUD */}
+      {findGameActive && (
+        <div
+          className="fixed top-16 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-2xl border border-amber-300/60 bg-slate-950/88 px-4 py-2 text-white shadow-2xl backdrop-blur-md"
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          <Search className="h-4 w-4 text-amber-300" />
+          <div className="text-sm font-black whitespace-nowrap">
+            {findFeedback ? (
+              <span className="text-emerald-300">{findFeedback}</span>
+            ) : (
+              <>
+                找到 <span className="text-amber-300">「{findTarget?.name ?? '...'}」</span>！
+              </>
+            )}
+          </div>
+          <div className="flex items-center gap-1 rounded-full bg-amber-400/20 px-2 py-0.5 text-xs font-bold text-amber-200">
+            <Trophy className="h-3.5 w-3.5" />
+            {findStreak}
+          </div>
+          <button
+            type="button"
+            onClick={onToggleFindGame}
+            className="rounded-full p-1 text-white/70 hover:bg-white/15 hover:text-white cursor-pointer"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
+      {/* Sleek Pokédex Mini-Card Popup */}
+      {selectedCreature && (
+        <div
+          className="aqua-pop-in fixed bottom-16 left-1/2 z-50 w-[92vw] max-w-sm rounded-3xl border border-sky-300/45 bg-slate-950/90 p-4 text-white shadow-2xl backdrop-blur-xl"
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          <div className="flex items-start gap-3">
+            <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-sky-950/80 p-2">
+              <img
+                src={
+                  !selectedCreature.dexId && pixelatedUploads[selectedCreature.id]
+                    ? pixelatedUploads[selectedCreature.id]
+                    : getCreatureSpriteUrls(selectedCreature).primary
+                }
+                alt={selectedCreature.name}
+                className="aqua-pixelated max-h-full max-w-full object-contain"
+              />
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <div className="flex items-center gap-1.5">
+                    {selectedCreature.dexId && (
+                      <span className="text-[11px] font-bold text-sky-300">
+                        #{String(selectedCreature.dexId).padStart(3, '0')}
+                      </span>
+                    )}
+                    <h3 className="font-display text-lg font-black">{selectedCreature.name}</h3>
+                    {selectedCreature.isShiny && (
+                      <Sparkles className="h-4 w-4 text-amber-300" />
+                    )}
+                  </div>
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                    {(selectedCreature.types ?? ['原創']).map((t) => (
+                      <span
+                        key={t}
+                        className="rounded-full bg-sky-500/30 px-2 py-0.5 text-[10px] font-bold text-sky-100 border border-sky-300/30"
+                      >
+                        {t}
+                      </span>
+                    ))}
+                    <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold">
+                      {MOVEMENT_MODE_MAP[selectedCreature.movementMode].label}
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedCreature(null)}
+                  className="rounded-full p-1 text-white/60 hover:bg-white/15 hover:text-white cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               </div>
-            );
-          })}
 
-      {/* Glass Knock & Water Ripples */}
-      {ripples.map((r) => (
-        <div
-          key={r.id}
-          className={
-            r.kind === 'knock'
-              ? 'aqua-knock-ring pointer-events-none absolute z-30 h-14 w-14 rounded-full border-2 border-cyan-200/90 shadow-[0_0_12px_rgba(103,232,249,0.7)]'
-              : 'aqua-ripple pointer-events-none absolute z-30 h-16 w-16 rounded-full border-2 border-white/75'
-          }
-          style={{ left: r.x, top: r.y }}
-        />
-      ))}
+              <p className="mt-2 text-xs leading-relaxed text-slate-200/90">
+                {selectedCreature.trivia ??
+                  `由小畫家親手繪製的海洋夥伴！目前正以「${MOVEMENT_MODE_MAP[selectedCreature.movementMode].label}」的方式在深海探險。`}
+              </p>
 
-      {/* Interactive Burst Bubbles */}
-      {bursts.map((b) => (
-        <div
-          key={b.id}
-          className="aqua-burst-bubble pointer-events-none absolute z-30 rounded-full border border-white/80"
-          style={
-            {
-              left: b.x,
-              top: b.y,
-              width: b.size,
-              height: b.size,
-              background:
-                'radial-gradient(circle at 30% 30%, rgba(255,255,255,0.95), rgba(186,230,253,0.28))',
-              '--bx': `${b.dx}px`,
-              '--by': `${b.dy}px`,
-            } as React.CSSProperties
-          }
-        />
-      ))}
+              {/* Hourly growth progress bar for uploaded creatures */}
+              {!selectedCreature.isSample && selectedGrowth && (
+                <div className="mt-2.5">
+                  <div className="mb-1 flex justify-between text-[10px] font-bold text-emerald-300">
+                    <span>
+                      成長進度（{selectedGrowth.isAdult ? '已長成成體！' : `${Math.floor(selectedGrowth.hoursElapsed)} / ${selectedCreature.growthHours ?? 24} 小時`}）
+                    </span>
+                    <span>{selectedGrowth.percent}%</span>
+                  </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/15">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-cyan-400 transition-all"
+                      style={{ width: `${selectedGrowth.percent}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Arrival Splash Toast */}
       {toastName && (
-        <div className="aqua-pop-in pointer-events-none fixed top-20 left-1/2 z-50 rounded-full border border-cyan-300/60 bg-slate-950/85 px-6 py-2.5 font-display text-sm font-black text-cyan-200 shadow-2xl backdrop-blur-md whitespace-nowrap">
+        <div className="aqua-pop-in pointer-events-none fixed top-20 left-1/2 z-50 rounded-full border border-cyan-300/60 bg-slate-950/88 px-6 py-2.5 font-display text-sm font-black text-cyan-200 shadow-2xl backdrop-blur-md whitespace-nowrap">
           {toastName}
         </div>
       )}

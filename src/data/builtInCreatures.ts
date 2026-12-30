@@ -1,69 +1,44 @@
-import {
-  AquariumTheme,
-  Creature,
-  CreatureSize,
-  FacingDirection,
-  MovementMode,
-  THEME_META,
-} from '../types/aquarium';
+import { Creature, CreatureSize, FacingDirection, MovementMode } from '../types/aquarium';
 
 /**
- * Gen 5 Black & White animated pixel GIFs — crisp, lively, perfect for 《潛水員戴夫》藍洞像素風.
+ * Gen 5 Black & White animated pixel GIFs — unified across ALL ocean themes!
  */
 export function getPixelAnimatedUrl(dexId: number, shiny = false): string {
   const shinyPath = shiny ? 'shiny/' : '';
   return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/${shinyPath}${dexId}.gif`;
 }
 
-/**
- * Pokémon Showdown 3D animated GIFs — smooth swimming & floating models for 風與波 & 發光深海秘境.
- */
 export function getShowdownAnimatedUrl(dexId: number, shiny = false): string {
   const shinyPath = shiny ? 'shiny/' : '';
   return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/${shinyPath}${dexId}.gif`;
 }
 
-/**
- * Official high-resolution transparent artwork (fallback if GIF fails).
- */
 export function getPokemonArtworkUrl(dexId: number, shiny = false): string {
   const shinyPath = shiny ? 'shiny/' : '';
   return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${shinyPath}${dexId}.png`;
 }
 
 /**
- * Returns the ideal animated sprite URL + fallback chain for a given creature & theme.
+ * Always returns pixel-art animated GIF uniformly across all themes (with safe fallbacks).
  */
 export function getCreatureSpriteUrls(
-  creature: Creature,
-  theme: AquariumTheme
+  creature: Creature
 ): { primary: string; fallback1: string; fallback2: string; isPixel: boolean } {
   if (!creature.dexId) {
     return {
       primary: creature.imageUrl,
       fallback1: creature.imageUrl,
       fallback2: creature.imageUrl,
-      isPixel: theme === 'dave_pixel',
-    };
-  }
-
-  const shiny = Boolean(creature.isShiny);
-  const usePixel = THEME_META[theme].spriteMode === 'pixel';
-
-  if (usePixel) {
-    return {
-      primary: getPixelAnimatedUrl(creature.dexId, shiny),
-      fallback1: getShowdownAnimatedUrl(creature.dexId, shiny),
-      fallback2: getPokemonArtworkUrl(creature.dexId, shiny),
       isPixel: true,
     };
   }
 
+  const shiny = Boolean(creature.isShiny);
   return {
-    primary: getShowdownAnimatedUrl(creature.dexId, shiny),
-    fallback1: getPixelAnimatedUrl(creature.dexId, shiny),
+    primary: getPixelAnimatedUrl(creature.dexId, shiny),
+    fallback1: getShowdownAnimatedUrl(creature.dexId, shiny),
     fallback2: getPokemonArtworkUrl(creature.dexId, shiny),
-    isPixel: false,
+    isPixel: true,
   };
 }
 
@@ -88,14 +63,14 @@ const CLEANER_ICON_SVG = svgToDataUrl(`
 `);
 
 export const MODE_ICON_SVG: Record<MovementMode, string> = {
-  swimmer: getPokemonArtworkUrl(129),
-  jellyfish: getPokemonArtworkUrl(72),
-  ray: getPokemonArtworkUrl(131),
-  serpent: getPokemonArtworkUrl(130),
-  seahorse: getPokemonArtworkUrl(116),
-  shrimp: getPokemonArtworkUrl(138),
-  bottom_crawler: getPokemonArtworkUrl(98),
-  starfish: getPokemonArtworkUrl(120),
+  swimmer: getPixelAnimatedUrl(129),
+  jellyfish: getPixelAnimatedUrl(72),
+  serpent: getPixelAnimatedUrl(130),
+  seahorse: getPixelAnimatedUrl(116),
+  shrimp: getPixelAnimatedUrl(138),
+  bottom_crawler: getPixelAnimatedUrl(90),
+  starfish: getPixelAnimatedUrl(120),
+  ray: getPixelAnimatedUrl(119),
   glass_cleaner: CLEANER_ICON_SVG,
   coral: CORAL_ICON_SVG,
 };
@@ -103,82 +78,182 @@ export const MODE_ICON_SVG: Record<MovementMode, string> = {
 interface Gen1WaterPreset {
   dexId: number;
   name: string;
+  types: string[];
+  trivia: string;
   movementMode: MovementMode;
   size: CreatureSize;
   facingDirection: FacingDirection;
 }
 
 /**
- * Complete Generation 1 Water-type Pokémon roster (32 species, #007–#141)
- * categorized by authentic underwater habitat & movement style.
+ * Curated 16 pure aquatic Gen 1 Water-type Pokémon whose Gen 5 animated pixel sprites
+ * look genuinely alive swimming, floating, gliding, or creeping underwater.
+ * (All stiff 4-limbed / standing sprites removed per user review!)
  */
-const GEN1_WATER_POKEMON: Gen1WaterPreset[] = [
-  // 魚類 / 游泳型
-  { dexId: 7, name: '傑尼龜', movementMode: 'swimmer', size: 'S', facingDirection: 'left' },
-  { dexId: 8, name: '卡咪龜', movementMode: 'swimmer', size: 'M', facingDirection: 'left' },
-  { dexId: 9, name: '水箭龜', movementMode: 'ray', size: 'L', facingDirection: 'left' },
-  { dexId: 54, name: '可達鴨', movementMode: 'swimmer', size: 'S', facingDirection: 'left' },
-  { dexId: 55, name: '哥達鴨', movementMode: 'swimmer', size: 'M', facingDirection: 'left' },
-  { dexId: 60, name: '蚊香蝌蚪', movementMode: 'swimmer', size: 'S', facingDirection: 'left' },
-  { dexId: 61, name: '蚊香君', movementMode: 'swimmer', size: 'M', facingDirection: 'left' },
-  { dexId: 62, name: '蚊香泳士', movementMode: 'swimmer', size: 'L', facingDirection: 'left' },
-  { dexId: 86, name: '小海獅', movementMode: 'swimmer', size: 'M', facingDirection: 'left' },
-  { dexId: 118, name: '角金魚', movementMode: 'swimmer', size: 'S', facingDirection: 'left' },
-  { dexId: 119, name: '金魚王', movementMode: 'swimmer', size: 'M', facingDirection: 'left' },
-  { dexId: 129, name: '鯉魚王', movementMode: 'swimmer', size: 'M', facingDirection: 'left' },
-  { dexId: 134, name: '水伊布', movementMode: 'swimmer', size: 'M', facingDirection: 'left' },
-  { dexId: 141, name: '鐮刀盔', movementMode: 'swimmer', size: 'L', facingDirection: 'left' },
-
-  // 水母型
-  { dexId: 72, name: '瑪瑙水母', movementMode: 'jellyfish', size: 'S', facingDirection: 'left' },
-  { dexId: 73, name: '毒刺水母', movementMode: 'jellyfish', size: 'L', facingDirection: 'left' },
-
-  // 大型滑翔型
-  { dexId: 87, name: '白海獅', movementMode: 'ray', size: 'L', facingDirection: 'left' },
-  { dexId: 131, name: '拉普拉斯', movementMode: 'ray', size: 'L', facingDirection: 'left' },
-
-  // 巨龍 / 海蛇型
-  { dexId: 130, name: '暴鯉龍', movementMode: 'serpent', size: 'L', facingDirection: 'left' },
-
-  // 海馬型
-  { dexId: 116, name: '墨海馬', movementMode: 'seahorse', size: 'S', facingDirection: 'left' },
-  { dexId: 117, name: '海刺龍', movementMode: 'seahorse', size: 'M', facingDirection: 'left' },
-
-  // 頭足 / 噴射型
-  { dexId: 138, name: '菊石獸', movementMode: 'shrimp', size: 'S', facingDirection: 'left' },
-  { dexId: 139, name: '多刺菊石獸', movementMode: 'shrimp', size: 'M', facingDirection: 'left' },
-
-  // 底棲 / 甲殼 / 貝類
-  { dexId: 79, name: '呆呆獸', movementMode: 'bottom_crawler', size: 'M', facingDirection: 'left' },
-  { dexId: 80, name: '呆殼獸', movementMode: 'bottom_crawler', size: 'L', facingDirection: 'left' },
-  { dexId: 90, name: '大舌貝', movementMode: 'bottom_crawler', size: 'S', facingDirection: 'left' },
-  { dexId: 91, name: '刺甲貝', movementMode: 'bottom_crawler', size: 'M', facingDirection: 'left' },
-  { dexId: 98, name: '大鉗蟹', movementMode: 'bottom_crawler', size: 'S', facingDirection: 'left' },
-  { dexId: 99, name: '巨鉗蟹', movementMode: 'bottom_crawler', size: 'L', facingDirection: 'left' },
-  { dexId: 140, name: '化石盔', movementMode: 'bottom_crawler', size: 'S', facingDirection: 'left' },
-
-  // 海星類（幾乎貼底、緩慢移動）
-  { dexId: 120, name: '海星星', movementMode: 'starfish', size: 'S', facingDirection: 'right' },
-  { dexId: 121, name: '寶石海星', movementMode: 'starfish', size: 'M', facingDirection: 'right' },
+const AQUATIC_GEN1_POKEMON: Gen1WaterPreset[] = [
+  {
+    dexId: 60,
+    name: '蚊香蝌蚪',
+    types: ['水'],
+    trivia: '肚皮上的漩渦其實是透出來的內臟，會隨著呼吸微微起伏喔！',
+    movementMode: 'swimmer',
+    size: 'S',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 72,
+    name: '瑪瑙水母',
+    types: ['水', '毒'],
+    trivia: '身體有 99% 是水分，透明的紅寶石發光體在深海像紅燈籠一樣。',
+    movementMode: 'jellyfish',
+    size: 'S',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 73,
+    name: '毒刺水母',
+    types: ['水', '毒'],
+    trivia: '擁有高達 80 條能伸縮的觸手，會在深海像大網一樣張開巡弋。',
+    movementMode: 'jellyfish',
+    size: 'L',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 90,
+    name: '大舌貝',
+    types: ['水'],
+    trivia: '遇到危險會緊閉貝殼，平時在海底會靠開合噴水慢慢向後滑動。',
+    movementMode: 'bottom_crawler',
+    size: 'S',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 91,
+    name: '刺甲貝',
+    types: ['水', '冰'],
+    trivia: '外殼比鑽石還堅硬，喜歡在深冷海底吸進海水再噴射前進。',
+    movementMode: 'bottom_crawler',
+    size: 'M',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 116,
+    name: '墨海馬',
+    types: ['水'],
+    trivia: '受驚嚇會從管狀嘴巴噴出烏黑墨汁，再靈活地躲進海藻森林裡。',
+    movementMode: 'seahorse',
+    size: 'S',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 117,
+    name: '海刺龍',
+    types: ['水'],
+    trivia: '背鰭每秒能拍動好幾十次，甚至可以保持優雅姿態「倒退游泳」！',
+    movementMode: 'seahorse',
+    size: 'M',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 118,
+    name: '角金魚',
+    types: ['水'],
+    trivia: '尾鰭像舞者的禮服一樣飄逸，有著「水中舞者」的美麗稱號。',
+    movementMode: 'swimmer',
+    size: 'S',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 119,
+    name: '金魚王',
+    types: ['水'],
+    trivia: '秋天會成群逆流而上，在深藍溪流與海域裡展現耀眼的金紅尾鰭。',
+    movementMode: 'swimmer',
+    size: 'M',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 120,
+    name: '海星星',
+    types: ['水'],
+    trivia: '夜晚會在海底慢慢移動，身體中央的紅色核心會像星星一樣閃爍發光。',
+    movementMode: 'starfish',
+    size: 'S',
+    facingDirection: 'right',
+  },
+  {
+    dexId: 121,
+    name: '寶石海星',
+    types: ['水', '超能力'],
+    trivia: '幾何對稱的紫色軀體中央鑲嵌七彩寶石，神秘地朝深海發出電波。',
+    movementMode: 'starfish',
+    size: 'M',
+    facingDirection: 'right',
+  },
+  {
+    dexId: 129,
+    name: '鯉魚王',
+    types: ['水'],
+    trivia: '雖然平常只會噗通亂跳，但據說活得夠久竟然能躍過整座大山！',
+    movementMode: 'swimmer',
+    size: 'M',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 130,
+    name: '暴鯉龍',
+    types: ['水', '飛行'],
+    trivia: '由鯉魚王進化而成的深海巨龍，盤旋游動時的氣勢震撼整片海域！',
+    movementMode: 'serpent',
+    size: 'L',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 138,
+    name: '菊石獸',
+    types: ['岩石', '水'],
+    trivia: '遠古海洋復活的化石寶可夢，會調整殼裡的空氣量自由升降。',
+    movementMode: 'shrimp',
+    size: 'S',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 139,
+    name: '多刺菊石獸',
+    types: ['岩石', '水'],
+    trivia: '背著巨大螺旋殼的遠古獵手，觸手靈活、偶爾會噴射衝刺前進。',
+    movementMode: 'shrimp',
+    size: 'M',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 140,
+    name: '化石盔',
+    types: ['岩石', '水'],
+    trivia: '早在三億年前就棲息在深海沙床上，背甲內其實藏著發光的雙眼！',
+    movementMode: 'bottom_crawler',
+    size: 'S',
+    facingDirection: 'left',
+  },
 ];
 
 export function createSampleCreatures(): Creature[] {
   const now = new Date().toISOString();
-
-  // Pick 2–3 random shinies each time the page loads fresh!
   const shinyCount = Math.random() > 0.45 ? 3 : 2;
-  const indices = Array.from({ length: GEN1_WATER_POKEMON.length }, (_, i) => i);
+  const indices = Array.from({ length: AQUATIC_GEN1_POKEMON.length }, (_, i) => i);
   for (let i = indices.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [indices[i], indices[j]] = [indices[j], indices[i]];
   }
   const shinySet = new Set(indices.slice(0, shinyCount));
 
-  return GEN1_WATER_POKEMON.map((p, idx) => ({
+  return AQUATIC_GEN1_POKEMON.map((p, idx) => ({
     id: `sample-pkmn-${p.dexId}`,
     dexId: p.dexId,
     isShiny: shinySet.has(idx),
     name: p.name,
+    types: p.types,
+    trivia: p.trivia,
     imageUrl: getPixelAnimatedUrl(p.dexId, shinySet.has(idx)),
     movementMode: p.movementMode,
     size: p.size,
@@ -189,10 +264,6 @@ export function createSampleCreatures(): Creature[] {
   }));
 }
 
-/**
- * Ensures preset creatures receive 2–3 fresh random shinies on every page load
- * while preserving user-uploaded creatures & visibility.
- */
 export function randomizePresetShiniesOnLoad(list: Creature[]): Creature[] {
   const presetIndices = list
     .map((c, idx) => (c.isSample && c.dexId ? idx : -1))

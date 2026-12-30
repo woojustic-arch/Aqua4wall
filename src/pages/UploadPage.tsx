@@ -13,6 +13,8 @@ import {
 import {
   CreatureSize,
   FacingDirection,
+  GROWTH_CURVES,
+  GrowthCurveHours,
   MOVEMENT_MODES,
   MovementMode,
   SIZE_META,
@@ -50,6 +52,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({ onBackToWall }) => {
   const [movementMode, setMovementMode] = useState<MovementMode>('swimmer');
   const [size, setSize] = useState<CreatureSize>('M');
   const [facingDirection, setFacingDirection] = useState<FacingDirection>('right');
+  const [growthHours, setGrowthHours] = useState<GrowthCurveHours>(24);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string>('');
 
@@ -112,6 +115,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({ onBackToWall }) => {
         movementMode,
         size,
         facingDirection,
+        growthHours,
       });
       setStep('done');
     } catch {
@@ -466,7 +470,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({ onBackToWall }) => {
               {/* Size Segmented Picker */}
               <div>
                 <div className="mb-2 flex items-center justify-between">
-                  <span className="text-sm font-black text-sky-800">體型大小</span>
+                  <span className="text-sm font-black text-sky-800">成體體型大小</span>
                   <span className="text-xs font-bold text-sky-600">
                     {SIZE_META[size].speedHint}
                   </span>
@@ -488,6 +492,34 @@ export const UploadPage: React.FC<UploadPageProps> = ({ onBackToWall }) => {
                       >
                         <span className="text-base font-black">{meta.label}</span>
                         <span className="ml-1 text-xs font-bold opacity-80">({sz})</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Hourly Growth Curve Picker */}
+              <div>
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="text-sm font-black text-sky-800">成長曲線（每小時長大）</span>
+                  <span className="text-[11px] font-bold text-emerald-600">第一天偏小</span>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {GROWTH_CURVES.map((g) => {
+                    const active = growthHours === g.hours;
+                    return (
+                      <button
+                        key={g.hours}
+                        type="button"
+                        onClick={() => setGrowthHours(g.hours)}
+                        className={`rounded-2xl border-2 py-2 text-center transition cursor-pointer ${
+                          active
+                            ? 'border-emerald-500 bg-emerald-500 text-white shadow-md'
+                            : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-300'
+                        }`}
+                      >
+                        <div className="text-sm font-black">{g.label}</div>
+                        <div className="text-[10px] font-bold opacity-85">{g.hint}</div>
                       </button>
                     );
                   })}

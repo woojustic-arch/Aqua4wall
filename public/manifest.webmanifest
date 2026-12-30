@@ -1,0 +1,23 @@
+{
+  "name": "AquaWall 寶可夢深海水族箱",
+  "short_name": "AquaWall",
+  "description": "親子互動寶可夢像素深海數位水族箱",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#06193a",
+  "theme_color": "#0e7490",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

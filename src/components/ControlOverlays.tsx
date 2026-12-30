@@ -28,6 +28,7 @@ import {
   ArrowRight,
   Save,
   Sparkles,
+  Search,
 } from 'lucide-react';
 import {
   AquariumSettings,
@@ -68,6 +69,8 @@ interface ControlOverlaysProps {
   onDeleteCreature: (id: string) => void;
   onRestoreSamples: () => void;
   onOpenUpload: () => void;
+  findGameActive: boolean;
+  onToggleFindGame: () => void;
   previewDirty: boolean;
   onTogglePreviewDirty: () => void;
 }
@@ -86,6 +89,8 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
   onDeleteCreature,
   onRestoreSamples,
   onOpenUpload,
+  findGameActive,
+  onToggleFindGame,
   previewDirty,
   onTogglePreviewDirty,
 }) => {
@@ -147,6 +152,14 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
       >
         <div className="flex items-center gap-1.5 rounded-full border border-white/30 bg-slate-950/45 p-1.5 shadow-xl backdrop-blur-md">
           <ToolbarButton
+            title={findGameActive ? '結束「找找看」小遊戲' : '開始「找找看」小遊戲'}
+            active={findGameActive}
+            onClick={onToggleFindGame}
+          >
+            <Search className="h-4 w-4" />
+          </ToolbarButton>
+
+          <ToolbarButton
             title={isFullscreen ? '退出全螢幕' : '全螢幕展示'}
             onClick={onToggleFullscreen}
           >
@@ -204,7 +217,7 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
           toolbarVisible ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'
         }`}
       >
-        點天空餵食 ・ 點水下敲玻璃 ・ 按住生物可拖移
+        點天空餵樹果 ・ 點水下敲玻璃 ・ 按住聽叫聲與拖移
       </div>
 
       {/* Management Side Drawer */}
@@ -258,7 +271,7 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
               creatures.map((creature) => {
                 const modeMeta = MOVEMENT_MODE_MAP[creature.movementMode];
                 const sizeMeta = SIZE_META[creature.size];
-                const sprites = getCreatureSpriteUrls(creature, settings.theme);
+                const sprites = getCreatureSpriteUrls(creature);
                 const isEditing = editingId === creature.id;
 
                 if (isEditing) {
@@ -640,12 +653,38 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
               </div>
             </section>
 
+            {/* Max Visible Creature Cap Slider */}
+            <section>
+              <div className="mb-1.5 flex items-center justify-between">
+                <h3 className="text-xs font-bold tracking-wider text-sky-200/80 uppercase">
+                  畫面同時顯示上限
+                </h3>
+                <span className="rounded-full bg-sky-500/30 px-2 py-0.5 text-xs font-black text-sky-200">
+                  最多 {settings.maxVisibleCreatures} 隻
+                </span>
+              </div>
+              <input
+                type="range"
+                min={4}
+                max={20}
+                value={settings.maxVisibleCreatures}
+                onChange={(e) =>
+                  onUpdateSettings({ maxVisibleCreatures: Number(e.target.value) })
+                }
+                className="aqua-slider w-full"
+              />
+              <p className="mt-1 text-[11px] text-sky-100/65">
+                超過上限的寶可夢會游到畫面外休息，並定時輪替登場！
+              </p>
+            </section>
+
             {/* Interaction Cheatsheet */}
             <section className="rounded-2xl border border-white/10 bg-white/5 p-3 text-xs text-sky-100/85 space-y-1">
               <div className="font-bold text-sky-300">🎮 經典互動說明</div>
-              <div>・點 <strong>水面上（天空）</strong>：撒飼料，生物聚集搶食</div>
-              <div>・點 <strong>水面下（空白處）</strong>：敲玻璃，周圍生物驚嚇散開</div>
-              <div>・<strong>按住拖移生物</strong>：抓起換位置（拖到天空放開會跳水濺花！）</div>
+              <div>・點 <strong>水面上（天空）</strong>：丟下 1～2 顆寶可夢樹果</div>
+              <div>・點 <strong>水面下（空白處）</strong>：敲玻璃震動＋驚嚇散開</div>
+              <div>・<strong>點擊生物</strong>：開啟寶可夢圖鑑卡</div>
+              <div>・<strong>按住拖移</strong>：聽官方叫聲並換位置（拖到天空會跳水濺花！）</div>
             </section>
 
             {/* Preview Dirty Tank */}

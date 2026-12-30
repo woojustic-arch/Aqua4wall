@@ -3,6 +3,7 @@ class AquaAudioEngine {
   private ambientGain: GainNode | null = null;
   private ambientSource: AudioBufferSourceNode | null = null;
   private enabled = false;
+  private activeCry: HTMLAudioElement | null = null;
 
   private ensureContext(): AudioContext | null {
     if (typeof window === 'undefined') return null;
@@ -58,7 +59,7 @@ class AquaAudioEngine {
       filter.Q.value = 0.8;
 
       const gain = ctx.createGain();
-      gain.gain.value = 0.05;
+      gain.gain.value = 0.045;
 
       source.connect(filter);
       filter.connect(gain);
@@ -68,7 +69,7 @@ class AquaAudioEngine {
       this.ambientSource = source;
       this.ambientGain = gain;
     } catch {
-      // Audio playback blocked or unsupported
+      // ignore
     }
   }
 
@@ -89,6 +90,42 @@ class AquaAudioEngine {
         // ignore
       }
       this.ambientGain = null;
+    }
+  }
+
+  /**
+   * Plays authentic Pokémon cry from PokéAPI cries CDN (latest → legacy fallback → Web Audio bloop).
+   */
+  public playPokemonCry(dexId?: number) {
+    if (!this.enabled) return;
+    if (!dexId) {
+      this.playBubblePop(1.3);
+      return;
+    }
+
+    try {
+      if (this.activeCry) {
+        this.activeCry.pause();
+        this.activeCry = null;
+      }
+      const latestUrl = `https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/${dexId}.ogg`;
+      const legacyUrl = `https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/legacy/${dexId}.ogg`;
+
+      const audio = new Audio(latestUrl);
+      audio.volume = 0.38;
+      this.activeCry = audio;
+
+      audio.play().catch(() => {
+        const fallback = new Audio(legacyUrl);
+        fallback.volume = 0.35;
+        this.activeCry = fallback;
+        fallback.play().catch(() => {
+          // Safari older versions may not decode OGG — play cute synth chirp instead
+          this.playCreatureStartle();
+        });
+      });
+    } catch {
+      this.playCreatureStartle();
     }
   }
 
@@ -157,7 +194,6 @@ class AquaAudioEngine {
       gain.connect(ctx.destination);
       noise.start(now);
 
-      // Cute plop harmonic
       const osc = ctx.createOscillator();
       const oscGain = ctx.createGain();
       osc.type = 'sine';
@@ -185,16 +221,16 @@ class AquaAudioEngine {
 
     osc.type = 'triangle';
     osc.frequency.setValueAtTime(190, now);
-    osc.frequency.exponentialRampToValueAtTime(72, now + 0.09);
+    osc.frequency.exponentialRampToValueAtTime(68, now + 0.1);
 
     gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.22, now + 0.006);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+    gain.gain.linearRampToValueAtTime(0.24, now + 0.005);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
 
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start(now);
-    osc.stop(now + 0.11);
+    osc.stop(now + 0.12);
   }
 
   public playFoodDrop() {
@@ -206,6 +242,27 @@ class AquaAudioEngine {
   public playEatFood() {
     if (!this.enabled) return;
     this.playBubblePop(1.85);
+  }
+
+  public playFindSuccess() {
+    if (!this.enabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((freq, i) => {
+      const now = ctx.currentTime + i * 0.08;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.14, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.27);
+    });
   }
 
   public playSplashWelcome() {

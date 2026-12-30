@@ -12,17 +12,11 @@ export type MovementMode =
 
 export type CreatureSize = 'S' | 'M' | 'L';
 
-/**
- * 3 distinct cinematic ocean styles:
- * - dave_pixel: 《潛水員戴夫》藍洞像素風 (default, Gen 5 animated pixel GIFs + auto-pixelated uploads)
- * - winds_waves: 《寶可夢 風與波》陽光清透海域 (Showdown 3D animated GIFs)
- * - abyss: 發光深海秘境 (Showdown 3D animated GIFs + bioluminescent abyss)
- */
+/** Growth duration (hours from baby size ~0.55x to full adult 1.0x) */
+export type GrowthCurveHours = 6 | 24 | 72;
+
 export type AquariumTheme = 'dave_pixel' | 'winds_waves' | 'abyss';
 
-/**
- * Time mode supports automatic device-clock day/night or manual override.
- */
 export type TimeMode = 'auto' | 'day' | 'night';
 
 export type TimeOfDay = 'day' | 'night';
@@ -37,6 +31,9 @@ export interface Creature {
   imageUrl: string;
   dexId?: number;
   isShiny?: boolean;
+  types?: string[];
+  trivia?: string;
+  growthHours?: GrowthCurveHours;
   movementMode: MovementMode;
   size: CreatureSize;
   facingDirection: FacingDirection;
@@ -51,6 +48,7 @@ export interface AquariumSettings {
   theme: AquariumTheme;
   orientation: ScreenOrientation;
   showCreatures: boolean;
+  maxVisibleCreatures: number; // 4..16, default 10
 }
 
 export interface MovementModeMeta {
@@ -62,7 +60,61 @@ export interface MovementModeMeta {
   accentColor: string;
 }
 
+export interface BerryMeta {
+  id: string;
+  name: string;
+  imageUrl: string;
+}
+
 export const WATERLINE_RATIO = 0.17; // Top 17% is open sky above the water surface
+
+export const POKEMON_BERRIES: BerryMeta[] = [
+  {
+    id: 'oran',
+    name: '橙橙果',
+    imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/oran-berry.png',
+  },
+  {
+    id: 'pecha',
+    name: '桃桃果',
+    imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/pecha-berry.png',
+  },
+  {
+    id: 'cheri',
+    name: '莓莓果',
+    imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/cheri-berry.png',
+  },
+  {
+    id: 'aspear',
+    name: '櫻子果',
+    imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/aspear-berry.png',
+  },
+  {
+    id: 'sitrus',
+    name: '文柚果',
+    imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/sitrus-berry.png',
+  },
+  {
+    id: 'rawst',
+    name: '莓橘果',
+    imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/rawst-berry.png',
+  },
+  {
+    id: 'chesto',
+    name: '零餘果',
+    imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/chesto-berry.png',
+  },
+];
+
+export const GROWTH_CURVES: Array<{
+  hours: GrowthCurveHours;
+  label: string;
+  hint: string;
+}> = [
+  { hours: 6, label: '快速', hint: '6 小時長成' },
+  { hours: 24, label: '標準', hint: '24 小時長成' },
+  { hours: 72, label: '緩慢', hint: '72 小時長成' },
+];
 
 export const MOVEMENT_MODES: MovementModeMeta[] = [
   {
@@ -80,14 +132,6 @@ export const MOVEMENT_MODES: MovementModeMeta[] = [
     zoneLabel: '中上層海域',
     description: '收縮噴射上升、舒張緩慢下沉，伴隨微幅左右漂移',
     accentColor: '#f43f5e',
-  },
-  {
-    id: 'ray',
-    label: '大型滑翔',
-    animal: '拉普拉斯',
-    zoneLabel: '中下層海域',
-    description: '寬大滑翔軌跡，低頻率上下起伏，姿態沉穩優雅',
-    accentColor: '#38bdf8',
   },
   {
     id: 'serpent',
@@ -116,9 +160,9 @@ export const MOVEMENT_MODES: MovementModeMeta[] = [
   {
     id: 'bottom_crawler',
     label: '底棲漫步',
-    animal: '大鉗蟹',
+    animal: '大舌貝',
     zoneLabel: '深海海床',
-    description: '沿著底部岩沙表面慢慢移動，偶爾停下來小幅警戒',
+    description: '沿著底部岩沙表面慢慢移動，偶爾停下來小幅張合',
     accentColor: '#f59e0b',
   },
   {
@@ -128,6 +172,14 @@ export const MOVEMENT_MODES: MovementModeMeta[] = [
     zoneLabel: '底部岩沙',
     description: '移動速度緩慢，幾乎貼近底部岩沙緩慢滑移與微幅旋轉',
     accentColor: '#c084fc',
+  },
+  {
+    id: 'ray',
+    label: '大型滑翔',
+    animal: '滑翔型',
+    zoneLabel: '中下層海域',
+    description: '寬大滑翔軌跡，低頻率上下起伏，姿態沉穩優雅',
+    accentColor: '#0ea5e9',
   },
   {
     id: 'glass_cleaner',
@@ -163,46 +215,43 @@ export const SIZE_META: Record<
     label: '小',
     shortLabel: 'S',
     speedHint: '輕快靈活・游速較快',
-    scale: 0.72,
-    speedMultiplier: 1.28,
+    scale: 0.85,
+    speedMultiplier: 1.26,
   },
   M: {
     label: '中',
     shortLabel: 'M',
     speedHint: '節奏適中・優雅平穩',
-    scale: 0.94,
+    scale: 1.08,
     speedMultiplier: 1.0,
   },
   L: {
     label: '大',
     shortLabel: 'L',
     speedHint: '沉穩大方・游速較慢',
-    scale: 1.25,
+    scale: 1.42,
     speedMultiplier: 0.74,
   },
 };
 
 export const THEME_META: Record<
   AquariumTheme,
-  { label: string; subtitle: string; badge: string; spriteMode: 'pixel' | '3d' }
+  { label: string; subtitle: string; badge: string }
 > = {
   dave_pixel: {
     label: '藍洞像素風',
-    subtitle: '《潛水員戴夫》HD-2D 像素生物與動態光影',
+    subtitle: '《潛水員戴夫》深藍洞窟與動態焦散光影',
     badge: '👾',
-    spriteMode: 'pixel',
   },
   winds_waves: {
     label: '風與波群島海',
-    subtitle: '《寶可夢 風與波》清透陽光海域與 3D 動畫',
+    subtitle: '《寶可夢 風與波》清透碧藍海域與熱帶礁岩',
     badge: '🌊',
-    spriteMode: '3d',
   },
   abyss: {
     label: '發光深海秘境',
-    subtitle: '深淵水晶神殿、發光浮游生物與 3D 動畫',
+    subtitle: '深淵古代神殿、發光水晶與幽暗海溝',
     badge: '💎',
-    spriteMode: '3d',
   },
 };
 
@@ -212,10 +261,39 @@ export const DEFAULT_SETTINGS: AquariumSettings = {
   theme: 'dave_pixel',
   orientation: 'landscape',
   showCreatures: true,
+  maxVisibleCreatures: 10,
 };
 
 export function resolveTimeOfDay(mode: TimeMode): TimeOfDay {
   if (mode === 'day' || mode === 'night') return mode;
   const hour = new Date().getHours();
   return hour >= 6 && hour < 18 ? 'day' : 'night';
+}
+
+/**
+ * Calculates growth multiplier (0.55 on Hour 0 → 1.0 at `growthHours`)
+ * and returns human-readable age/progress for Pokédex mini-cards.
+ */
+export function getGrowthProgress(creature: Creature): {
+  multiplier: number;
+  percent: number;
+  hoursElapsed: number;
+  isAdult: boolean;
+} {
+  if (creature.isSample || !creature.growthHours) {
+    return { multiplier: 1, percent: 100, hoursElapsed: 999, isAdult: true };
+  }
+  const createdMs = Date.parse(creature.createdAt);
+  if (Number.isNaN(createdMs)) {
+    return { multiplier: 1, percent: 100, hoursElapsed: 999, isAdult: true };
+  }
+  const hoursElapsed = Math.max(0, (Date.now() - createdMs) / 3_600_000);
+  const ratio = Math.min(1, hoursElapsed / creature.growthHours);
+  const multiplier = 0.55 + ratio * 0.45;
+  return {
+    multiplier,
+    percent: Math.round(ratio * 100),
+    hoursElapsed,
+    isAdult: ratio >= 1,
+  };
 }
