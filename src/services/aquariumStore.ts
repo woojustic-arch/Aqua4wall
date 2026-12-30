@@ -104,8 +104,8 @@ function readLocalCreatures(): Creature[] {
         visible: c.visible ?? true,
         isShiny: Boolean(c.isShiny),
       }))
-      // Drop removed preset Pokémon (e.g. Milotic #350) cleanly for existing browsers
-      .filter((c) => c.id !== 'sample-pkmn-350');
+      // Drop removed preset Pokémon (e.g. Milotic #350, Araquanid #752) cleanly for existing browsers
+      .filter((c) => c.id !== 'sample-pkmn-350' && c.id !== 'sample-pkmn-752');
     // Automatically append any newly added built-in presets (e.g., Gen 2) without losing user uploads
     const existingIds = new Set(parsedList.map((c) => c.id));
     const missingPresets = createSampleCreatures().filter((p) => !existingIds.has(p.id));

@@ -90,7 +90,7 @@ export function getPokemonGeneration(dexId?: number): PokemonGeneration | null {
 }
 
 /**
- * Curated 70 pure aquatic Gen 1–9 Water/Ocean Pokémon whose animated sprites
+ * Curated 69 pure aquatic Gen 1–9 Water/Ocean Pokémon whose animated sprites
  * look genuinely alive swimming, floating, gliding, or creeping underwater.
  */
 const AQUATIC_PRESET_POKEMON: Gen1WaterPreset[] = [
@@ -593,15 +593,6 @@ const AQUATIC_PRESET_POKEMON: Gen1WaterPreset[] = [
     trivia: '頭上戴著透明的水泡泡頭盔，在清澈淺海裡輕輕漂浮非常可愛。',
     movementMode: 'jellyfish',
     size: 'S',
-    facingDirection: 'left',
-  },
-  {
-    dexId: 752,
-    name: '滴蛛霸',
-    types: ['水', '蟲'],
-    trivia: '會用巨大的水泡溫柔保護弱小的夥伴，是深海裡貼心的泡泡保鑣！',
-    movementMode: 'jellyfish',
-    size: 'L',
     facingDirection: 'left',
   },
   {

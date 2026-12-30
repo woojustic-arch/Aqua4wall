@@ -28,6 +28,7 @@ interface OceanCanvasProps {
   onSpouterVisibleChange?: (visible: boolean) => void;
   powerSaveMode?: boolean;
   isPouringOverlay?: boolean;
+  transparentSky?: boolean;
   foregroundOnly?: boolean;
 }
 
@@ -303,6 +304,7 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
       onSpouterVisibleChange,
       powerSaveMode = false,
       isPouringOverlay = false,
+      transparentSky = false,
       foregroundOnly = false,
     },
     ref
@@ -1369,48 +1371,50 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
           .map((imp) => ({ ...imp, age: imp.age + dt }))
           .filter((imp) => imp.age < 2.2);
 
-        // 1. SKY BAND (extends smoothly down to live waterY with a generous fade — zero hard seam during drain!)
-        const skyEnd = Math.max(skyHeight + 64, waterY + 96);
-        const skyGrad = ctx.createLinearGradient(0, 0, 0, skyEnd);
-        if (curTheme === 'winds_waves') {
-          skyGrad.addColorStop(0, mix3([14, 165, 233], [110, 56, 128], [4, 10, 28], wd, ws, wn));
-          skyGrad.addColorStop(0.5, mix3([56, 206, 252], [238, 108, 92], [9, 26, 54], wd, ws, wn));
-          skyGrad.addColorStop(0.78, mix3([186, 242, 255], [253, 186, 116], [16, 48, 86], wd, ws, wn, 0.94));
-          skyGrad.addColorStop(0.92, mix3([224, 250, 255], [254, 210, 152], [18, 52, 92], wd, ws, wn, 0.48));
-          skyGrad.addColorStop(1, mix3([224, 250, 255], [254, 210, 152], [18, 52, 92], wd, ws, wn, 0));
-        } else if (curTheme === 'abyss') {
-          skyGrad.addColorStop(0, mix3([12, 34, 68], [52, 30, 68], [2, 6, 18], wd, ws, wn));
-          skyGrad.addColorStop(0.52, mix3([24, 72, 116], [134, 62, 82], [6, 18, 42], wd, ws, wn));
-          skyGrad.addColorStop(0.8, mix3([74, 138, 174], [218, 134, 108], [14, 38, 72], wd, ws, wn, 0.94));
-          skyGrad.addColorStop(0.93, mix3([28, 78, 118], [120, 64, 82], [8, 22, 48], wd, ws, wn, 0.46));
-          skyGrad.addColorStop(1, mix3([28, 78, 118], [120, 64, 82], [8, 22, 48], wd, ws, wn, 0));
-        } else if (curTheme === 'volcano') {
-          skyGrad.addColorStop(0, mix3([38, 54, 78], [62, 28, 48], [10, 8, 18], wd, ws, wn));
-          skyGrad.addColorStop(0.52, mix3([92, 88, 102], [164, 64, 52], [32, 18, 30], wd, ws, wn));
-          skyGrad.addColorStop(0.8, mix3([182, 136, 118], [238, 114, 64], [74, 30, 28], wd, ws, wn, 0.94));
-          skyGrad.addColorStop(0.93, mix3([112, 74, 74], [148, 56, 42], [44, 18, 22], wd, ws, wn, 0.46));
-          skyGrad.addColorStop(1, mix3([112, 74, 74], [148, 56, 42], [44, 18, 22], wd, ws, wn, 0));
-        } else if (curTheme === 'aurora') {
-          skyGrad.addColorStop(0, mix3([10, 38, 72], [28, 26, 68], [4, 10, 28], wd, ws, wn));
-          skyGrad.addColorStop(0.52, mix3([34, 96, 138], [64, 68, 128], [10, 28, 58], wd, ws, wn));
-          skyGrad.addColorStop(0.8, mix3([132, 212, 232], [148, 168, 214], [32, 78, 116], wd, ws, wn, 0.94));
-          skyGrad.addColorStop(0.93, mix3([168, 228, 242], [134, 152, 196], [20, 56, 88], wd, ws, wn, 0.46));
-          skyGrad.addColorStop(1, mix3([168, 228, 242], [134, 152, 196], [20, 56, 88], wd, ws, wn, 0));
-        } else if (curTheme === 'sakura') {
-          skyGrad.addColorStop(0, mix3([244, 188, 206], [218, 128, 164], [36, 24, 54], wd, ws, wn));
-          skyGrad.addColorStop(0.52, mix3([254, 218, 226], [250, 174, 168], [64, 38, 72], wd, ws, wn));
-          skyGrad.addColorStop(0.8, mix3([248, 240, 236], [254, 214, 192], [88, 54, 86], wd, ws, wn, 0.94));
-          skyGrad.addColorStop(0.93, mix3([206, 236, 228], [224, 186, 182], [44, 48, 68], wd, ws, wn, 0.46));
-          skyGrad.addColorStop(1, mix3([206, 236, 228], [224, 186, 182], [44, 48, 68], wd, ws, wn, 0));
-        } else {
-          skyGrad.addColorStop(0, mix3([8, 148, 224], [98, 52, 124], [4, 10, 26], wd, ws, wn));
-          skyGrad.addColorStop(0.5, mix3([92, 208, 248], [232, 106, 94], [10, 24, 52], wd, ws, wn));
-          skyGrad.addColorStop(0.78, mix3([192, 238, 252], [253, 184, 112], [18, 46, 84], wd, ws, wn, 0.94));
-          skyGrad.addColorStop(0.92, mix3([214, 244, 252], [253, 194, 138], [16, 46, 86], wd, ws, wn, 0.48));
-          skyGrad.addColorStop(1, mix3([214, 244, 252], [253, 194, 138], [16, 46, 86], wd, ws, wn, 0));
+        // 1. SKY BAND (skipped when CSS sky backdrop handles it so animated sky easter eggs sit BEHIND clouds, islands & volcano!)
+        if (!transparentSky) {
+          const skyEnd = Math.max(skyHeight + 64, waterY + 96);
+          const skyGrad = ctx.createLinearGradient(0, 0, 0, skyEnd);
+          if (curTheme === 'winds_waves') {
+            skyGrad.addColorStop(0, mix3([14, 165, 233], [110, 56, 128], [4, 10, 28], wd, ws, wn));
+            skyGrad.addColorStop(0.5, mix3([56, 206, 252], [238, 108, 92], [9, 26, 54], wd, ws, wn));
+            skyGrad.addColorStop(0.78, mix3([186, 242, 255], [253, 186, 116], [16, 48, 86], wd, ws, wn, 0.94));
+            skyGrad.addColorStop(0.92, mix3([224, 250, 255], [254, 210, 152], [18, 52, 92], wd, ws, wn, 0.48));
+            skyGrad.addColorStop(1, mix3([224, 250, 255], [254, 210, 152], [18, 52, 92], wd, ws, wn, 0));
+          } else if (curTheme === 'abyss') {
+            skyGrad.addColorStop(0, mix3([12, 34, 68], [52, 30, 68], [2, 6, 18], wd, ws, wn));
+            skyGrad.addColorStop(0.52, mix3([24, 72, 116], [134, 62, 82], [6, 18, 42], wd, ws, wn));
+            skyGrad.addColorStop(0.8, mix3([74, 138, 174], [218, 134, 108], [14, 38, 72], wd, ws, wn, 0.94));
+            skyGrad.addColorStop(0.93, mix3([28, 78, 118], [120, 64, 82], [8, 22, 48], wd, ws, wn, 0.46));
+            skyGrad.addColorStop(1, mix3([28, 78, 118], [120, 64, 82], [8, 22, 48], wd, ws, wn, 0));
+          } else if (curTheme === 'volcano') {
+            skyGrad.addColorStop(0, mix3([38, 54, 78], [62, 28, 48], [10, 8, 18], wd, ws, wn));
+            skyGrad.addColorStop(0.52, mix3([92, 88, 102], [164, 64, 52], [32, 18, 30], wd, ws, wn));
+            skyGrad.addColorStop(0.8, mix3([182, 136, 118], [238, 114, 64], [74, 30, 28], wd, ws, wn, 0.94));
+            skyGrad.addColorStop(0.93, mix3([112, 74, 74], [148, 56, 42], [44, 18, 22], wd, ws, wn, 0.46));
+            skyGrad.addColorStop(1, mix3([112, 74, 74], [148, 56, 42], [44, 18, 22], wd, ws, wn, 0));
+          } else if (curTheme === 'aurora') {
+            skyGrad.addColorStop(0, mix3([10, 38, 72], [28, 26, 68], [4, 10, 28], wd, ws, wn));
+            skyGrad.addColorStop(0.52, mix3([34, 96, 138], [64, 68, 128], [10, 28, 58], wd, ws, wn));
+            skyGrad.addColorStop(0.8, mix3([132, 212, 232], [148, 168, 214], [32, 78, 116], wd, ws, wn, 0.94));
+            skyGrad.addColorStop(0.93, mix3([168, 228, 242], [134, 152, 196], [20, 56, 88], wd, ws, wn, 0.46));
+            skyGrad.addColorStop(1, mix3([168, 228, 242], [134, 152, 196], [20, 56, 88], wd, ws, wn, 0));
+          } else if (curTheme === 'sakura') {
+            skyGrad.addColorStop(0, mix3([244, 188, 206], [218, 128, 164], [36, 24, 54], wd, ws, wn));
+            skyGrad.addColorStop(0.52, mix3([254, 218, 226], [250, 174, 168], [64, 38, 72], wd, ws, wn));
+            skyGrad.addColorStop(0.8, mix3([248, 240, 236], [254, 214, 192], [88, 54, 86], wd, ws, wn, 0.94));
+            skyGrad.addColorStop(0.93, mix3([206, 236, 228], [224, 186, 182], [44, 48, 68], wd, ws, wn, 0.46));
+            skyGrad.addColorStop(1, mix3([206, 236, 228], [224, 186, 182], [44, 48, 68], wd, ws, wn, 0));
+          } else {
+            skyGrad.addColorStop(0, mix3([8, 148, 224], [98, 52, 124], [4, 10, 26], wd, ws, wn));
+            skyGrad.addColorStop(0.5, mix3([92, 208, 248], [232, 106, 94], [10, 24, 52], wd, ws, wn));
+            skyGrad.addColorStop(0.78, mix3([192, 238, 252], [253, 184, 112], [18, 46, 84], wd, ws, wn, 0.94));
+            skyGrad.addColorStop(0.92, mix3([214, 244, 252], [253, 194, 138], [16, 46, 86], wd, ws, wn, 0.48));
+            skyGrad.addColorStop(1, mix3([214, 244, 252], [253, 194, 138], [16, 46, 86], wd, ws, wn, 0));
+          }
+          ctx.fillStyle = skyGrad;
+          ctx.fillRect(0, 0, width, skyEnd);
         }
-        ctx.fillStyle = skyGrad;
-        ctx.fillRect(0, 0, width, skyEnd);
 
         const starVis = Math.min(1, wn + ws * 0.2);
         if (starVis > 0.04) {

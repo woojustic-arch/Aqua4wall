@@ -346,10 +346,39 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
             : 'h-full w-full'
         }`}
       >
+        {/* DEDICATED SKY GRADIENT (z-0) so flying sky easter eggs (z-[1]) sit behind ALL OceanCanvas clouds, islands & volcano (z-[2])! */}
+        <div
+          className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[100%]"
+          style={{
+            background:
+              effectiveTime === 'night'
+                ? backdropTheme === 'volcano'
+                  ? 'linear-gradient(to bottom, #0a0812 0%, #20121e 20%, #4a1e1c 42%, #0a1426 100%)'
+                  : backdropTheme === 'sakura'
+                  ? 'linear-gradient(to bottom, #241836 0%, #402648 18%, #2c3044 42%, #082032 100%)'
+                  : 'linear-gradient(to bottom, #040a1c 0%, #0a1a36 18%, #103056 42%, #061428 100%)'
+                : effectiveTime === 'sunset'
+                ? backdropTheme === 'volcano'
+                  ? 'linear-gradient(to bottom, #3e1c30 0%, #a44034 18%, #ee7240 42%, #2a1820 100%)'
+                  : backdropTheme === 'sakura'
+                  ? 'linear-gradient(to bottom, #da80a4 0%, #faaea8 18%, #fed6c0 42%, #1e4038 100%)'
+                  : 'linear-gradient(to bottom, #62347c 0%, #e86a5e 18%, #fdb870 42%, #1e3a5f 100%)'
+                : backdropTheme === 'volcano'
+                ? 'linear-gradient(to bottom, #26364e 0%, #5c5866 18%, #b68876 42%, #20303c 100%)'
+                : backdropTheme === 'aurora'
+                ? 'linear-gradient(to bottom, #0a2648 0%, #22608a 18%, #84d4e8 42%, #0f172a 100%)'
+                : backdropTheme === 'sakura'
+                ? 'linear-gradient(to bottom, #f4bcce 0%, #fedae2 18%, #f8f0ec 42%, #0f766e 100%)'
+                : backdropTheme === 'winds_waves'
+                ? 'linear-gradient(to bottom, #0ea5e9 0%, #38cefc 18%, #baf2ff 42%, #0369a1 100%)'
+                : 'linear-gradient(to bottom, #0894e0 0%, #5cd0f8 18%, #c0eefc 42%, #0c4a6e 100%)',
+          }}
+        />
+
         {/* HIGH-RES RESPONSIVE WEBP BACKDROP (ultra-smooth feathered top mask + gentle wave bobbing + drain sync!) */}
         <div
           ref={backdropRef}
-          className="pointer-events-none absolute inset-x-0 bottom-[-2%] z-0 h-[87%] w-full will-change-transform"
+          className="pointer-events-none absolute inset-x-0 bottom-[-2%] z-[1] h-[87%] w-full will-change-transform"
           style={{
             WebkitMaskImage:
               'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.2) 6%, rgba(0,0,0,0.58) 14%, rgba(0,0,0,0.9) 24%, black 32%, black 100%)',
@@ -385,16 +414,16 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
           )}
         </div>
 
-        {/* THEME EASTER EGG: 陽光珊瑚礁 — Sky Pelipper (#279) + Deep Lapras (#131) */}
+        {/* THEME EASTER EGG: 陽光珊瑚礁 — Sky Pelipper (#279) OPAQUE grayscale behind clouds/islands + Deep Lapras (#131) */}
         {backdropTheme === 'dave_pixel' && (
           <>
-            <div className="aqua-sky-easter pointer-events-none absolute top-[5%] z-[3] w-[62px]">
+            <div className="aqua-sky-easter pointer-events-none absolute top-[5.5%] z-[1] w-[62px]">
               <img
                 src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/279.gif"
                 alt="大嘴鷗"
                 draggable={false}
-                className="aqua-pixelated w-full h-auto opacity-85"
-                style={{ filter: 'drop-shadow(0 4px 8px rgba(14,116,144,0.28))' }}
+                className="aqua-pixelated w-full h-auto"
+                style={{ filter: 'grayscale(0.55) brightness(0.92) contrast(0.88)' }}
               />
             </div>
             <div className="aqua-deep-easter pointer-events-none absolute top-[60%] z-[1] w-[14vw] max-w-[165px] min-w-[96px]">
@@ -412,22 +441,16 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
           </>
         )}
 
-        {/* THEME EASTER EGG: 熱帶潟湖海 — Distant Sky Lugia (#249) occluded softly behind horizon/mist + Deep Manaphy (#490) */}
+        {/* THEME EASTER EGG: 熱帶潟湖海 — Distant Sky Lugia (#249) OPAQUE grayscale behind islands/palm/clouds + Deep Manaphy (#490) */}
         {backdropTheme === 'winds_waves' && (
           <>
-            <div
-              className="aqua-sky-easter pointer-events-none absolute top-[6%] z-[3] w-[86px]"
-              style={{
-                WebkitMaskImage: 'linear-gradient(to bottom, black 55%, transparent 100%)',
-                maskImage: 'linear-gradient(to bottom, black 55%, transparent 100%)',
-              }}
-            >
+            <div className="aqua-sky-easter pointer-events-none absolute top-[6.5%] z-[1] w-[86px]">
               <img
                 src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/249.gif"
                 alt="洛奇亞"
                 draggable={false}
-                className="aqua-pixelated w-full h-auto opacity-60"
-                style={{ filter: 'brightness(0.85) saturate(0.7) drop-shadow(0 0 10px rgba(186,230,253,0.5))' }}
+                className="aqua-pixelated w-full h-auto"
+                style={{ filter: 'grayscale(0.6) brightness(0.9) contrast(0.88)' }}
               />
             </div>
             <div className="aqua-deep-easter pointer-events-none absolute top-[56%] z-[1] w-[58px]">
@@ -445,16 +468,16 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
           </>
         )}
 
-        {/* THEME EASTER EGG: 極光冰海 — Sky Articuno (#144) + Deep Suicune (#245) */}
+        {/* THEME EASTER EGG: 極光冰海 — Sky Cryogonal (#615) OPAQUE grayscale behind aurora/clouds + Deep Suicune (#245) */}
         {backdropTheme === 'aurora' && (
           <>
-            <div className="aqua-sky-easter pointer-events-none absolute top-[4%] z-[3] w-[66px]">
+            <div className="aqua-sky-easter pointer-events-none absolute top-[5%] z-[1] w-[66px]">
               <img
                 src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/615.gif"
                 alt="幾何雪花"
                 draggable={false}
-                className="aqua-pixelated w-full h-auto opacity-82"
-                style={{ filter: 'drop-shadow(0 0 16px rgba(125,211,252,0.9))' }}
+                className="aqua-pixelated w-full h-auto"
+                style={{ filter: 'grayscale(0.45) brightness(0.95) contrast(0.9)' }}
               />
             </div>
             <div className="aqua-deep-easter pointer-events-none absolute top-[58%] z-[1] w-[110px]">
@@ -479,7 +502,7 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
               src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/151.gif"
               alt="夢幻"
               draggable={false}
-              className="aqua-pixelated w-full h-auto opacity-78"
+              className="aqua-pixelated w-full h-auto opacity-85"
               style={{
                 transform: 'scaleX(-1)',
                 filter: 'drop-shadow(0 0 18px rgba(249,168,212,0.9))',
@@ -488,15 +511,15 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
           </div>
         )}
 
-        {/* THEME EASTER EGG: 深海火山 — Sky Moltres (#146) soaring past volcanic clouds! */}
+        {/* THEME EASTER EGG: 深海火山 — Sky Moltres (#146) OPAQUE grayscale behind volcanic cone & steam! */}
         {backdropTheme === 'volcano' && (
-          <div className="aqua-sky-easter pointer-events-none absolute top-[4%] z-[3] w-[98px]">
+          <div className="aqua-sky-easter pointer-events-none absolute top-[5%] z-[1] w-[94px]">
             <img
               src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/146.gif"
               alt="火焰鳥"
               draggable={false}
-              className="aqua-pixelated w-full h-auto opacity-82"
-              style={{ filter: 'drop-shadow(0 0 16px rgba(251,146,60,0.75))' }}
+              className="aqua-pixelated w-full h-auto"
+              style={{ filter: 'grayscale(0.55) brightness(0.9) contrast(0.9)' }}
             />
           </div>
         )}
@@ -576,13 +599,13 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
           </div>
         )}
 
-        {/* NIGHT SKY GHOST POKÉMON wandering playfully across the starry sky (Gastly / Haunter / Misdreavus)! */}
+        {/* NIGHT SKY GHOST POKÉMON wandering playfully BEHIND clouds & islands (opaque atmospheric grayscale-violet!) */}
         {effectiveTime === 'night' && (
           <div
             onAnimationIteration={() =>
               setGhostDex(NIGHT_GHOSTS[Math.floor(Math.random() * NIGHT_GHOSTS.length)])
             }
-            className="aqua-ghost-wander pointer-events-none absolute top-[5%] z-[4] w-[64px]"
+            className="aqua-ghost-wander pointer-events-none absolute top-[5.5%] z-[1] w-[64px]"
           >
             <img
               src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/${ghostDex}.gif`}
@@ -591,7 +614,7 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
               className="aqua-pixelated w-full h-auto"
               style={{
                 transform: 'scaleX(-1)',
-                filter: 'drop-shadow(0 0 14px rgba(192,132,252,0.8))',
+                filter: 'grayscale(0.35) brightness(0.88) drop-shadow(0 0 10px rgba(192,132,252,0.55))',
               }}
             />
           </div>
@@ -631,6 +654,7 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
           timeOfDay={effectiveTime}
           floatingPropCount={settings.floatingPropCount}
           powerSaveMode={settings.powerSaveMode}
+          transparentSky
           parallaxRef={parallaxRef}
           waterLevelPctRef={waterLevelPctRef}
           backdropRef={backdropRef}
