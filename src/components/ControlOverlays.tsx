@@ -939,7 +939,7 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
             </div>
 
             <div className="mt-3.5 rounded-2xl border border-amber-300/25 bg-amber-500/10 p-3 text-[11px] leading-relaxed text-amber-100/90">
-              <div className="mb-1 font-black text-amber-300">📣 聯盟館長偷報更新</div>
+              <div className="mb-1 font-black text-amber-300">📣 道館館主偷報更新</div>
               <div>
                 <strong>最新：</strong>終於修好強化玻璃，但聽說太皮亂敲還是會裂開（別擔心，修建小匠半夜會扛著木頭偷偷修好）。也把躲在暗處的幽靈魚抓起來了，點空白處不會再憑空撈到魚！
               </div>
