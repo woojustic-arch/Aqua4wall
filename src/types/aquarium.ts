@@ -352,32 +352,32 @@ export const THEME_META: Record<
   { label: string; subtitle: string; badge: string }
 > = {
   dave_pixel: {
-    label: '陽光珊瑚礁',
+    label: '暮水鎮海域',
     subtitle: '清澈碧藍海域與溫暖焦散光束',
     badge: '🪸',
   },
   winds_waves: {
-    label: '熱帶潟湖海',
-    subtitle: '翠綠礁島、白沙淺灘與搖曳陽光',
+    label: '城都群島海域',
+    subtitle: '翠綠群島、白沙淺灘與活潑湧浪',
     badge: '🏝️',
   },
   abyss: {
-    label: '幽藍深海溝',
-    subtitle: '靜謐暗藍深淵與遠方神秘蓋歐卡',
+    label: '豐緣深淵',
+    subtitle: '靜謐暗藍海溝與沉睡傳說巨獸',
     badge: '🌌',
   },
   volcano: {
-    label: '深海火山',
-    subtitle: '海底熱泉煙囪、熔岩微光與神秘巨獸',
+    label: '神奧火山地帶',
+    subtitle: '海底熱泉煙囪、熔岩微光與巨獸',
     badge: '🌋',
   },
   aurora: {
-    label: '極光冰海',
+    label: '雙子島冰窟',
     subtitle: '極光絲帶、冰藍冰山與飄落細雪',
     badge: '🧊',
   },
   sakura: {
-    label: '櫻花溫泉溪',
+    label: '釜炎鎮秘泉',
     subtitle: '飄落櫻瓣、翡翠卵石與溫暖霧氣',
     badge: '🌸',
   },

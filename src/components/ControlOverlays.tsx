@@ -973,10 +973,10 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
             <div className="mt-3.5 rounded-2xl border border-amber-300/25 bg-amber-500/10 p-3 text-[11px] leading-relaxed text-amber-100/90">
               <div className="mb-1 font-black text-amber-300">📣 道館館主偷報更新</div>
               <div>
-                <strong>最新：</strong>新開放 <strong>極光冰海</strong>、<strong>櫻花溫泉溪</strong> 兩大秘境，還有熱帶潟湖與珊瑚礁的活潑浪花！左上角點一下就能直接換場景，寶可夢已擴充至 <strong>第一～第九世代（70 隻）</strong>，順便加上 <strong>30fps 省電模式</strong>（不怕手機發燙！）。
+                <strong>最新：</strong>六大海域正式以寶可夢官方地名掛牌（<strong>暮水鎮海域、城都群島海域、豐緣深淵、神奧火山地帶、雙子島冰窟、釜炎鎮秘泉</strong>），每個地區都有 <strong>2～3 隻隱藏傳說／彩蛋寶可夢</strong> 等你發現！
               </div>
               <div className="mt-1">
-                <strong>上一版：</strong>補水寶可夢正式輪班（加完水還會自己退鏡）；玻璃敲裂時旁邊的寶可夢真的會氣到爆筋 💢，別擔心，修建小匠半夜會扛木頭偷修好！
+                <strong>上一版：</strong>補水寶可夢大升級（蓄力＋叫聲＋招式台詞，點牠還會加速補水！），加上真實三層海浪與 <strong>5 級官方身高比例</strong>！
               </div>
             </div>
 
