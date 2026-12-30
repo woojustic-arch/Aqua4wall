@@ -350,19 +350,19 @@ export const THEME_META: Record<
   { label: string; subtitle: string; badge: string }
 > = {
   dave_pixel: {
-    label: '藍洞像素風',
-    subtitle: '《潛水員戴夫》深藍洞窟與動態焦散光影',
-    badge: '👾',
+    label: '陽光珊瑚礁',
+    subtitle: '清澈碧藍海域與溫暖焦散光束',
+    badge: '🪸',
   },
   winds_waves: {
-    label: '風與波群島海',
-    subtitle: '《寶可夢 風與波》清透碧藍海域與熱帶礁岩',
-    badge: '🌊',
+    label: '熱帶潟湖海',
+    subtitle: '翠綠礁島、白沙淺灘與搖曳陽光',
+    badge: '🏝️',
   },
   abyss: {
-    label: '發光深海秘境',
-    subtitle: '深淵古代神殿、發光水晶與幽暗海溝',
-    badge: '💎',
+    label: '幽藍深海溝',
+    subtitle: '靜謐暗藍深淵與遠方神秘蓋歐卡',
+    badge: '🌌',
   },
 };
 

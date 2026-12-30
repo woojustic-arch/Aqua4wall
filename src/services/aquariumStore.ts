@@ -16,8 +16,9 @@ const STORAGE_KEY_SETTINGS = 'aquawall_settings_v4';
 const STORAGE_KEY_META_MAP = 'aquawall_creature_meta_v1';
 const BROADCAST_CHANNEL_NAME = 'aquawall_realtime_sync';
 
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+const RAW_SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const SUPABASE_URL = RAW_SUPABASE_URL?.trim().replace(/\/rest\/v1\/?$/i, '').replace(/\/+$/, '');
+const SUPABASE_ANON_KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim();
 
 export const isSupabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 
@@ -247,6 +248,12 @@ function dataUrlToBlob(dataUrl: string): Blob {
   return new Blob([bytes], { type: mime });
 }
 
+export interface AddCreatureResult {
+  creature: Creature;
+  syncedToCloud: boolean;
+  cloudError?: string;
+}
+
 export async function addCreature(input: {
   name: string;
   imageDataUrl: string;
@@ -254,8 +261,9 @@ export async function addCreature(input: {
   size: CreatureSize;
   facingDirection: FacingDirection;
   growthHours: GrowthCurveHours;
-}): Promise<Creature> {
+}): Promise<AddCreatureResult> {
   const trimmedName = input.name.trim().slice(0, 12) || '深海小夥伴';
+  let cloudError: string | undefined;
 
   if (supabaseClient) {
     try {
@@ -276,6 +284,9 @@ export async function addCreature(input: {
           if (pubData?.publicUrl) {
             imageUrl = pubData.publicUrl;
           }
+        } else {
+          console.warn('[AquaWall Storage upload warning]', uploadError);
+          cloudError = `圖片儲存失敗: ${uploadError.message}`;
         }
       }
 
@@ -322,9 +333,16 @@ export async function addCreature(input: {
         growthHours: input.growthHours,
       };
       notifyLocalChange({ type: 'added', creature: created });
-      return created;
-    } catch {
-      // Fall through to local persistence if Supabase fails
+      return { creature: created, syncedToCloud: true };
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : typeof err === 'object' && err !== null && 'message' in err
+          ? String((err as { message: unknown }).message)
+          : String(err);
+      console.error('[AquaWall Supabase insert failed]', err);
+      cloudError = msg;
     }
   }
 
@@ -347,7 +365,11 @@ export async function addCreature(input: {
   const current = readLocalCreatures();
   writeLocalCreatures([...current, created]);
   notifyLocalChange({ type: 'added', creature: created });
-  return created;
+  return {
+    creature: created,
+    syncedToCloud: false,
+    cloudError: supabaseClient ? cloudError ?? '未知的雲端寫入錯誤' : '尚未設定 Supabase 連線',
+  };
 }
 
 export async function updateCreature(

@@ -56,6 +56,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({ onBackToWall }) => {
   const [growthHours, setGrowthHours] = useState<GrowthCurveHours>(24);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string>('');
+  const [cloudWarn, setCloudWarn] = useState<string>('');
 
   // Re-apply local chroma key smoothly when user drags slider or toggles auto-color
   useEffect(() => {
@@ -116,9 +117,10 @@ export const UploadPage: React.FC<UploadPageProps> = ({ onBackToWall }) => {
     if (!previewUrl) return;
     setSubmitting(true);
     setErrorMsg('');
+    setCloudWarn('');
 
     try {
-      await addCreature({
+      const result = await addCreature({
         name: name.trim() || `我的${MOVEMENT_MODES.find((m) => m.id === movementMode)?.animal ?? '寶可夢'}`,
         imageDataUrl: previewUrl,
         movementMode,
@@ -126,6 +128,9 @@ export const UploadPage: React.FC<UploadPageProps> = ({ onBackToWall }) => {
         facingDirection,
         growthHours,
       });
+      if (!result.syncedToCloud && result.cloudError) {
+        setCloudWarn(result.cloudError);
+      }
       setStep('done');
     } catch {
       setErrorMsg('送出失敗，請稍後再試。');
@@ -588,11 +593,18 @@ export const UploadPage: React.FC<UploadPageProps> = ({ onBackToWall }) => {
               </div>
 
               <h2 className="font-display text-2xl font-black text-emerald-600">
-                你的生物已經游進水族箱囉！
+                {cloudWarn ? '已暫存於此裝置' : '你的生物已經游進水族箱囉！'}
               </h2>
               <p className="mt-2 text-sm text-slate-600">
-                快抬頭看看大螢幕，找找看「<strong>{name || '你的可愛小生物'}</strong>」游到哪裡去了吧！
+                {cloudWarn
+                  ? `「${name || '你的可愛小生物'}」未能寫入 Supabase 雲端，請參考下方原因：`
+                  : <>快抬頭看看大螢幕，找找看「<strong>{name || '你的可愛小生物'}</strong>」游到哪裡去了吧！</>}
               </p>
+              {cloudWarn && (
+                <div className="mt-3 w-full rounded-2xl border border-amber-300 bg-amber-50 p-3 text-left text-xs font-bold break-all text-amber-800">
+                  ⚠️ 雲端同步錯誤：{cloudWarn}
+                </div>
+              )}
 
               <div className="mt-6 grid w-full grid-cols-1 gap-2.5">
                 <button

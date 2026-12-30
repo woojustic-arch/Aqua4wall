@@ -30,6 +30,7 @@ import {
   Save,
   Sparkles,
   Search,
+  Info,
 } from 'lucide-react';
 import {
   AquariumSettings,
@@ -99,6 +100,7 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
 }) => {
   const [manageOpen, setManageOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -140,7 +142,7 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
     }
   };
 
-  const anyPanelOpen = manageOpen || settingsOpen || qrOpen;
+  const anyPanelOpen = manageOpen || settingsOpen || qrOpen || infoOpen;
   const toolbarVisible = uiVisible || anyPanelOpen;
 
   return (
@@ -190,10 +192,23 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
           </ToolbarButton>
 
           <ToolbarButton
+            title="互動說明資訊"
+            active={infoOpen}
+            onClick={() => {
+              setManageOpen(false);
+              setSettingsOpen(false);
+              setInfoOpen((v) => !v);
+            }}
+          >
+            <Info className="h-4 w-4" />
+          </ToolbarButton>
+
+          <ToolbarButton
             title="功能設定"
             active={settingsOpen}
             onClick={() => {
               setManageOpen(false);
+              setInfoOpen(false);
               setSettingsOpen((v) => !v);
             }}
           >
@@ -788,15 +803,6 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
               </p>
             </section>
 
-            {/* Interaction Cheatsheet */}
-            <section className="rounded-2xl border border-white/10 bg-white/5 p-3 text-xs text-sky-100/85 space-y-1">
-              <div className="font-bold text-sky-300">🎮 經典互動說明</div>
-              <div>・點 <strong>水面上（天空）</strong>：丟下 1～2 顆寶可夢樹果</div>
-              <div>・點 <strong>水面下（空白處）</strong>：敲玻璃震動＋驚嚇散開</div>
-              <div>・<strong>點擊生物</strong>：開啟寶可夢圖鑑卡</div>
-              <div>・<strong>按住拖移</strong>：聽官方叫聲並換位置（拖到天空會跳水濺花！）</div>
-            </section>
-
             {/* Preview Dirty Tank */}
             <section>
               <button
@@ -817,6 +823,61 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Info / Interaction Guide Modal */}
+      {infoOpen && (
+        <div
+          className="fixed inset-0 z-[140] flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm"
+          onClick={() => setInfoOpen(false)}
+        >
+          <div
+            className="w-full max-w-sm rounded-3xl border border-sky-300/35 bg-slate-900/95 p-6 text-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-start justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-500/25 text-sky-300">
+                  <Info className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="font-display text-lg font-black text-sky-100">互動說明</h3>
+                  <p className="text-[11px] text-sky-200/70">親子水族館小技巧</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInfoOpen(false)}
+                className="rounded-full p-1.5 text-white/60 transition hover:bg-white/15 hover:text-white cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="space-y-2.5 text-sm text-sky-50/90">
+              <div className="rounded-2xl border border-white/10 bg-white/5 px-3.5 py-2.5">
+                🍓 <strong className="text-amber-300">點水面上（天空）</strong>：丟下 1～2 顆寶可夢樹果餵食，吃滿 2 顆會飽足休息喔！
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-white/5 px-3.5 py-2.5">
+                💥 <strong className="text-sky-300">點水面下（空白處）</strong>：敲玻璃產生 3 圈漣漪＋微震動，附近魚群會受驚散開。
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-white/5 px-3.5 py-2.5">
+                📖 <strong className="text-emerald-300">點擊生物</strong>：開啟寶可夢圖鑑卡查看介紹與成長進度。
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-white/5 px-3.5 py-2.5">
+                ✋ <strong className="text-pink-300">按住拖移</strong>：播放官方叫聲並移動位置，拖到天空放開會噗通跳水濺水花！
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setInfoOpen(false)}
+              className="mt-5 w-full rounded-xl bg-sky-500 py-2.5 text-sm font-bold text-white shadow-md transition hover:bg-sky-400 cursor-pointer"
+            >
+              知道了！
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* QR Code Modal */}
       {qrOpen && (
