@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AquariumScenery } from '../components/AquariumScenery';
+import { OceanCanvas, OceanCanvasHandle } from '../components/OceanCanvas';
 import { AquariumStage } from '../components/AquariumStage';
 import { ControlOverlays } from '../components/ControlOverlays';
 import { DirtyTankOverlay } from '../components/DirtyTankOverlay';
@@ -10,6 +10,8 @@ import {
   CreatureSize,
   FacingDirection,
   MovementMode,
+  TimeOfDay,
+  resolveTimeOfDay,
 } from '../types/aquarium';
 import {
   deleteCreature,
@@ -29,9 +31,13 @@ interface AquariumWallPageProps {
 
 export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUpload }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const oceanRef = useRef<OceanCanvasHandle>(null);
   const idleTimerRef = useRef<number | null>(null);
 
   const [settings, setSettings] = useState<AquariumSettings>(() => loadSettings());
+  const [effectiveTime, setEffectiveTime] = useState<TimeOfDay>(() =>
+    resolveTimeOfDay(loadSettings().timeMode)
+  );
   const [creatures, setCreatures] = useState<Creature[]>([]);
   const [newlyAddedId, setNewlyAddedId] = useState<string | null>(null);
   const [uiVisible, setUiVisible] = useState(true);
@@ -41,15 +47,25 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
   const { hasUpdate, reloadPage } = useVersionCheck();
   const isTankDirty = hasUpdate || previewDirty;
 
+  // Resolve auto/manual day & night and re-check every minute when on 'auto'
+  useEffect(() => {
+    setEffectiveTime(resolveTimeOfDay(settings.timeMode));
+    if (settings.timeMode !== 'auto') return;
+    const timer = window.setInterval(() => {
+      setEffectiveTime(resolveTimeOfDay('auto'));
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, [settings.timeMode]);
+
   // Sync audio engine state
   useEffect(() => {
     aquaAudio.setEnabled(settings.soundEnabled);
   }, [settings.soundEnabled]);
 
-  // Initial load + realtime subscription
+  // Initial load (with 2–3 random shinies!) + live Realtime subscription
   useEffect(() => {
     let mounted = true;
-    fetchCreatures().then((list) => {
+    fetchCreatures(true).then((list) => {
       if (mounted) setCreatures(list);
     });
 
@@ -68,7 +84,7 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
         setCreatures((prev) => prev.filter((c) => c.id !== id));
       },
       onReload: () => {
-        fetchCreatures().then((list) => setCreatures(list));
+        fetchCreatures(false).then((list) => setCreatures(list));
       },
     });
 
@@ -133,6 +149,11 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
     await toggleCreatureVisibility(id, visible);
   };
 
+  const handleToggleShiny = async (id: string, isShiny: boolean) => {
+    setCreatures((prev) => prev.map((c) => (c.id === id ? { ...c, isShiny } : c)));
+    await updateCreature(id, { isShiny });
+  };
+
   const handleUpdateCreature = async (
     id: string,
     patch: {
@@ -142,9 +163,7 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
       facingDirection?: FacingDirection;
     }
   ) => {
-    setCreatures((prev) =>
-      prev.map((c) => (c.id === id ? { ...c, ...patch } : c))
-    );
+    setCreatures((prev) => prev.map((c) => (c.id === id ? { ...c, ...patch } : c)));
     await updateCreature(id, patch);
   };
 
@@ -157,6 +176,10 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
     const samples = restoreSampleCreatures();
     setCreatures(samples);
   };
+
+  const handleTriggerSplash = useCallback((xPx: number, intensity = 1) => {
+    oceanRef.current?.triggerSplash(xPx, intensity);
+  }, []);
 
   const isPortraitFrame = settings.orientation === 'portrait';
 
@@ -173,25 +196,29 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
             : 'h-full w-full'
         }`}
       >
-        <AquariumScenery theme={settings.theme} timeOfDay={settings.timeOfDay} />
+        {/* Real-time HTML5 Canvas Ocean, Sky Surface, Islands, Message Bottle & Splashes */}
+        <OceanCanvas ref={oceanRef} theme={settings.theme} timeOfDay={effectiveTime} />
 
+        {/* Interactive Animated Pokémon & Hand-Drawn Creatures */}
         <AquariumStage
           creatures={creatures}
+          theme={settings.theme}
           showCreatures={settings.showCreatures}
           uiVisible={uiVisible}
           newlyAddedId={newlyAddedId}
           onClearNewId={() => setNewlyAddedId(null)}
           onUserInteract={resetIdleTimer}
+          onTriggerSplash={handleTriggerSplash}
         />
 
-        {/* Subtle Top-Left Brand Mark (auto-hides on idle) */}
+        {/* Brand Mark sits cleanly in the sky above the waterline */}
         <div
-          className={`pointer-events-none fixed top-4 left-4 z-30 flex items-center gap-2 rounded-full border border-white/20 bg-slate-900/35 px-3.5 py-1.5 backdrop-blur-md transition-all duration-500 ${
+          className={`pointer-events-none fixed top-3.5 left-4 z-30 flex items-center gap-2 rounded-full border border-white/30 bg-slate-950/35 px-3.5 py-1.5 backdrop-blur-md transition-all duration-500 ${
             uiVisible ? 'translate-y-0 opacity-100' : '-translate-y-3 opacity-0'
           }`}
         >
-          <span className="text-base">💎</span>
-          <span className="font-display text-sm font-black tracking-wide text-sky-100">
+          <span className="text-base">{settings.theme === 'dave_pixel' ? '👾' : '🌊'}</span>
+          <span className="font-display text-sm font-black tracking-wide text-white drop-shadow">
             AquaWall
           </span>
         </div>
@@ -203,9 +230,11 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
         isFullscreen={isFullscreen}
         onToggleFullscreen={handleToggleFullscreen}
         settings={settings}
+        effectiveTime={effectiveTime}
         onUpdateSettings={handleUpdateSettings}
         creatures={creatures}
         onToggleCreature={handleToggleCreature}
+        onToggleShiny={handleToggleShiny}
         onUpdateCreature={handleUpdateCreature}
         onDeleteCreature={handleDeleteCreature}
         onRestoreSamples={handleRestoreSamples}

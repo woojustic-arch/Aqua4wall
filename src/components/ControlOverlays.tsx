@@ -12,6 +12,7 @@ import {
   Trash2,
   Sun,
   Moon,
+  Clock,
   Volume2,
   VolumeX,
   Monitor,
@@ -26,6 +27,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Save,
+  Sparkles,
 } from 'lucide-react';
 import {
   AquariumSettings,
@@ -38,7 +40,10 @@ import {
   MovementMode,
   SIZE_META,
   THEME_META,
+  TimeMode,
+  TimeOfDay,
 } from '../types/aquarium';
+import { getCreatureSpriteUrls } from '../data/builtInCreatures';
 import { isSupabaseConfigured } from '../services/aquariumStore';
 
 interface ControlOverlaysProps {
@@ -46,9 +51,11 @@ interface ControlOverlaysProps {
   isFullscreen: boolean;
   onToggleFullscreen: () => void;
   settings: AquariumSettings;
+  effectiveTime: TimeOfDay;
   onUpdateSettings: (patch: Partial<AquariumSettings>) => void;
   creatures: Creature[];
   onToggleCreature: (id: string, visible: boolean) => void;
+  onToggleShiny: (id: string, isShiny: boolean) => void;
   onUpdateCreature: (
     id: string,
     patch: {
@@ -70,9 +77,11 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
   isFullscreen,
   onToggleFullscreen,
   settings,
+  effectiveTime,
   onUpdateSettings,
   creatures,
   onToggleCreature,
+  onToggleShiny,
   onUpdateCreature,
   onDeleteCreature,
   onRestoreSamples,
@@ -85,7 +94,6 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
   const [qrOpen, setQrOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  // Inline creature editor state
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
   const [editMode, setEditMode] = useState<MovementMode>('swimmer');
@@ -129,15 +137,15 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
 
   return (
     <>
-      {/* Top-Right Compact Translucent Toolbar */}
+      {/* Top-Right Toolbar (sits cleanly in the sky above the waterline!) */}
       <div
-        className={`fixed top-4 right-4 z-40 flex items-center gap-2 transition-all duration-500 ${
+        className={`fixed top-3.5 right-4 z-40 flex items-center gap-2 transition-all duration-500 ${
           toolbarVisible
             ? 'translate-y-0 opacity-100'
             : '-translate-y-3 pointer-events-none opacity-0'
         }`}
       >
-        <div className="flex items-center gap-1.5 rounded-full border border-white/25 bg-slate-900/45 p-1.5 shadow-xl backdrop-blur-md">
+        <div className="flex items-center gap-1.5 rounded-full border border-white/30 bg-slate-950/45 p-1.5 shadow-xl backdrop-blur-md">
           <ToolbarButton
             title={isFullscreen ? '退出全螢幕' : '全螢幕展示'}
             onClick={onToggleFullscreen}
@@ -178,11 +186,11 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
         </div>
       </div>
 
-      {/* Subtle Bottom-Left Scan Tip Badge (fades with idle) */}
+      {/* Bottom-Left Scan Tip Badge */}
       <button
         type="button"
         onClick={() => setQrOpen(true)}
-        className={`fixed bottom-4 left-4 z-30 flex items-center gap-2 rounded-full border border-white/25 bg-slate-900/45 px-3.5 py-2 text-xs font-bold text-white shadow-lg backdrop-blur-md transition-all duration-500 hover:bg-slate-900/65 cursor-pointer ${
+        className={`fixed bottom-4 left-4 z-30 flex items-center gap-2 rounded-full border border-white/25 bg-slate-950/55 px-3.5 py-2 text-xs font-bold text-white shadow-lg backdrop-blur-md transition-all duration-500 hover:bg-slate-900/75 cursor-pointer ${
           toolbarVisible ? 'translate-y-0 opacity-100' : 'translate-y-3 pointer-events-none opacity-0'
         }`}
       >
@@ -190,9 +198,18 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
         <span>掃碼畫魚放進水族箱</span>
       </button>
 
+      {/* Bottom-Right Subtle Interaction Hint */}
+      <div
+        className={`pointer-events-none fixed bottom-4 right-4 z-30 hidden rounded-full border border-white/20 bg-slate-950/45 px-3 py-1.5 text-[11px] font-medium text-sky-100/90 backdrop-blur-md transition-all duration-500 md:block ${
+          toolbarVisible ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'
+        }`}
+      >
+        點天空餵食 ・ 點水下敲玻璃 ・ 按住生物可拖移
+      </div>
+
       {/* Management Side Drawer */}
       <div
-        className={`fixed inset-y-0 right-0 z-50 w-full max-w-[360px] border-l border-white/20 bg-slate-900/85 text-white shadow-2xl backdrop-blur-xl transition-transform duration-300 ${
+        className={`fixed inset-y-0 right-0 z-50 w-full max-w-[380px] border-l border-white/20 bg-slate-900/90 text-white shadow-2xl backdrop-blur-xl transition-transform duration-300 ${
           manageOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
@@ -200,7 +217,9 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
           <div className="flex items-center justify-between border-b border-white/15 px-5 py-4">
             <div>
               <h2 className="font-display text-lg font-bold tracking-wide">生物管理清單</h2>
-              <p className="text-xs text-sky-200/80">目前共有 {creatures.length} 隻可愛海洋夥伴</p>
+              <p className="text-xs text-sky-200/80">
+                共 {creatures.length} 隻 ・ 點擊 ✨ 可切換色違
+              </p>
             </div>
             <button
               type="button"
@@ -226,11 +245,11 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
               className="flex items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20 cursor-pointer"
             >
               <RotateCcw className="h-4 w-4" />
-              重設範例
+              重抽色違＆重設
             </button>
           </div>
 
-          <div className="aqua-scroll flex-1 space-y-2.5 overflow-y-auto p-4">
+          <div className="aqua-scroll flex-1 space-y-2 overflow-y-auto p-3.5">
             {creatures.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-white/20 bg-white/5 p-6 text-center text-sm text-sky-100/75">
                 水族箱目前空空的喔！<br />點擊上方「顯示 QR Code」邀請大家一起畫魚吧。
@@ -239,6 +258,7 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
               creatures.map((creature) => {
                 const modeMeta = MOVEMENT_MODE_MAP[creature.movementMode];
                 const sizeMeta = SIZE_META[creature.size];
+                const sprites = getCreatureSpriteUrls(creature, settings.theme);
                 const isEditing = editingId === creature.id;
 
                 if (isEditing) {
@@ -250,9 +270,11 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
                       <div className="flex items-center gap-2.5">
                         <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-sky-950/70 p-1">
                           <img
-                            src={creature.imageUrl}
+                            src={sprites.primary}
                             alt={creature.name}
-                            className="max-h-full max-w-full object-contain"
+                            className={`max-h-full max-w-full object-contain ${
+                              sprites.isPixel ? 'aqua-pixelated' : ''
+                            }`}
                           />
                         </div>
                         <input
@@ -354,44 +376,63 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
                 return (
                   <div
                     key={creature.id}
-                    className={`flex items-center gap-2.5 rounded-2xl border p-2.5 transition ${
+                    className={`flex items-center gap-2 rounded-2xl border p-2 transition ${
                       creature.visible
                         ? 'border-white/15 bg-white/10'
-                        : 'border-white/10 bg-white/5 opacity-55'
+                        : 'border-white/10 bg-white/5 opacity-50'
                     }`}
                   >
-                    <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-xl bg-sky-950/60 p-1">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-sky-950/60 p-1">
                       <img
-                        src={creature.imageUrl}
+                        src={sprites.primary}
                         alt={creature.name}
-                        className="max-h-full max-w-full object-contain"
+                        onError={(e) => {
+                          e.currentTarget.src = sprites.fallback2;
+                        }}
+                        className={`max-h-full max-w-full object-contain ${
+                          sprites.isPixel ? 'aqua-pixelated' : ''
+                        }`}
                       />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="truncate font-bold text-white">{creature.name}</div>
+                      <div className="flex items-center gap-1 truncate text-sm font-bold text-white">
+                        {creature.isShiny && <span className="text-amber-300">✨</span>}
+                        <span className="truncate">{creature.name}</span>
+                      </div>
                       <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[10px] text-sky-200/85">
                         <span
                           className="rounded-full px-1.5 py-0.5 font-semibold text-slate-950"
                           style={{ backgroundColor: modeMeta.accentColor }}
                         >
-                          {modeMeta.animal}
+                          {modeMeta.label}
                         </span>
                         <span className="rounded-full bg-white/15 px-1.5 py-0.5 font-bold">
                           {sizeMeta.shortLabel}
                         </span>
-                        <span className="rounded-full bg-white/10 px-1.5 py-0.5 font-semibold">
-                          {creature.facingDirection === 'left' ? '⬅左' : '右➡'}
-                        </span>
                       </div>
                     </div>
                     <div className="flex items-center gap-0.5">
+                      {creature.dexId && (
+                        <button
+                          type="button"
+                          title={creature.isShiny ? '切換為一般色' : '切換為色違 ✨'}
+                          onClick={() => onToggleShiny(creature.id, !creature.isShiny)}
+                          className={`rounded-lg p-1.5 transition cursor-pointer ${
+                            creature.isShiny
+                              ? 'bg-amber-400/25 text-amber-300 hover:bg-amber-400/40'
+                              : 'text-white/45 hover:bg-white/15 hover:text-amber-200'
+                          }`}
+                        >
+                          <Sparkles className="h-3.5 w-3.5" />
+                        </button>
+                      )}
                       <button
                         type="button"
                         title="編輯設定"
                         onClick={() => startEdit(creature)}
                         className="rounded-lg p-1.5 text-sky-300 transition hover:bg-sky-500/25 hover:text-sky-100 cursor-pointer"
                       >
-                        <Pencil className="h-4 w-4" />
+                        <Pencil className="h-3.5 w-3.5" />
                       </button>
                       <button
                         type="button"
@@ -400,9 +441,9 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
                         className="rounded-lg p-1.5 text-white/80 transition hover:bg-white/15 hover:text-white cursor-pointer"
                       >
                         {creature.visible ? (
-                          <Eye className="h-4 w-4" />
+                          <Eye className="h-3.5 w-3.5" />
                         ) : (
-                          <EyeOff className="h-4 w-4" />
+                          <EyeOff className="h-3.5 w-3.5" />
                         )}
                       </button>
                       <button
@@ -411,7 +452,7 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
                         onClick={() => onDeleteCreature(creature.id)}
                         className="rounded-lg p-1.5 text-rose-300 transition hover:bg-rose-500/25 hover:text-rose-200 cursor-pointer"
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
                   </div>
@@ -425,7 +466,7 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
               {isSupabaseConfigured ? (
                 <>
                   <Cloud className="h-3.5 w-3.5 text-emerald-300" />
-                  已連線 Supabase 即時同步
+                  已連線 Supabase 跨裝置即時同步
                 </>
               ) : (
                 <>
@@ -440,7 +481,7 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
 
       {/* Settings Drawer */}
       <div
-        className={`fixed inset-y-0 right-0 z-50 w-full max-w-[340px] border-l border-white/20 bg-slate-900/85 text-white shadow-2xl backdrop-blur-xl transition-transform duration-300 ${
+        className={`fixed inset-y-0 right-0 z-50 w-full max-w-[350px] border-l border-white/20 bg-slate-900/90 text-white shadow-2xl backdrop-blur-xl transition-transform duration-300 ${
           settingsOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
@@ -456,10 +497,10 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
             </button>
           </div>
 
-          <div className="aqua-scroll flex-1 space-y-6 overflow-y-auto p-5">
+          <div className="aqua-scroll flex-1 space-y-5 overflow-y-auto p-5">
             {/* Sound Toggle */}
             <section>
-              <h3 className="mb-2.5 text-xs font-bold tracking-wider text-sky-200/80 uppercase">
+              <h3 className="mb-2 text-xs font-bold tracking-wider text-sky-200/80 uppercase">
                 音效設定
               </h3>
               <button
@@ -478,9 +519,9 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
                     <VolumeX className="h-5 w-5 text-white/60" />
                   )}
                   <div>
-                    <div className="text-sm font-bold">氣泡音效與背景白噪音</div>
+                    <div className="text-sm font-bold">水花、敲玻璃與泡泡音效</div>
                     <div className="text-xs text-sky-100/70">
-                      {settings.soundEnabled ? '已開啟互動泡泡音' : '目前為靜音模式'}
+                      {settings.soundEnabled ? '已開啟互動音效' : '目前為靜音模式'}
                     </div>
                   </div>
                 </div>
@@ -494,48 +535,51 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
               </button>
             </section>
 
-            {/* Day / Night */}
+            {/* Day / Night (Auto / Day / Night) */}
             <section>
-              <h3 className="mb-2.5 text-xs font-bold tracking-wider text-sky-200/80 uppercase">
-                時間光影
-              </h3>
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => onUpdateSettings({ timeOfDay: 'day' })}
-                  className={`flex flex-col items-center gap-1.5 rounded-2xl border p-3.5 transition cursor-pointer ${
-                    settings.timeOfDay === 'day'
-                      ? 'border-amber-300 bg-amber-400/25 text-amber-100 shadow-lg'
-                      : 'border-white/15 bg-white/10 text-white/80 hover:bg-white/15'
-                  }`}
-                >
-                  <Sun className="h-6 w-6 text-amber-300" />
-                  <span className="text-sm font-bold">白天模式</span>
-                  <span className="text-[11px] opacity-80">陽光灑落淺海</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onUpdateSettings({ timeOfDay: 'night' })}
-                  className={`flex flex-col items-center gap-1.5 rounded-2xl border p-3.5 transition cursor-pointer ${
-                    settings.timeOfDay === 'night'
-                      ? 'border-indigo-300 bg-indigo-500/30 text-indigo-100 shadow-lg'
-                      : 'border-white/15 bg-white/10 text-white/80 hover:bg-white/15'
-                  }`}
-                >
-                  <Moon className="h-6 w-6 text-indigo-200" />
-                  <span className="text-sm font-bold">黑夜模式</span>
-                  <span className="text-[11px] opacity-80">微光深海夜遊</span>
-                </button>
+              <div className="mb-2 flex items-center justify-between">
+                <h3 className="text-xs font-bold tracking-wider text-sky-200/80 uppercase">
+                  時間光影
+                </h3>
+                <span className="text-[11px] text-sky-300">
+                  目前：{effectiveTime === 'day' ? '☀️ 白天' : '🌙 黑夜'}
+                </span>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {(
+                  [
+                    { id: 'auto', label: '自動', icon: Clock },
+                    { id: 'day', label: '白天', icon: Sun },
+                    { id: 'night', label: '黑夜', icon: Moon },
+                  ] as Array<{ id: TimeMode; label: string; icon: React.ComponentType<{ className?: string }> }>
+                ).map(({ id, label, icon: Icon }) => {
+                  const active = settings.timeMode === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => onUpdateSettings({ timeMode: id })}
+                      className={`flex flex-col items-center gap-1 rounded-2xl border p-2.5 transition cursor-pointer ${
+                        active
+                          ? 'border-amber-300 bg-amber-400/25 text-amber-100 shadow-md'
+                          : 'border-white/15 bg-white/10 text-white/80 hover:bg-white/15'
+                      }`}
+                    >
+                      <Icon className="h-5 w-5" />
+                      <span className="text-xs font-bold">{label}</span>
+                    </button>
+                  );
+                })}
               </div>
             </section>
 
-            {/* Aquarium Themes */}
+            {/* 3 Cohesive Ocean Visual Styles */}
             <section>
-              <h3 className="mb-2.5 text-xs font-bold tracking-wider text-sky-200/80 uppercase">
-                水族箱造景主題
+              <h3 className="mb-2 text-xs font-bold tracking-wider text-sky-200/80 uppercase">
+                整體海洋風格
               </h3>
               <div className="space-y-2">
-                {(['coral', 'shipwreck', 'kelp'] as AquariumTheme[]).map((key) => {
+                {(['dave_pixel', 'winds_waves', 'abyss'] as AquariumTheme[]).map((key) => {
                   const meta = THEME_META[key];
                   const active = settings.theme === key;
                   return (
@@ -543,7 +587,7 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
                       key={key}
                       type="button"
                       onClick={() => onUpdateSettings({ theme: key })}
-                      className={`flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left transition cursor-pointer ${
+                      className={`flex w-full items-center gap-3 rounded-2xl border px-3.5 py-3 text-left transition cursor-pointer ${
                         active
                           ? 'border-teal-300 bg-teal-500/25 shadow-md'
                           : 'border-white/15 bg-white/10 hover:bg-white/15'
@@ -552,7 +596,7 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
                       <span className="text-2xl">{meta.badge}</span>
                       <div className="flex-1">
                         <div className="text-sm font-bold">{meta.label}</div>
-                        <div className="text-xs text-sky-100/75">{meta.subtitle}</div>
+                        <div className="text-[11px] text-sky-100/75">{meta.subtitle}</div>
                       </div>
                       {active && (
                         <span className="h-2.5 w-2.5 rounded-full bg-teal-300 shadow-[0_0_8px_#5eead4]" />
@@ -565,14 +609,14 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
 
             {/* Orientation Toggle */}
             <section>
-              <h3 className="mb-2.5 text-xs font-bold tracking-wider text-sky-200/80 uppercase">
+              <h3 className="mb-2 text-xs font-bold tracking-wider text-sky-200/80 uppercase">
                 螢幕方向與構圖
               </h3>
               <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   onClick={() => onUpdateSettings({ orientation: 'landscape' })}
-                  className={`flex flex-col items-center gap-1.5 rounded-2xl border p-3 transition cursor-pointer ${
+                  className={`flex flex-col items-center gap-1 rounded-2xl border p-3 transition cursor-pointer ${
                     settings.orientation === 'landscape'
                       ? 'border-sky-300 bg-sky-500/30'
                       : 'border-white/15 bg-white/10 hover:bg-white/15'
@@ -584,7 +628,7 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
                 <button
                   type="button"
                   onClick={() => onUpdateSettings({ orientation: 'portrait' })}
-                  className={`flex flex-col items-center gap-1.5 rounded-2xl border p-3 transition cursor-pointer ${
+                  className={`flex flex-col items-center gap-1 rounded-2xl border p-3 transition cursor-pointer ${
                     settings.orientation === 'portrait'
                       ? 'border-sky-300 bg-sky-500/30'
                       : 'border-white/15 bg-white/10 hover:bg-white/15'
@@ -596,11 +640,16 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
               </div>
             </section>
 
-            {/* Preview Dirty Tank / Water Change Alert */}
+            {/* Interaction Cheatsheet */}
+            <section className="rounded-2xl border border-white/10 bg-white/5 p-3 text-xs text-sky-100/85 space-y-1">
+              <div className="font-bold text-sky-300">🎮 經典互動說明</div>
+              <div>・點 <strong>水面上（天空）</strong>：撒飼料，生物聚集搶食</div>
+              <div>・點 <strong>水面下（空白處）</strong>：敲玻璃，周圍生物驚嚇散開</div>
+              <div>・<strong>按住拖移生物</strong>：抓起換位置（拖到天空放開會跳水濺花！）</div>
+            </section>
+
+            {/* Preview Dirty Tank */}
             <section>
-              <h3 className="mb-2.5 text-xs font-bold tracking-wider text-sky-200/80 uppercase">
-                換水提醒預覽
-              </h3>
               <button
                 type="button"
                 onClick={() => {
@@ -633,7 +682,9 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
             <div className="flex items-start justify-between">
               <div className="text-left">
                 <h3 className="font-display text-xl font-black text-sky-700">掃碼畫出你的海洋夥伴</h3>
-                <p className="mt-1 text-xs text-slate-500">使用手機相機掃描，上傳手繪圖立即游進水族箱</p>
+                <p className="mt-1 text-xs text-slate-500">
+                  手機掃描上傳手繪圖，大螢幕立刻跳水登場！
+                </p>
               </div>
               <button
                 type="button"
@@ -694,9 +745,7 @@ const ToolbarButton: React.FC<ToolbarButtonProps> = ({ title, active, onClick, c
     aria-label={title}
     onClick={onClick}
     className={`flex h-9 min-w-[36px] items-center justify-center rounded-full px-2.5 text-white transition cursor-pointer ${
-      active
-        ? 'bg-sky-400 text-slate-950 shadow-md'
-        : 'hover:bg-white/20'
+      active ? 'bg-sky-400 text-slate-950 shadow-md' : 'hover:bg-white/20'
     }`}
   >
     {children}

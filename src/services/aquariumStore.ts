@@ -6,11 +6,12 @@ import {
   DEFAULT_SETTINGS,
   FacingDirection,
   MovementMode,
+  TimeMode,
 } from '../types/aquarium';
-import { createSampleCreatures } from '../data/builtInCreatures';
+import { createSampleCreatures, randomizePresetShiniesOnLoad } from '../data/builtInCreatures';
 
-const STORAGE_KEY_CREATURES = 'aquawall_creatures_v3';
-const STORAGE_KEY_SETTINGS = 'aquawall_settings_v2';
+const STORAGE_KEY_CREATURES = 'aquawall_creatures_v4';
+const STORAGE_KEY_SETTINGS = 'aquawall_settings_v3';
 const STORAGE_KEY_FACING_MAP = 'aquawall_facing_map_v1';
 const BROADCAST_CHANNEL_NAME = 'aquawall_realtime_sync';
 
@@ -92,6 +93,7 @@ function readLocalCreatures(): Creature[] {
       ...(c as Creature),
       facingDirection: c.facingDirection === 'left' ? 'left' : 'right',
       visible: c.visible ?? true,
+      isShiny: Boolean(c.isShiny),
     }));
   } catch {
     return createSampleCreatures();
@@ -110,7 +112,23 @@ export function loadSettings(): AquariumSettings {
   try {
     const raw = localStorage.getItem(STORAGE_KEY_SETTINGS);
     if (!raw) return { ...DEFAULT_SETTINGS };
-    return { ...DEFAULT_SETTINGS, ...(JSON.parse(raw) as Partial<AquariumSettings>) };
+    const parsed = JSON.parse(raw) as Partial<AquariumSettings> & { timeOfDay?: 'day' | 'night' };
+    const validThemes = ['dave_pixel', 'winds_waves', 'abyss'];
+    const theme = parsed.theme && validThemes.includes(parsed.theme) ? parsed.theme : DEFAULT_SETTINGS.theme;
+    const validTimeModes: TimeMode[] = ['auto', 'day', 'night'];
+    const timeMode: TimeMode =
+      parsed.timeMode && validTimeModes.includes(parsed.timeMode)
+        ? parsed.timeMode
+        : parsed.timeOfDay
+        ? parsed.timeOfDay
+        : DEFAULT_SETTINGS.timeMode;
+    return {
+      soundEnabled: parsed.soundEnabled ?? DEFAULT_SETTINGS.soundEnabled,
+      timeMode,
+      theme,
+      orientation: parsed.orientation === 'portrait' ? 'portrait' : 'landscape',
+      showCreatures: parsed.showCreatures ?? DEFAULT_SETTINGS.showCreatures,
+    };
   } catch {
     return { ...DEFAULT_SETTINGS };
   }
@@ -131,14 +149,27 @@ function getBroadcastChannel(): BroadcastChannel | null {
   return new BroadcastChannel(BROADCAST_CHANNEL_NAME);
 }
 
-function notifyLocalChange(event: { type: 'added' | 'updated' | 'deleted' | 'reload'; creature?: Creature; id?: string }) {
+function notifyLocalChange(event: {
+  type: 'added' | 'updated' | 'deleted' | 'reload';
+  creature?: Creature;
+  id?: string;
+}) {
   const ch = getBroadcastChannel();
   if (!ch) return;
   ch.postMessage(event);
   ch.close();
 }
 
-export async function fetchCreatures(): Promise<Creature[]> {
+/**
+ * Fetches creatures for the main display wall:
+ * - Always includes all 32 Gen 1 Water-type presets (with 2–3 fresh random shinies per page load!)
+ * - Merges all user-uploaded creatures from Supabase (so phone uploads sync live to home TV!)
+ */
+export async function fetchCreatures(randomizeShinies = false): Promise<Creature[]> {
+  const localPresets = randomizeShinies
+    ? randomizePresetShiniesOnLoad(createSampleCreatures())
+    : readLocalCreatures().filter((c) => c.isSample);
+
   if (supabaseClient) {
     try {
       const { data, error } = await supabaseClient
@@ -147,15 +178,20 @@ export async function fetchCreatures(): Promise<Creature[]> {
         .order('created_at', { ascending: true });
 
       if (error) throw error;
-      if (data && data.length > 0) {
-        return (data as SupabaseCreatureRow[]).map(mapRowToCreature);
-      }
-      return createSampleCreatures();
+      const remoteRows = ((data ?? []) as SupabaseCreatureRow[]).map(mapRowToCreature);
+      const remoteUploads = remoteRows.filter((r) => !r.isSample);
+      const remotePresets = remoteRows.filter((r) => r.isSample);
+
+      const basePresets = remotePresets.length > 0 ? remotePresets : localPresets;
+      return [...basePresets, ...remoteUploads];
     } catch {
-      return readLocalCreatures();
+      const fallback = readLocalCreatures();
+      return randomizeShinies ? randomizePresetShiniesOnLoad(fallback) : fallback;
     }
   }
-  return readLocalCreatures();
+
+  const localList = readLocalCreatures();
+  return randomizeShinies ? randomizePresetShiniesOnLoad(localList) : localList;
 }
 
 function dataUrlToBlob(dataUrl: string): Blob {
@@ -184,7 +220,6 @@ export async function addCreature(input: {
       const id = crypto.randomUUID();
       let imageUrl = input.imageDataUrl;
 
-      // Upload transparent PNG to Supabase Storage bucket `creatures`
       if (input.imageDataUrl.startsWith('data:image/')) {
         const blob = dataUrlToBlob(input.imageDataUrl);
         const filePath = `${id}.png`;
@@ -204,7 +239,6 @@ export async function addCreature(input: {
 
       saveFacingOverride(id, input.facingDirection);
 
-      // Try inserting with facing_direction; gracefully retry without it if schema hasn't added the column yet
       let insertRes = await supabaseClient
         .from('creatures')
         .insert({
@@ -273,6 +307,7 @@ export async function updateCreature(
     movementMode?: MovementMode;
     size?: CreatureSize;
     facingDirection?: FacingDirection;
+    isShiny?: boolean;
     visible?: boolean;
   }
 ): Promise<void> {
@@ -315,6 +350,7 @@ export async function updateCreature(
       ...(patch.movementMode !== undefined ? { movementMode: patch.movementMode } : {}),
       ...(patch.size !== undefined ? { size: patch.size } : {}),
       ...(patch.facingDirection !== undefined ? { facingDirection: patch.facingDirection } : {}),
+      ...(patch.isShiny !== undefined ? { isShiny: patch.isShiny } : {}),
       ...(patch.visible !== undefined ? { visible: patch.visible } : {}),
     };
   });
@@ -323,19 +359,7 @@ export async function updateCreature(
 }
 
 export async function toggleCreatureVisibility(id: string, visible: boolean): Promise<void> {
-  if (supabaseClient && !id.startsWith('sample-') && !id.startsWith('local-')) {
-    try {
-      await supabaseClient.from('creatures').update({ is_visible: visible }).eq('id', id);
-      return;
-    } catch {
-      // fallback local
-    }
-  }
-
-  const current = readLocalCreatures();
-  const updated = current.map((c) => (c.id === id ? { ...c, visible } : c));
-  writeLocalCreatures(updated);
-  notifyLocalChange({ type: 'reload' });
+  await updateCreature(id, { visible });
 }
 
 export async function deleteCreature(id: string): Promise<void> {
@@ -370,7 +394,6 @@ export function subscribeToCreatures(callbacks: {
 }): () => void {
   const cleanups: Array<() => void> = [];
 
-  // 1. Local multi-tab BroadcastChannel sync (instant local demo!)
   const channel = getBroadcastChannel();
   if (channel) {
     channel.onmessage = (e) => {
@@ -387,14 +410,12 @@ export function subscribeToCreatures(callbacks: {
     cleanups.push(() => channel.close());
   }
 
-  // 2. Fallback storage event across tabs
   const storageHandler = (e: StorageEvent) => {
     if (e.key === STORAGE_KEY_CREATURES) callbacks.onReload();
   };
   window.addEventListener('storage', storageHandler);
   cleanups.push(() => window.removeEventListener('storage', storageHandler));
 
-  // 3. Supabase Realtime subscription (production multi-device sync!)
   if (supabaseClient) {
     const sub = supabaseClient
       .channel('aquawall-creatures-realtime')

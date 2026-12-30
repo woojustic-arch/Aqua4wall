@@ -1,13 +1,72 @@
-import { Creature, CreatureSize, FacingDirection, MovementMode } from '../types/aquarium';
+import {
+  AquariumTheme,
+  Creature,
+  CreatureSize,
+  FacingDirection,
+  MovementMode,
+  THEME_META,
+} from '../types/aquarium';
 
 /**
- * Official high-resolution transparent artwork from PokéAPI sprites repository.
+ * Gen 5 Black & White animated pixel GIFs — crisp, lively, perfect for 《潛水員戴夫》藍洞像素風.
  */
-export function getPokemonArtworkUrl(dexId: number): string {
-  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${dexId}.png`;
+export function getPixelAnimatedUrl(dexId: number, shiny = false): string {
+  const shinyPath = shiny ? 'shiny/' : '';
+  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/${shinyPath}${dexId}.gif`;
 }
 
-// Placeholder coral SVG (used for the future coral category icon in the upload picker)
+/**
+ * Pokémon Showdown 3D animated GIFs — smooth swimming & floating models for 風與波 & 發光深海秘境.
+ */
+export function getShowdownAnimatedUrl(dexId: number, shiny = false): string {
+  const shinyPath = shiny ? 'shiny/' : '';
+  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/${shinyPath}${dexId}.gif`;
+}
+
+/**
+ * Official high-resolution transparent artwork (fallback if GIF fails).
+ */
+export function getPokemonArtworkUrl(dexId: number, shiny = false): string {
+  const shinyPath = shiny ? 'shiny/' : '';
+  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${shinyPath}${dexId}.png`;
+}
+
+/**
+ * Returns the ideal animated sprite URL + fallback chain for a given creature & theme.
+ */
+export function getCreatureSpriteUrls(
+  creature: Creature,
+  theme: AquariumTheme
+): { primary: string; fallback1: string; fallback2: string; isPixel: boolean } {
+  if (!creature.dexId) {
+    return {
+      primary: creature.imageUrl,
+      fallback1: creature.imageUrl,
+      fallback2: creature.imageUrl,
+      isPixel: theme === 'dave_pixel',
+    };
+  }
+
+  const shiny = Boolean(creature.isShiny);
+  const usePixel = THEME_META[theme].spriteMode === 'pixel';
+
+  if (usePixel) {
+    return {
+      primary: getPixelAnimatedUrl(creature.dexId, shiny),
+      fallback1: getShowdownAnimatedUrl(creature.dexId, shiny),
+      fallback2: getPokemonArtworkUrl(creature.dexId, shiny),
+      isPixel: true,
+    };
+  }
+
+  return {
+    primary: getShowdownAnimatedUrl(creature.dexId, shiny),
+    fallback1: getPixelAnimatedUrl(creature.dexId, shiny),
+    fallback2: getPokemonArtworkUrl(creature.dexId, shiny),
+    isPixel: false,
+  };
+}
+
 function svgToDataUrl(svg: string): string {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.trim())}`;
 }
@@ -29,16 +88,16 @@ const CLEANER_ICON_SVG = svgToDataUrl(`
 `);
 
 export const MODE_ICON_SVG: Record<MovementMode, string> = {
-  swimmer: getPokemonArtworkUrl(129),       // 鯉魚王
-  jellyfish: getPokemonArtworkUrl(72),      // 瑪瑙水母
-  ray: getPokemonArtworkUrl(131),           // 拉普拉斯
-  serpent: getPokemonArtworkUrl(130),       // 暴鯉龍
-  seahorse: getPokemonArtworkUrl(116),      // 墨海馬
-  shrimp: getPokemonArtworkUrl(138),        // 菊石獸
-  bottom_crawler: getPokemonArtworkUrl(98), // 大鉗蟹
-  starfish: getPokemonArtworkUrl(120),      // 海星星
-  glass_cleaner: CLEANER_ICON_SVG,          // 清潔魚
-  coral: CORAL_ICON_SVG,                    // 珊瑚類（預留給未來珊瑚寶可夢）
+  swimmer: getPokemonArtworkUrl(129),
+  jellyfish: getPokemonArtworkUrl(72),
+  ray: getPokemonArtworkUrl(131),
+  serpent: getPokemonArtworkUrl(130),
+  seahorse: getPokemonArtworkUrl(116),
+  shrimp: getPokemonArtworkUrl(138),
+  bottom_crawler: getPokemonArtworkUrl(98),
+  starfish: getPokemonArtworkUrl(120),
+  glass_cleaner: CLEANER_ICON_SVG,
+  coral: CORAL_ICON_SVG,
 };
 
 interface Gen1WaterPreset {
@@ -105,10 +164,22 @@ const GEN1_WATER_POKEMON: Gen1WaterPreset[] = [
 
 export function createSampleCreatures(): Creature[] {
   const now = new Date().toISOString();
-  return GEN1_WATER_POKEMON.map((p) => ({
+
+  // Pick 2–3 random shinies each time the page loads fresh!
+  const shinyCount = Math.random() > 0.45 ? 3 : 2;
+  const indices = Array.from({ length: GEN1_WATER_POKEMON.length }, (_, i) => i);
+  for (let i = indices.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [indices[i], indices[j]] = [indices[j], indices[i]];
+  }
+  const shinySet = new Set(indices.slice(0, shinyCount));
+
+  return GEN1_WATER_POKEMON.map((p, idx) => ({
     id: `sample-pkmn-${p.dexId}`,
+    dexId: p.dexId,
+    isShiny: shinySet.has(idx),
     name: p.name,
-    imageUrl: getPokemonArtworkUrl(p.dexId),
+    imageUrl: getPixelAnimatedUrl(p.dexId, shinySet.has(idx)),
     movementMode: p.movementMode,
     size: p.size,
     facingDirection: p.facingDirection,
@@ -116,4 +187,29 @@ export function createSampleCreatures(): Creature[] {
     isSample: true,
     createdAt: now,
   }));
+}
+
+/**
+ * Ensures preset creatures receive 2–3 fresh random shinies on every page load
+ * while preserving user-uploaded creatures & visibility.
+ */
+export function randomizePresetShiniesOnLoad(list: Creature[]): Creature[] {
+  const presetIndices = list
+    .map((c, idx) => (c.isSample && c.dexId ? idx : -1))
+    .filter((idx) => idx >= 0);
+
+  if (presetIndices.length === 0) return list;
+
+  const shinyCount = Math.min(presetIndices.length, Math.random() > 0.45 ? 3 : 2);
+  const shuffled = [...presetIndices];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  const shinySet = new Set(shuffled.slice(0, shinyCount));
+
+  return list.map((c, idx) => {
+    if (!c.isSample || !c.dexId) return c;
+    return { ...c, isShiny: shinySet.has(idx) };
+  });
 }

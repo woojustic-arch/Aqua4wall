@@ -12,7 +12,18 @@ export type MovementMode =
 
 export type CreatureSize = 'S' | 'M' | 'L';
 
-export type AquariumTheme = 'coral' | 'shipwreck' | 'kelp';
+/**
+ * 3 distinct cinematic ocean styles:
+ * - dave_pixel: 《潛水員戴夫》藍洞像素風 (default, Gen 5 animated pixel GIFs + auto-pixelated uploads)
+ * - winds_waves: 《寶可夢 風與波》陽光清透海域 (Showdown 3D animated GIFs)
+ * - abyss: 發光深海秘境 (Showdown 3D animated GIFs + bioluminescent abyss)
+ */
+export type AquariumTheme = 'dave_pixel' | 'winds_waves' | 'abyss';
+
+/**
+ * Time mode supports automatic device-clock day/night or manual override.
+ */
+export type TimeMode = 'auto' | 'day' | 'night';
 
 export type TimeOfDay = 'day' | 'night';
 
@@ -24,6 +35,8 @@ export interface Creature {
   id: string;
   name: string;
   imageUrl: string;
+  dexId?: number;
+  isShiny?: boolean;
   movementMode: MovementMode;
   size: CreatureSize;
   facingDirection: FacingDirection;
@@ -34,7 +47,7 @@ export interface Creature {
 
 export interface AquariumSettings {
   soundEnabled: boolean;
-  timeOfDay: TimeOfDay;
+  timeMode: TimeMode;
   theme: AquariumTheme;
   orientation: ScreenOrientation;
   showCreatures: boolean;
@@ -48,6 +61,8 @@ export interface MovementModeMeta {
   description: string;
   accentColor: string;
 }
+
+export const WATERLINE_RATIO = 0.17; // Top 17% is open sky above the water surface
 
 export const MOVEMENT_MODES: MovementModeMeta[] = [
   {
@@ -80,7 +95,7 @@ export const MOVEMENT_MODES: MovementModeMeta[] = [
     animal: '暴鯉龍',
     zoneLabel: '中上深層海域',
     description: '蛇形長波浪悠長推進，威嚴巡視深海領地',
-    accentColor: '#2563eb',
+    accentColor: '#60a5fa',
   },
   {
     id: 'seahorse',
@@ -88,7 +103,7 @@ export const MOVEMENT_MODES: MovementModeMeta[] = [
     animal: '墨海馬',
     zoneLabel: '中層／海藻旁',
     description: '身體保持直立微傾，小幅度上下浮動與慢速平移',
-    accentColor: '#60a5fa',
+    accentColor: '#38bdf8',
   },
   {
     id: 'shrimp',
@@ -148,50 +163,59 @@ export const SIZE_META: Record<
     label: '小',
     shortLabel: 'S',
     speedHint: '輕快靈活・游速較快',
-    scale: 0.68,
+    scale: 0.72,
     speedMultiplier: 1.28,
   },
   M: {
     label: '中',
     shortLabel: 'M',
     speedHint: '節奏適中・優雅平穩',
-    scale: 0.9,
+    scale: 0.94,
     speedMultiplier: 1.0,
   },
   L: {
     label: '大',
     shortLabel: 'L',
     speedHint: '沉穩大方・游速較慢',
-    scale: 1.22,
-    speedMultiplier: 0.72,
+    scale: 1.25,
+    speedMultiplier: 0.74,
   },
 };
 
 export const THEME_META: Record<
   AquariumTheme,
-  { label: string; subtitle: string; badge: string }
+  { label: string; subtitle: string; badge: string; spriteMode: 'pixel' | '3d' }
 > = {
-  coral: {
-    label: '豐緣珊瑚深谷',
-    subtitle: '層次深邃的藍海峽谷與發光海晶',
-    badge: '💎',
+  dave_pixel: {
+    label: '藍洞像素風',
+    subtitle: '《潛水員戴夫》HD-2D 像素生物與動態光影',
+    badge: '👾',
+    spriteMode: 'pixel',
   },
-  shipwreck: {
-    label: '古代神殿遺跡',
-    subtitle: '沉沒石柱、古老木船與深海寶藏',
-    badge: '🏛️',
-  },
-  kelp: {
-    label: '海藻幽谷森林',
-    subtitle: '伸向深淵的翠綠巨型海帶秘境',
+  winds_waves: {
+    label: '風與波群島海',
+    subtitle: '《寶可夢 風與波》清透陽光海域與 3D 動畫',
     badge: '🌊',
+    spriteMode: '3d',
+  },
+  abyss: {
+    label: '發光深海秘境',
+    subtitle: '深淵水晶神殿、發光浮游生物與 3D 動畫',
+    badge: '💎',
+    spriteMode: '3d',
   },
 };
 
 export const DEFAULT_SETTINGS: AquariumSettings = {
   soundEnabled: true,
-  timeOfDay: 'day',
-  theme: 'coral',
+  timeMode: 'auto',
+  theme: 'dave_pixel',
   orientation: 'landscape',
   showCreatures: true,
 };
+
+export function resolveTimeOfDay(mode: TimeMode): TimeOfDay {
+  if (mode === 'day' || mode === 'night') return mode;
+  const hour = new Date().getHours();
+  return hour >= 6 && hour < 18 ? 'day' : 'night';
+}
