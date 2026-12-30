@@ -86,6 +86,7 @@ interface AquariumStageProps {
   newlyAddedId: string | null;
   findGameActive: boolean;
   transitionTrigger: number;
+  isTransitioning: boolean;
   onToggleFindGame: () => void;
   parallaxRef: React.MutableRefObject<{ x: number; y: number }>;
   waterLevelPctRef: React.MutableRefObject<number>;
@@ -200,6 +201,7 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
   newlyAddedId,
   findGameActive,
   transitionTrigger,
+  isTransitioning,
   onToggleFindGame,
   parallaxRef,
   waterLevelPctRef,
@@ -1135,7 +1137,9 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
     >
       <div
         ref={cameraWrapRef}
-        className="relative h-full w-full origin-center will-change-transform"
+        className={`relative h-full w-full origin-center transition-opacity duration-500 ${
+          isTransitioning ? 'pointer-events-none opacity-0' : 'opacity-100'
+        }`}
       >
         {berries.map((b) => (
           <div

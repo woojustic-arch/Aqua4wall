@@ -53,6 +53,7 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
   // Separate displayed backdrop theme so it swaps cleanly halfway through the refill animation!
   const [backdropTheme, setBackdropTheme] = useState<AquariumTheme>(() => loadSettings().theme);
   const [transitionTrigger, setTransitionTrigger] = useState(0);
+  const [isTransitioning, setIsTransitioning] = useState(false);
 
   const [effectiveTime, setEffectiveTime] = useState<TimeOfDay>(() =>
     resolveTimeOfDay(loadSettings().timeMode)
@@ -192,6 +193,7 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
 
   const handleUpdateSettings = (patch: Partial<AquariumSettings>) => {
     if (patch.theme && patch.theme !== settings.theme) {
+      setIsTransitioning(true);
       oceanRef.current?.startTankTransition(patch.theme);
     }
     setSettings((prev) => {
@@ -272,6 +274,7 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
   }, []);
 
   const handleTransitionComplete = useCallback(() => {
+    setIsTransitioning(false);
     setTransitionTrigger((n) => n + 1);
   }, []);
 
@@ -479,6 +482,7 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
           newlyAddedId={newlyAddedId}
           findGameActive={findGameActive}
           transitionTrigger={transitionTrigger}
+          isTransitioning={isTransitioning}
           onToggleFindGame={() => setFindGameActive((v) => !v)}
           parallaxRef={parallaxRef}
           waterLevelPctRef={waterLevelPctRef}

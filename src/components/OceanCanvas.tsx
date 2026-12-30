@@ -928,15 +928,24 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
               tr.swapped = true;
               swapCbRef.current(tr.nextTheme);
             }
-            if (Math.random() < 0.85) {
-              const wy = height * (waterLevelPctRef.current / 100);
+            const wy = height * (waterLevelPctRef.current / 100);
+            // Vigorous multi-size splash beads exploding outward from waterfall impact!
+            for (let s = 0; s < 3; s++) {
+              const isFine = s === 2;
               splashesRef.current.push({
-                x: width * (0.72 + Math.random() * 0.24),
-                y: wy,
-                vx: -90 - Math.random() * 210,
-                vy: -95 - Math.random() * 145,
-                r: 2.5 + Math.random() * 4.8,
-                alpha: 0.92,
+                x: width * (0.68 + Math.random() * 0.28),
+                y: wy + (Math.random() - 0.5) * 6,
+                vx: -80 - Math.random() * (isFine ? 320 : 220),
+                vy: -90 - Math.random() * (isFine ? 230 : 165),
+                r: isFine ? 1.8 + Math.random() * 2.6 : 3.2 + Math.random() * 5.2,
+                alpha: isFine ? 0.85 : 0.96,
+              });
+            }
+            if (Math.random() < 0.28) {
+              waveImpulsesRef.current.push({
+                x: width * 0.78,
+                age: 0,
+                strength: 0.75 + Math.random() * 0.5,
               });
             }
           } else {
@@ -1327,56 +1336,98 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
         }
 
         if (isPouring) {
-          // Dramatic rushing waterfall cascading in from the right edge into the rising water!
+          // Multi-layered 3D rushing waterfall pouring vigorously from upper-right edge!
           ctx.save();
-          const wfTopY = Math.max(0, skyHeight - 16);
-          const wfBottomY = Math.max(wfTopY + 12, waterY + 6);
-          const wfLeftTop = width * 0.85 + Math.sin(t * 14) * 5;
-          const wfLeftBot = width * 0.68 + Math.sin(t * 10) * 10;
+          const wfTopY = Math.max(0, skyHeight - 20);
+          const wfBottomY = Math.max(wfTopY + 18, waterY + 8);
+          const wfH = wfBottomY - wfTopY;
+          const impactX = width * 0.76 + Math.sin(t * 9) * 8;
 
-          const pourGrad = ctx.createLinearGradient(width, wfTopY, wfLeftBot, wfBottomY);
-          pourGrad.addColorStop(0, 'rgba(240,249,255,0.92)');
-          pourGrad.addColorStop(0.45, 'rgba(125,211,252,0.72)');
-          pourGrad.addColorStop(1, 'rgba(224,242,254,0.38)');
-          ctx.fillStyle = pourGrad;
+          // Layer 1: Deep translucent shadow back-sheet for 3D volume
+          const backGrad = ctx.createLinearGradient(width + 10, wfTopY, width * 0.58, wfBottomY);
+          backGrad.addColorStop(0, 'rgba(14,116,144,0.68)');
+          backGrad.addColorStop(0.55, 'rgba(56,189,248,0.52)');
+          backGrad.addColorStop(1, 'rgba(186,230,253,0.34)');
+          ctx.fillStyle = backGrad;
+          ctx.beginPath();
+          ctx.moveTo(width + 18, wfTopY);
+          ctx.lineTo(width * 0.82 + Math.sin(t * 12) * 5, wfTopY);
+          ctx.bezierCurveTo(
+            width * 0.73,
+            wfTopY + wfH * 0.32,
+            width * 0.65,
+            wfTopY + wfH * 0.68,
+            width * 0.6 + Math.sin(t * 11) * 10,
+            wfBottomY
+          );
+          ctx.lineTo(width + 18, wfBottomY);
+          ctx.closePath();
+          ctx.fill();
+
+          // Layer 2: Bright cyan-white main cascading sheet
+          const midGrad = ctx.createLinearGradient(width + 6, wfTopY, impactX, wfBottomY);
+          midGrad.addColorStop(0, 'rgba(224,242,254,0.92)');
+          midGrad.addColorStop(0.42, 'rgba(125,211,252,0.82)');
+          midGrad.addColorStop(0.85, 'rgba(240,249,255,0.85)');
+          midGrad.addColorStop(1, 'rgba(255,255,255,0.92)');
+          ctx.fillStyle = midGrad;
           ctx.beginPath();
           ctx.moveTo(width + 12, wfTopY);
-          ctx.lineTo(wfLeftTop, wfTopY);
-          ctx.quadraticCurveTo(wfLeftTop - width * 0.08, (wfTopY + wfBottomY) * 0.55, wfLeftBot, wfBottomY);
+          ctx.lineTo(width * 0.86 + Math.sin(t * 16) * 4, wfTopY);
+          ctx.bezierCurveTo(
+            width * 0.79,
+            wfTopY + wfH * 0.35,
+            width * 0.72,
+            wfTopY + wfH * 0.72,
+            width * 0.67 + Math.sin(t * 14) * 8,
+            wfBottomY
+          );
           ctx.lineTo(width + 12, wfBottomY);
           ctx.closePath();
           ctx.fill();
 
-          // Rushing white foam streaks curving along the waterfall arc
-          ctx.strokeStyle = 'rgba(255,255,255,0.78)';
+          // Layer 3: Animated scrolling white foam ribbons rushing DOWN the arc!
+          ctx.strokeStyle = 'rgba(255,255,255,0.88)';
           ctx.lineCap = 'round';
-          for (let i = 0; i < 8; i++) {
-            const frac = i / 7;
-            const sx = lerp(wfLeftTop + 8, width + 4, frac) + Math.sin(t * 18 + i) * 3;
-            const ex = lerp(wfLeftBot + 14, width + 4, frac) + Math.sin(t * 15 + i) * 5;
-            ctx.lineWidth = i % 2 === 0 ? 3.5 : 2.0;
+          for (let i = 0; i < 12; i++) {
+            const lane = i / 11;
+            const segPhase = (t * 3.8 + i * 0.27) % 1;
+            const t0 = Math.max(0, segPhase - 0.22);
+            const t1 = Math.min(1, segPhase + 0.06);
+            const sample = (u: number) => {
+              const topX = lerp(width * 0.85, width + 4, lane);
+              const botX = lerp(width * 0.64, width + 6, lane);
+              const curve = -Math.sin(u * Math.PI) * width * (0.045 + (1 - lane) * 0.02);
+              return {
+                x: lerp(topX, botX, u * u * 0.7 + u * 0.3) + curve + Math.sin(t * 15 + i) * 3,
+                y: wfTopY + u * wfH,
+              };
+            };
+            const p0 = sample(t0);
+            const p1 = sample(t1);
+            ctx.lineWidth = i % 3 === 0 ? 4.2 : 2.2;
+            ctx.globalAlpha = 0.52 + (i % 2) * 0.32;
             ctx.beginPath();
-            ctx.moveTo(sx, wfTopY);
-            ctx.quadraticCurveTo((sx + ex) * 0.5 - width * 0.03, (wfTopY + wfBottomY) * 0.52, ex, wfBottomY);
+            ctx.moveTo(p0.x, p0.y);
+            ctx.lineTo(p1.x, p1.y);
             ctx.stroke();
           }
+          ctx.globalAlpha = 1;
 
-          // Billowing white splash mist cloud where waterfall hits the rising water
-          const mistGrad = ctx.createRadialGradient(
-            width * 0.82,
-            wfBottomY,
-            10,
-            width * 0.82,
-            wfBottomY,
-            Math.max(85, width * 0.16)
-          );
-          mistGrad.addColorStop(0, 'rgba(255,255,255,0.88)');
-          mistGrad.addColorStop(0.55, 'rgba(224,242,254,0.45)');
-          mistGrad.addColorStop(1, 'rgba(224,242,254,0)');
-          ctx.fillStyle = mistGrad;
-          ctx.beginPath();
-          ctx.ellipse(width * 0.82, wfBottomY, Math.max(95, width * 0.17), 34, 0, 0, Math.PI * 2);
-          ctx.fill();
+          // Billowing multi-puff splash mist & surging white foam cushion at impact!
+          for (let m = 0; m < 4; m++) {
+            const mx = width * (0.64 + m * 0.1) + Math.sin(t * 10 + m * 1.9) * 14;
+            const my = wfBottomY + Math.sin(t * 12 + m) * 5;
+            const mr = Math.max(54, width * (0.09 + (m % 2) * 0.045));
+            const mg = ctx.createRadialGradient(mx, my, 6, mx, my, mr);
+            mg.addColorStop(0, 'rgba(255,255,255,0.92)');
+            mg.addColorStop(0.5, 'rgba(224,242,254,0.48)');
+            mg.addColorStop(1, 'rgba(224,242,254,0)');
+            ctx.fillStyle = mg;
+            ctx.beginPath();
+            ctx.ellipse(mx, my, mr * 1.15, mr * 0.44, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
           ctx.restore();
         }
 
