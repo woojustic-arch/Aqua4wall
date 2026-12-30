@@ -33,6 +33,7 @@ const BACKDROP_BASES: Record<AquariumTheme, string> = {
   dave_pixel: 'reef-day',
   winds_waves: 'tropical-lagoon',
   abyss: 'abyss-trench',
+  volcano: 'deep-volcano',
 };
 
 interface AquariumWallPageProps {
@@ -62,6 +63,10 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [previewDirty, setPreviewDirty] = useState(false);
   const [findGameActive, setFindGameActive] = useState(false);
+  // Randomize which legendary volcanic titan emerges (Groudon #383 or Heatran #485!)
+  const [volcanoTitanDex, setVolcanoTitanDex] = useState<383 | 485>(() =>
+    Math.random() > 0.5 ? 383 : 485
+  );
 
   const { hasUpdate, reloadPage } = useVersionCheck();
   const isTankDirty = hasUpdate || previewDirty;
@@ -249,14 +254,21 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
 
   const handleTriggerGlassShake = useCallback(() => {
     const el = shakeWrapRef.current;
-    if (!el) return;
-    el.classList.remove('aqua-glass-shake');
-    void el.offsetWidth;
-    el.classList.add('aqua-glass-shake');
-  }, []);
+    if (el) {
+      el.classList.remove('aqua-glass-shake');
+      void el.offsetWidth;
+      el.classList.add('aqua-glass-shake');
+    }
+    if (backdropTheme === 'volcano') {
+      oceanRef.current?.triggerMagmaFlare();
+    }
+  }, [backdropTheme]);
 
   const handleSwapBackdropTheme = useCallback((nextTheme: AquariumTheme) => {
     setBackdropTheme(nextTheme);
+    if (nextTheme === 'volcano') {
+      setVolcanoTitanDex(Math.random() > 0.5 ? 383 : 485);
+    }
   }, []);
 
   const handleTransitionComplete = useCallback(() => {
@@ -330,6 +342,46 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
                   top: '56%',
                   background:
                     'radial-gradient(circle, rgba(254,240,138,0.98) 0%, rgba(251,146,60,0.72) 40%, rgba(56,189,248,0.2) 72%, transparent 100%)',
+                }}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* MYSTERIOUS ANIMATED VOLCANO TITAN: randomly Groudon (#383) or Heatran (#485)! */}
+        {backdropTheme === 'volcano' && (
+          <div
+            onAnimationIteration={() =>
+              setVolcanoTitanDex((prev) => (Math.random() > 0.35 ? (prev === 383 ? 485 : 383) : prev))
+            }
+            className="aqua-volcano-titan pointer-events-none absolute top-[62%] z-[1] w-[20vw] max-w-[240px] min-w-[130px]"
+          >
+            <div className="relative w-full">
+              <img
+                src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/${volcanoTitanDex}.gif`}
+                alt={volcanoTitanDex === 383 ? '固拉多剪影' : '席多藍恩剪影'}
+                draggable={false}
+                onError={(e) => {
+                  const img = e.currentTarget;
+                  if (img.dataset.fb) return;
+                  img.dataset.fb = '1';
+                  img.src = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/${volcanoTitanDex}.gif`;
+                }}
+                className="aqua-pixelated w-full h-auto"
+                style={{
+                  transform: 'scaleX(-1)',
+                  filter:
+                    'brightness(0.14) saturate(1.6) drop-shadow(0 0 24px rgba(249, 115, 22, 0.45))',
+                }}
+              />
+              {/* Softly glowing magma eye */}
+              <div
+                className="aqua-volcano-eye pointer-events-none absolute h-4 w-4 rounded-full"
+                style={{
+                  left: volcanoTitanDex === 383 ? '64%' : '58%',
+                  top: volcanoTitanDex === 383 ? '36%' : '44%',
+                  background:
+                    'radial-gradient(circle, rgba(254,240,138,0.98) 0%, rgba(249,115,22,0.8) 40%, rgba(220,38,38,0.22) 72%, transparent 100%)',
                 }}
               />
             </div>

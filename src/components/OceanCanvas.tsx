@@ -12,6 +12,7 @@ export interface OceanCanvasHandle {
   triggerSplash: (xPx: number, intensity?: number) => void;
   startTankTransition: (nextTheme: AquariumTheme) => void;
   spawnBubble: (xPct: number, yPct: number, count?: number, sizeScale?: number) => void;
+  triggerMagmaFlare: () => void;
 }
 
 interface OceanCanvasProps {
@@ -316,6 +317,7 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
     const bubblesRef = useRef<Bubble[]>([]);
     const propsRef = useRef<FloatingProp[]>([]);
     const spriteCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
+    const magmaFlareRef = useRef(0);
 
     const transRef = useRef<{
       active: boolean;
@@ -413,6 +415,9 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
             tier: 'mid',
           });
         }
+      },
+      triggerMagmaFlare() {
+        magmaFlareRef.current = 1.0;
       },
     }));
 
@@ -1027,6 +1032,12 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
           skyGrad.addColorStop(0.8, mix3([74, 138, 174], [218, 134, 108], [14, 38, 72], wd, ws, wn, 0.94));
           skyGrad.addColorStop(0.93, mix3([28, 78, 118], [120, 64, 82], [8, 22, 48], wd, ws, wn, 0.46));
           skyGrad.addColorStop(1, mix3([28, 78, 118], [120, 64, 82], [8, 22, 48], wd, ws, wn, 0));
+        } else if (curTheme === 'volcano') {
+          skyGrad.addColorStop(0, mix3([38, 54, 78], [62, 28, 48], [10, 8, 18], wd, ws, wn));
+          skyGrad.addColorStop(0.52, mix3([92, 88, 102], [164, 64, 52], [32, 18, 30], wd, ws, wn));
+          skyGrad.addColorStop(0.8, mix3([182, 136, 118], [238, 114, 64], [74, 30, 28], wd, ws, wn, 0.94));
+          skyGrad.addColorStop(0.93, mix3([112, 74, 74], [148, 56, 42], [44, 18, 22], wd, ws, wn, 0.46));
+          skyGrad.addColorStop(1, mix3([112, 74, 74], [148, 56, 42], [44, 18, 22], wd, ws, wn, 0));
         } else {
           skyGrad.addColorStop(0, mix3([8, 148, 224], [98, 52, 124], [4, 10, 26], wd, ws, wn));
           skyGrad.addColorStop(0.5, mix3([92, 208, 248], [232, 106, 94], [10, 24, 52], wd, ws, wn));
@@ -1118,6 +1129,42 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
 
         // Soft distant horizon ridges following live waterline!
         drawDistantHorizon(waterY, pSkyX, wd, ws, wn);
+
+        // Distant smoking volcanic cone on the horizon for the Deep-Sea Volcano theme!
+        if (curTheme === 'volcano') {
+          const vx = width * 0.42 + pSkyX * 0.35;
+          const vy = waterY + 4;
+          ctx.save();
+          // Drifting pale volcanic steam plume
+          for (let s = 0; s < 5; s++) {
+            const pAge = ((t * 0.22 + s * 0.2) % 1);
+            const sx = vx - 8 + pAge * 54 + Math.sin(t * 0.9 + s) * 8;
+            const sy = vy - 46 - pAge * 38;
+            const sr = 10 + pAge * 24;
+            ctx.fillStyle = mix3([214, 212, 218], [244, 176, 148], [96, 88, 104], wd, ws, wn, (1 - pAge) * 0.36);
+            ctx.beginPath();
+            ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          // Volcanic cone body
+          const vGrad = ctx.createLinearGradient(vx, vy - 48, vx, vy);
+          vGrad.addColorStop(0, mix3([58, 52, 66], [78, 42, 48], [22, 18, 28], wd, ws, wn));
+          vGrad.addColorStop(1, mix3([36, 40, 52], [44, 28, 36], [12, 12, 20], wd, ws, wn));
+          ctx.fillStyle = vGrad;
+          ctx.beginPath();
+          ctx.moveTo(vx - 72, vy + 4);
+          ctx.quadraticCurveTo(vx - 26, vy - 28, vx - 13, vy - 46);
+          ctx.lineTo(vx + 7, vy - 46);
+          ctx.quadraticCurveTo(vx + 22, vy - 26, vx + 68, vy + 4);
+          ctx.closePath();
+          ctx.fill();
+          // Subtle glowing crater rim
+          ctx.fillStyle = `rgba(251,113,52,${0.48 + 0.32 * Math.sin(t * 2.2)})`;
+          ctx.beginPath();
+          ctx.ellipse(vx - 3, vy - 46, 10, 2.8, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
 
         // Continuous soft mist band straddling live waterY so draining/refilling never shows a cut seam!
         const mistGrad = ctx.createLinearGradient(0, Math.max(0, waterY - 88), 0, waterY + 54);
@@ -1330,18 +1377,62 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
         }
         ctx.restore();
 
-        // Subtle marine snow motes
+        // Subtle marine snow motes (warm glowing amber embers in Volcano theme!)
+        const isVolcano = curTheme === 'volcano';
+        if (magmaFlareRef.current > 0) {
+          magmaFlareRef.current = Math.max(0, magmaFlareRef.current - dt * 1.4);
+        }
+
+        if (isVolcano && fullness > 0.15) {
+          // 1. Breathing warm molten magma underglow & flare along seabed
+          const magmaBreath = 0.65 + 0.35 * Math.sin((t * Math.PI * 2) / 5);
+          const flareBoost = magmaFlareRef.current * 0.48;
+          const mAlpha = (0.28 * magmaBreath + flareBoost) * fullness;
+          const mg = ctx.createLinearGradient(0, height * 0.64, 0, height);
+          mg.addColorStop(0, 'rgba(251,146,60,0)');
+          mg.addColorStop(0.65, `rgba(234,88,12,${(mAlpha * 0.45).toFixed(3)})`);
+          mg.addColorStop(1, `rgba(251,146,60,${Math.min(0.85, mAlpha).toFixed(3)})`);
+          ctx.fillStyle = mg;
+          ctx.fillRect(0, height * 0.64, width, height * 0.36);
+
+          // 2. Hydrothermal vent plumes rising softly from left & right basalt chimneys
+          const ventXs = [width * 0.14 + pMidX, width * 0.86 + pMidX];
+          ctx.save();
+          for (const vx of ventXs) {
+            for (let p = 0; p < 6; p++) {
+              const age = (t * 0.32 + p / 6) % 1;
+              const px = vx + Math.sin(t * 1.3 + p * 1.7) * (10 + age * 28);
+              const py = height * (0.9 - age * 0.48);
+              const pr = 18 + age * 52;
+              const vg = ctx.createRadialGradient(px, py, 2, px, py, pr);
+              const smokeAlpha = (1 - age) * 0.2 * fullness;
+              vg.addColorStop(0, `rgba(56,42,46,${smokeAlpha.toFixed(3)})`);
+              vg.addColorStop(0.6, `rgba(120,62,42,${(smokeAlpha * 0.55).toFixed(3)})`);
+              vg.addColorStop(1, 'rgba(0,0,0,0)');
+              ctx.fillStyle = vg;
+              ctx.beginPath();
+              ctx.arc(px, py, pr, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+          ctx.restore();
+        }
+
         for (const m of motes) {
           m.x += m.speedX * dt;
-          m.y += m.speedY * dt;
+          m.y += (isVolcano ? -0.018 - Math.abs(m.speedY) * 2.5 : m.speedY) * dt;
           if (m.x < 0) m.x = 1;
           if (m.x > 1) m.x = 0;
           if (m.y < WATERLINE_RATIO + 0.02) m.y = 0.94;
           if (m.y > 0.95) m.y = WATERLINE_RATIO + 0.04;
-          const alpha = lerp(0.32, 0.72, wn) * (0.5 + 0.5 * Math.sin(t * 2 + m.phase)) * fullness;
-          ctx.fillStyle = mix3([224, 242, 254], [254, 215, 170], [165, 243, 252], wd, ws, wn, alpha);
+          const alpha =
+            (isVolcano ? 0.5 + 0.5 * Math.sin(t * 3.4 + m.phase) : lerp(0.32, 0.72, wn) * (0.5 + 0.5 * Math.sin(t * 2 + m.phase))) *
+            fullness;
+          ctx.fillStyle = isVolcano
+            ? `rgba(253,${Math.round(166 + Math.sin(m.phase) * 44)},82,${(alpha * 0.85).toFixed(3)})`
+            : mix3([224, 242, 254], [254, 215, 170], [165, 243, 252], wd, ws, wn, alpha);
           ctx.beginPath();
-          ctx.arc(m.x * width + pFarX, m.y * height + pFarY, m.r, 0, Math.PI * 2);
+          ctx.arc(m.x * width + pFarX, m.y * height + pFarY, isVolcano ? m.r * 1.15 : m.r, 0, Math.PI * 2);
           ctx.fill();
         }
 

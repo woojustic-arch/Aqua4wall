@@ -15,7 +15,7 @@ export type CreatureSize = 'S' | 'M' | 'L';
 /** Growth duration (hours from baby size ~0.55x to full adult 1.0x) */
 export type GrowthCurveHours = 6 | 24 | 72;
 
-export type AquariumTheme = 'dave_pixel' | 'winds_waves' | 'abyss';
+export type AquariumTheme = 'dave_pixel' | 'winds_waves' | 'abyss' | 'volcano';
 
 export type TimeMode = 'auto' | 'day' | 'sunset' | 'night';
 
@@ -363,6 +363,11 @@ export const THEME_META: Record<
     label: '幽藍深海溝',
     subtitle: '靜謐暗藍深淵與遠方神秘蓋歐卡',
     badge: '🌌',
+  },
+  volcano: {
+    label: '深海火山',
+    subtitle: '海底熱泉煙囪、熔岩微光與神秘巨獸',
+    badge: '🌋',
   },
 };
 

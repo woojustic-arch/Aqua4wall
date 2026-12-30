@@ -327,6 +327,49 @@
   animation: aqua-kyogre-eye 42s ease-in-out infinite;
 }
 
+/* Mysterious Groudon / Heatran silhouette emerging far along the volcanic seabed periodically */
+@keyframes aqua-volcano-titan-pass {
+  0%, 54% {
+    transform: translate3d(-38vw, 6px, 0);
+    opacity: 0;
+  }
+  60% {
+    opacity: 0.62;
+  }
+  74% {
+    transform: translate3d(38vw, 0px, 0);
+    opacity: 0.68;
+  }
+  88% {
+    transform: translate3d(98vw, 4px, 0);
+    opacity: 0.44;
+  }
+  95%, 100% {
+    transform: translate3d(120vw, 8px, 0);
+    opacity: 0;
+  }
+}
+
+.aqua-volcano-titan {
+  left: 0;
+  animation: aqua-volcano-titan-pass 38s linear infinite;
+}
+
+@keyframes aqua-volcano-eye {
+  0%, 58%, 90%, 100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.7);
+  }
+  68%, 80% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(1.18);
+  }
+}
+
+.aqua-volcano-eye {
+  animation: aqua-volcano-eye 38s ease-in-out infinite;
+}
+
 /* Custom sleek range slider */
 input[type='range'].aqua-slider {
   -webkit-appearance: none;

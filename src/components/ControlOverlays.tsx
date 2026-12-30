@@ -720,7 +720,7 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
                 海洋風格
               </h3>
               <div className="space-y-1.5">
-                {(['dave_pixel', 'winds_waves', 'abyss'] as AquariumTheme[]).map((key) => {
+                {(['dave_pixel', 'winds_waves', 'abyss', 'volcano'] as AquariumTheme[]).map((key) => {
                   const meta = THEME_META[key];
                   const active = settings.theme === key;
                   return (
