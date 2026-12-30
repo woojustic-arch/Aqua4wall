@@ -1868,17 +1868,65 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
           drawLandmass(lm, waterY, t, pSkyX, wd, ws, wn, fullness);
         }
 
+        // Lively theme-specific layered waves along live waterline!
+        const isLagoon = curTheme === 'winds_waves';
+        const isReef = curTheme === 'dave_pixel';
+        const waveAmp = (0.7 + fullness * 0.3) * (isLagoon ? 1.42 : isReef ? 1.2 : 1.0);
+
+        // Secondary translucent turquoise swell ribbon behind crest (Lagoon & Reef!)
+        if (isLagoon || isReef) {
+          ctx.save();
+          ctx.strokeStyle = mix3([125, 224, 248], [254, 198, 146], [100, 172, 228], wd, ws, wn, isLagoon ? 0.56 : 0.36);
+          ctx.lineWidth = isLagoon ? 5.2 : 3.6;
+          ctx.beginPath();
+          for (let x = 0; x <= width + step; x += step) {
+            const wy =
+              waterY -
+              (isLagoon ? 4 : 2.5) +
+              (Math.sin(x * 0.014 - t * 1.85) * (isLagoon ? 6.4 : 4.2) +
+                Math.sin(x * 0.03 + t * 1.2) * (isLagoon ? 2.8 : 1.6)) *
+                (0.7 + fullness * 0.3);
+            if (x === 0) ctx.moveTo(x, wy);
+            else ctx.lineTo(x, wy);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
         // Crisp foam wave crest along live waterline
         ctx.save();
         ctx.strokeStyle = mix3([255, 255, 255], [254, 215, 170], [210, 234, 255], wd, ws, wn, lerp(0.92, 0.62, wn));
-        ctx.lineWidth = 3.2;
+        ctx.lineWidth = isLagoon ? 4.2 : 3.2;
         ctx.beginPath();
         for (let x = 0; x <= width + step; x += step) {
-          const wy = getWaveY(x, waterY, t, 0.7 + fullness * 0.3);
+          const wy = getWaveY(x, waterY, t, waveAmp);
           if (x === 0) ctx.moveTo(x, wy);
           else ctx.lineTo(x, wy);
         }
         ctx.stroke();
+
+        // Animated rolling whitecaps (Lagoon) & sunlit sparkle flecks (Reef)!
+        if (isLagoon || isReef) {
+          const capCount = isLagoon ? 8 : 10;
+          for (let i = 0; i < capCount; i++) {
+            const cx = (((i / capCount) + t * (isLagoon ? 0.045 : 0.025)) % 1.08 - 0.04) * width;
+            const cy = getWaveY(cx, waterY, t, waveAmp);
+            const pulse = 0.5 + 0.5 * Math.sin(t * 3.2 + i * 1.7);
+            if (isLagoon) {
+              ctx.strokeStyle = mix3([255, 255, 255], [254, 224, 188], [210, 234, 255], wd, ws, wn, 0.65 * pulse + 0.25);
+              ctx.lineWidth = 2.6;
+              ctx.lineCap = 'round';
+              ctx.beginPath();
+              ctx.arc(cx, cy - 2.5, 8 + pulse * 6, Math.PI * 1.08, Math.PI * 1.88);
+              ctx.stroke();
+            } else {
+              ctx.fillStyle = mix3([255, 255, 255], [254, 240, 180], [214, 234, 255], wd, ws, wn, 0.55 * pulse + 0.15);
+              ctx.beginPath();
+              ctx.ellipse(cx, cy + 1, 5 + pulse * 7, 1.8, 0, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
         ctx.restore();
 
         // Official PokeAPI Floating Poké Balls & Ocean Items riding the live wave!
