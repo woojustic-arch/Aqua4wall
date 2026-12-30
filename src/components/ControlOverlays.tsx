@@ -6,7 +6,7 @@ import {
   Eye,
   EyeOff,
   Fish,
-  Settings,
+  Palette,
   X,
   QrCode,
   Trash2,
@@ -594,9 +594,9 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
               <Search className="h-4 w-4" />
             </ToolbarButton>
 
-            {/* 10. 設定 */}
+            {/* 10. 場景切換 */}
             <ToolbarButton
-              title="功能設定"
+              title="切換海洋場景"
               active={settingsOpen}
               onClick={() => {
                 const next = !settingsOpen;
@@ -605,7 +605,7 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
                 setMenuExpanded(false);
               }}
             >
-              <Settings className="h-4 w-4" />
+              <Palette className="h-4 w-4 text-teal-300" />
             </ToolbarButton>
           </div>
       </div>

@@ -32,6 +32,7 @@ interface PhysicsState {
   pauseTimer: number;
   dashTimer: number;
   startleTimer: number;
+  angryTimer: number;
   labelTimer: number;
   cleanerEdge: 'bottom' | 'left' | 'right';
   targetY: number;
@@ -189,6 +190,7 @@ function initPhysics(
     pauseTimer: 0,
     dashTimer: 0,
     startleTimer: 0,
+    angryTimer: 0,
     labelTimer: isNewArrival ? 5.2 : 0,
     cleanerEdge: 'bottom',
     targetY: targetStartY,
@@ -232,6 +234,7 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
   const physicsRef = useRef<Map<string, PhysicsState>>(new Map());
   const domRef = useRef<Map<string, HTMLDivElement>>(new Map());
   const labelRef = useRef<Map<string, HTMLDivElement>>(new Map());
+  const angryRef = useRef<Map<string, HTMLDivElement>>(new Map());
   const berryDomRef = useRef<Map<string, HTMLDivElement>>(new Map());
   const berriesRef = useRef<BerryItem[]>([]);
   const creaturesRef = useRef<Creature[]>(creatures);
@@ -596,6 +599,9 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
         const dist = Math.hypot(st.x - relX, st.y - relY);
         if (dist < startleRadius) {
           st.startleTimer = crackTriggeredLevel >= 2 ? 2.1 : 1.45;
+          if (crackTriggeredLevel >= 1) {
+            st.angryTimer = crackTriggeredLevel === 3 ? 4.5 : crackTriggeredLevel === 2 ? 3.6 : 2.8;
+          }
           st.pauseTimer = 0;
           st.labelTimer = 3.2;
           const escDir: 1 | -1 = st.x >= relX ? 1 : -1;
@@ -830,6 +836,7 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
         st.phase += dt * (2.3 * spd);
         st.timer -= dt;
         if (st.startleTimer > 0) st.startleTimer = Math.max(0, st.startleTimer - dt);
+        if (st.angryTimer > 0) st.angryTimer = Math.max(0, st.angryTimer - dt);
         if (st.labelTimer > 0) st.labelTimer = Math.max(0, st.labelTimer - dt);
         if (st.spawnTimer > 0) st.spawnTimer = Math.max(0, st.spawnTimer - dt);
 
@@ -1219,6 +1226,15 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
             ? 'translate(-50%, -4px) scale(1)'
             : 'translate(-50%, 6px) scale(0.9)';
         }
+
+        const angryEl = angryRef.current.get(creature.id);
+        if (angryEl) {
+          const showAngry = st.angryTimer > 0;
+          angryEl.style.opacity = showAngry ? '1' : '0';
+          angryEl.style.transform = showAngry
+            ? `scale(${(1 + Math.sin(st.phase * 7) * 0.14).toFixed(2)})`
+            : 'scale(0.5)';
+        }
       }
 
       rafId = requestAnimationFrame(step);
@@ -1309,6 +1325,18 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
                           : 'drop-shadow-[0_8px_12px_rgba(2,18,40,0.45)]'
                       }`}
                     />
+                  </div>
+
+                  {/* Anime Angry Vein Pop (appears when glass cracks nearby!) */}
+                  <div
+                    ref={(node) => {
+                      if (node) angryRef.current.set(creature.id, node);
+                      else angryRef.current.delete(creature.id);
+                    }}
+                    className="pointer-events-none absolute -top-2 -right-1 z-30 text-xl leading-none drop-shadow-[0_2px_6px_rgba(239,68,68,0.85)] transition-opacity duration-200"
+                    style={{ opacity: 0 }}
+                  >
+                    💢
                   </div>
 
                   <div

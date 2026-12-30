@@ -577,9 +577,9 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
           </div>
         )}
 
-        {/* HILARIOUS WATER-SPOUTING POKÉMON peeking in bigger from the right edge & sliding back out! */}
+        {/* HILARIOUS WATER-SPOUTING POKÉMON peeking in bigger from the right edge (z-[25], BEHIND foreground waterfall z-30!) */}
         <div
-          className={`pointer-events-none absolute right-[-6px] top-[0.5%] z-[35] flex items-center justify-center transition-all duration-500 ease-out ${
+          className={`pointer-events-none absolute right-[-6px] top-[0.5%] z-[25] flex items-center justify-center transition-all duration-500 ease-out ${
             isPouringWater
               ? 'translate-x-0 opacity-100 scale-100'
               : 'translate-x-[120%] opacity-0 scale-95'
@@ -644,6 +644,7 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
           timeOfDay={effectiveTime}
           floatingPropCount={0}
           powerSaveMode={settings.powerSaveMode}
+          isPouringOverlay={isPouringWater}
           parallaxRef={parallaxRef}
           waterLevelPctRef={waterLevelPctRef}
           onSwapBackdropTheme={handleSwapBackdropTheme}

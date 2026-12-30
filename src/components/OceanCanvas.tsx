@@ -26,6 +26,7 @@ interface OceanCanvasProps {
   onTransitionComplete: () => void;
   onPouringChange?: (pouring: boolean) => void;
   powerSaveMode?: boolean;
+  isPouringOverlay?: boolean;
   foregroundOnly?: boolean;
 }
 
@@ -299,6 +300,7 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
       onTransitionComplete,
       onPouringChange,
       powerSaveMode = false,
+      isPouringOverlay = false,
       foregroundOnly = false,
     },
     ref
@@ -311,6 +313,7 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
     const doneCbRef = useRef(onTransitionComplete);
     const pourCbRef = useRef(onPouringChange);
     const powerSaveRef = useRef(powerSaveMode);
+    const pouringOverlayRef = useRef(isPouringOverlay);
     const lastPouringRef = useRef(false);
 
     themeRef.current = theme;
@@ -320,6 +323,7 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
     doneCbRef.current = onTransitionComplete;
     pourCbRef.current = onPouringChange;
     powerSaveRef.current = powerSaveMode;
+    pouringOverlayRef.current = isPouringOverlay;
 
     const splashesRef = useRef<SplashDroplet[]>([]);
     const waveImpulsesRef = useRef<WaveImpulse[]>([]);
@@ -1109,6 +1113,66 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
             ctx.beginPath();
             ctx.arc(bx - b.r * 0.32, by - b.r * 0.32, b.r * 0.3, 0, Math.PI * 2);
             ctx.fill();
+            ctx.restore();
+          }
+
+          // Draw the rushing 3D waterfall in the FOREGROUND (z-30) directly IN FRONT of the spouting Pokémon's mouth (z-25)!
+          if (pouringOverlayRef.current) {
+            const fgWaterY = height * (waterLevelPctRef.current / 100);
+            const wfTopY = Math.max(24, height * WATERLINE_RATIO - 4);
+            const wfBottomY = Math.max(wfTopY + 18, fgWaterY + 8);
+            const wfH = wfBottomY - wfTopY;
+            const mouthX = width * 0.87;
+            const impactX = width * 0.68 + Math.sin(t * 9) * 8;
+
+            ctx.save();
+            const backGrad = ctx.createLinearGradient(mouthX + 10, wfTopY, width * 0.52, wfBottomY);
+            backGrad.addColorStop(0, 'rgba(14,116,144,0.88)');
+            backGrad.addColorStop(0.55, 'rgba(56,189,248,0.68)');
+            backGrad.addColorStop(1, 'rgba(186,230,253,0.38)');
+            ctx.fillStyle = backGrad;
+            ctx.beginPath();
+            ctx.moveTo(mouthX + 12, wfTopY - 6);
+            ctx.lineTo(mouthX - 10, wfTopY + 4);
+            ctx.bezierCurveTo(width * 0.72, wfTopY + wfH * 0.28, width * 0.62, wfTopY + wfH * 0.66, width * 0.56 + Math.sin(t * 11) * 10, wfBottomY);
+            ctx.lineTo(width * 0.96, wfBottomY);
+            ctx.quadraticCurveTo(width * 0.92, wfTopY + wfH * 0.4, mouthX + 12, wfTopY - 6);
+            ctx.closePath();
+            ctx.fill();
+
+            const midGrad = ctx.createLinearGradient(mouthX, wfTopY, impactX, wfBottomY);
+            midGrad.addColorStop(0, 'rgba(255,255,255,0.96)');
+            midGrad.addColorStop(0.4, 'rgba(125,211,252,0.88)');
+            midGrad.addColorStop(1, 'rgba(255,255,255,0.94)');
+            ctx.fillStyle = midGrad;
+            ctx.beginPath();
+            ctx.moveTo(mouthX + 8, wfTopY - 2);
+            ctx.lineTo(mouthX - 6, wfTopY + 6);
+            ctx.bezierCurveTo(width * 0.76, wfTopY + wfH * 0.34, width * 0.68, wfTopY + wfH * 0.72, width * 0.63 + Math.sin(t * 14) * 8, wfBottomY);
+            ctx.lineTo(width * 0.9, wfBottomY);
+            ctx.quadraticCurveTo(width * 0.89, wfTopY + wfH * 0.4, mouthX + 8, wfTopY - 2);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+            ctx.lineCap = 'round';
+            for (let i = 0; i < 12; i++) {
+              const lane = i / 11;
+              const segPhase = (t * 4.0 + i * 0.27) % 1;
+              const t0 = Math.max(0, segPhase - 0.22);
+              const t1 = Math.min(1, segPhase + 0.06);
+              const sample = (u: number) => ({
+                x: lerp(lerp(mouthX - 6, mouthX + 8, lane), lerp(width * 0.59, width * 0.91, lane), u * u * 0.65 + u * 0.35) - Math.sin(u * Math.PI) * width * 0.05 + Math.sin(t * 15 + i) * 3,
+                y: wfTopY + u * wfH,
+              });
+              const p0 = sample(t0);
+              const p1 = sample(t1);
+              ctx.lineWidth = i % 3 === 0 ? 4.2 : 2.2;
+              ctx.beginPath();
+              ctx.moveTo(p0.x, p0.y);
+              ctx.lineTo(p1.x, p1.y);
+              ctx.stroke();
+            }
             ctx.restore();
           }
 
