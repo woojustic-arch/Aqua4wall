@@ -4,12 +4,14 @@ import {
   Creature,
   CreatureSize,
   DEFAULT_SETTINGS,
+  FacingDirection,
   MovementMode,
 } from '../types/aquarium';
 import { createSampleCreatures } from '../data/builtInCreatures';
 
-const STORAGE_KEY_CREATURES = 'aquawall_creatures_v1';
-const STORAGE_KEY_SETTINGS = 'aquawall_settings_v1';
+const STORAGE_KEY_CREATURES = 'aquawall_creatures_v2';
+const STORAGE_KEY_SETTINGS = 'aquawall_settings_v2';
+const STORAGE_KEY_FACING_MAP = 'aquawall_facing_map_v1';
 const BROADCAST_CHANNEL_NAME = 'aquawall_realtime_sync';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
@@ -28,18 +30,44 @@ interface SupabaseCreatureRow {
   image_url: string;
   movement_type: MovementMode;
   size: CreatureSize;
+  facing_direction?: FacingDirection | null;
   is_visible: boolean;
   is_preset: boolean;
   created_at: string;
 }
 
+function readFacingMap(): Record<string, FacingDirection> {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_FACING_MAP);
+    return raw ? (JSON.parse(raw) as Record<string, FacingDirection>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveFacingOverride(id: string, dir: FacingDirection) {
+  try {
+    const map = readFacingMap();
+    map[id] = dir;
+    localStorage.setItem(STORAGE_KEY_FACING_MAP, JSON.stringify(map));
+  } catch {
+    // ignore
+  }
+}
+
 function mapRowToCreature(row: SupabaseCreatureRow): Creature {
+  const facingMap = readFacingMap();
+  const dir: FacingDirection =
+    row.facing_direction === 'left' || row.facing_direction === 'right'
+      ? row.facing_direction
+      : facingMap[row.id] ?? 'right';
   return {
     id: row.id,
     name: row.name,
     imageUrl: row.image_url,
     movementMode: row.movement_type,
     size: row.size,
+    facingDirection: dir,
     visible: row.is_visible ?? true,
     isSample: row.is_preset ?? false,
     createdAt: row.created_at,
@@ -54,13 +82,17 @@ function readLocalCreatures(): Creature[] {
       localStorage.setItem(STORAGE_KEY_CREATURES, JSON.stringify(samples));
       return samples;
     }
-    const parsed = JSON.parse(raw) as Creature[];
+    const parsed = JSON.parse(raw) as Array<Partial<Creature>>;
     if (!Array.isArray(parsed) || parsed.length === 0) {
       const samples = createSampleCreatures();
       localStorage.setItem(STORAGE_KEY_CREATURES, JSON.stringify(samples));
       return samples;
     }
-    return parsed;
+    return parsed.map((c) => ({
+      ...(c as Creature),
+      facingDirection: c.facingDirection === 'left' ? 'left' : 'right',
+      visible: c.visible ?? true,
+    }));
   } catch {
     return createSampleCreatures();
   }
@@ -143,8 +175,9 @@ export async function addCreature(input: {
   imageDataUrl: string;
   movementMode: MovementMode;
   size: CreatureSize;
+  facingDirection: FacingDirection;
 }): Promise<Creature> {
-  const trimmedName = input.name.trim().slice(0, 12) || '可愛小生物';
+  const trimmedName = input.name.trim().slice(0, 12) || '深海小夥伴';
 
   if (supabaseClient) {
     try {
@@ -169,7 +202,10 @@ export async function addCreature(input: {
         }
       }
 
-      const { data, error } = await supabaseClient
+      saveFacingOverride(id, input.facingDirection);
+
+      // Try inserting with facing_direction; gracefully retry without it if schema hasn't added the column yet
+      let insertRes = await supabaseClient
         .from('creatures')
         .insert({
           id,
@@ -177,14 +213,34 @@ export async function addCreature(input: {
           image_url: imageUrl,
           movement_type: input.movementMode,
           size: input.size,
+          facing_direction: input.facingDirection,
           is_visible: true,
           is_preset: false,
         })
         .select('*')
         .single();
 
-      if (error) throw error;
-      const created = mapRowToCreature(data as SupabaseCreatureRow);
+      if (insertRes.error) {
+        insertRes = await supabaseClient
+          .from('creatures')
+          .insert({
+            id,
+            name: trimmedName,
+            image_url: imageUrl,
+            movement_type: input.movementMode,
+            size: input.size,
+            is_visible: true,
+            is_preset: false,
+          })
+          .select('*')
+          .single();
+      }
+
+      if (insertRes.error) throw insertRes.error;
+      const created = {
+        ...mapRowToCreature(insertRes.data as SupabaseCreatureRow),
+        facingDirection: input.facingDirection,
+      };
       notifyLocalChange({ type: 'added', creature: created });
       return created;
     } catch {
@@ -198,14 +254,72 @@ export async function addCreature(input: {
     imageUrl: input.imageDataUrl,
     movementMode: input.movementMode,
     size: input.size,
+    facingDirection: input.facingDirection,
     visible: true,
     createdAt: new Date().toISOString(),
   };
 
+  saveFacingOverride(created.id, created.facingDirection);
   const current = readLocalCreatures();
   writeLocalCreatures([...current, created]);
   notifyLocalChange({ type: 'added', creature: created });
   return created;
+}
+
+export async function updateCreature(
+  id: string,
+  patch: {
+    name?: string;
+    movementMode?: MovementMode;
+    size?: CreatureSize;
+    facingDirection?: FacingDirection;
+    visible?: boolean;
+  }
+): Promise<void> {
+  if (patch.facingDirection) {
+    saveFacingOverride(id, patch.facingDirection);
+  }
+
+  if (supabaseClient && !id.startsWith('sample-') && !id.startsWith('local-')) {
+    try {
+      const payload: Record<string, unknown> = {};
+      if (patch.name !== undefined) payload.name = patch.name.trim().slice(0, 12) || '深海小夥伴';
+      if (patch.movementMode !== undefined) payload.movement_type = patch.movementMode;
+      if (patch.size !== undefined) payload.size = patch.size;
+      if (patch.visible !== undefined) payload.is_visible = patch.visible;
+
+      if (patch.facingDirection !== undefined) {
+        const res = await supabaseClient
+          .from('creatures')
+          .update({ ...payload, facing_direction: patch.facingDirection })
+          .eq('id', id);
+        if (res.error && Object.keys(payload).length > 0) {
+          await supabaseClient.from('creatures').update(payload).eq('id', id);
+        }
+      } else if (Object.keys(payload).length > 0) {
+        await supabaseClient.from('creatures').update(payload).eq('id', id);
+      }
+      notifyLocalChange({ type: 'reload' });
+      return;
+    } catch {
+      // fallback local
+    }
+  }
+
+  const current = readLocalCreatures();
+  const updated = current.map((c) => {
+    if (c.id !== id) return c;
+    return {
+      ...c,
+      ...(patch.name !== undefined ? { name: patch.name.trim().slice(0, 12) || c.name } : {}),
+      ...(patch.movementMode !== undefined ? { movementMode: patch.movementMode } : {}),
+      ...(patch.size !== undefined ? { size: patch.size } : {}),
+      ...(patch.facingDirection !== undefined ? { facingDirection: patch.facingDirection } : {}),
+      ...(patch.visible !== undefined ? { visible: patch.visible } : {}),
+    };
+  });
+  writeLocalCreatures(updated);
+  notifyLocalChange({ type: 'reload' });
 }
 
 export async function toggleCreatureVisibility(id: string, visible: boolean): Promise<void> {

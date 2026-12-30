@@ -5,12 +5,14 @@ import {
   Sparkles,
   RotateCcw,
   ArrowLeft,
+  ArrowRight,
   CheckCircle2,
   SlidersHorizontal,
   Send,
 } from 'lucide-react';
 import {
   CreatureSize,
+  FacingDirection,
   MOVEMENT_MODES,
   MovementMode,
   SIZE_META,
@@ -47,6 +49,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({ onBackToWall }) => {
   const [name, setName] = useState<string>('');
   const [movementMode, setMovementMode] = useState<MovementMode>('swimmer');
   const [size, setSize] = useState<CreatureSize>('M');
+  const [facingDirection, setFacingDirection] = useState<FacingDirection>('right');
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string>('');
 
@@ -104,10 +107,11 @@ export const UploadPage: React.FC<UploadPageProps> = ({ onBackToWall }) => {
 
     try {
       await addCreature({
-        name: name.trim() || `我的${MOVEMENT_MODES.find((m) => m.id === movementMode)?.animal ?? '小魚'}`,
+        name: name.trim() || `我的${MOVEMENT_MODES.find((m) => m.id === movementMode)?.animal ?? '寶可夢'}`,
         imageDataUrl: previewUrl,
         movementMode,
         size,
+        facingDirection,
       });
       setStep('done');
     } catch {
@@ -124,26 +128,27 @@ export const UploadPage: React.FC<UploadPageProps> = ({ onBackToWall }) => {
     setName('');
     setMovementMode('swimmer');
     setSize('M');
+    setFacingDirection('right');
     setErrorMsg('');
     sourceCanvasRef.current = null;
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-sky-300 via-sky-500 to-blue-800 px-4 py-6 text-slate-800">
+    <div className="min-h-screen bg-gradient-to-b from-slate-900 via-sky-950 to-slate-950 px-4 py-6 text-slate-800">
       <div className="mx-auto flex w-full max-w-md flex-col gap-4">
         {/* Top Bar */}
         <header className="flex items-center justify-between text-white">
           <button
             type="button"
             onClick={onBackToWall}
-            className="flex items-center gap-1.5 rounded-full bg-white/20 px-3.5 py-2 text-xs font-bold backdrop-blur-md transition hover:bg-white/30 cursor-pointer"
+            className="flex items-center gap-1.5 rounded-full border border-sky-400/30 bg-slate-900/60 px-3.5 py-2 text-xs font-bold backdrop-blur-md transition hover:bg-slate-800/80 cursor-pointer"
           >
-            <ArrowLeft className="h-4 w-4" />
-            返回水族箱
+            <ArrowLeft className="h-4 w-4 text-sky-300" />
+            返回深海牆
           </button>
-          <div className="flex items-center gap-1.5 font-display text-lg font-black drop-shadow">
-            <span>🐠</span>
-            <span>AquaWall 共創</span>
+          <div className="flex items-center gap-1.5 font-display text-lg font-black tracking-wide text-sky-100 drop-shadow">
+            <span>💎</span>
+            <span>AquaWall 深海圖鑑</span>
           </div>
         </header>
 
@@ -265,17 +270,17 @@ export const UploadPage: React.FC<UploadPageProps> = ({ onBackToWall }) => {
 
                 {/* Ocean-like Preview Box */}
                 <div
-                  className="relative flex h-48 w-full items-center justify-center overflow-hidden rounded-2xl border-2 border-sky-200 shadow-inner"
+                  className="relative flex h-48 w-full items-center justify-center overflow-hidden rounded-2xl border-2 border-sky-400/40 shadow-inner"
                   style={{
                     backgroundImage:
-                      'linear-gradient(180deg, #38bdf8 0%, #0284c7 100%)',
+                      'radial-gradient(ellipse at 50% 0%, #0284c7 0%, #0c4a6e 58%, #08203e 100%)',
                   }}
                 >
                   {/* Subtle checkerboard shine */}
                   <div className="pointer-events-none absolute inset-0 opacity-15"
                     style={{
                       backgroundImage:
-                        'radial-gradient(#ffffff 1px, transparent 1px)',
+                        'radial-gradient(#7dd3fc 1px, transparent 1px)',
                       backgroundSize: '16px 16px',
                     }}
                   />
@@ -283,9 +288,23 @@ export const UploadPage: React.FC<UploadPageProps> = ({ onBackToWall }) => {
                     <img
                       src={previewUrl}
                       alt="去背預覽"
-                      className="aqua-float relative z-10 max-h-40 max-w-[82%] object-contain drop-shadow-[0_10px_16px_rgba(2,26,56,0.35)]"
+                      className="aqua-float relative z-10 max-h-40 max-w-[82%] object-contain drop-shadow-[0_10px_18px_rgba(2,12,27,0.55)]"
                     />
                   )}
+                  {/* Direction Cue Overlay */}
+                  <div className="pointer-events-none absolute right-2.5 bottom-2.5 z-20 flex items-center gap-1 rounded-full border border-white/25 bg-slate-950/70 px-2.5 py-1 text-[11px] font-bold text-sky-200 backdrop-blur-sm">
+                    {facingDirection === 'left' ? (
+                      <>
+                        <ArrowLeft className="h-3.5 w-3.5 text-amber-300" />
+                        頭部朝左
+                      </>
+                    ) : (
+                      <>
+                        頭部朝右
+                        <ArrowRight className="h-3.5 w-3.5 text-amber-300" />
+                      </>
+                    )}
+                  </div>
                 </div>
                 {statusMessage && (
                   <p className="mt-1.5 text-center text-[11px] font-medium text-sky-700">
@@ -354,6 +373,40 @@ export const UploadPage: React.FC<UploadPageProps> = ({ onBackToWall }) => {
                   )}
                 </div>
               )}
+
+              {/* Facing Direction Selector */}
+              <div>
+                <div className="mb-1.5 flex items-center justify-between">
+                  <span className="text-sm font-black text-sky-800">圖片中生物的頭部朝哪邊？</span>
+                  <span className="text-[11px] font-bold text-slate-400">避免倒退游</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setFacingDirection('left')}
+                    className={`flex items-center justify-center gap-2 rounded-2xl border-2 py-2.5 text-sm font-black transition cursor-pointer ${
+                      facingDirection === 'left'
+                        ? 'border-sky-500 bg-sky-500 text-white shadow-md'
+                        : 'border-slate-200 bg-white text-slate-700 hover:border-sky-300'
+                    }`}
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                    朝左
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFacingDirection('right')}
+                    className={`flex items-center justify-center gap-2 rounded-2xl border-2 py-2.5 text-sm font-black transition cursor-pointer ${
+                      facingDirection === 'right'
+                        ? 'border-sky-500 bg-sky-500 text-white shadow-md'
+                        : 'border-slate-200 bg-white text-slate-700 hover:border-sky-300'
+                    }`}
+                  >
+                    朝右
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
 
               {/* Name Input */}
               <div>

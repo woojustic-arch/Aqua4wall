@@ -4,319 +4,378 @@ function svgToDataUrl(svg: string): string {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.trim())}`;
 }
 
-export const CLOWNFISH_SVG = svgToDataUrl(`
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 140" fill="none">
+// 鯉魚王 (Magikarp) — facing RIGHT
+export const MAGIKARP_SVG = svgToDataUrl(`
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 170" fill="none">
   <defs>
-    <linearGradient id="cf-body" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#ffb347"/>
-      <stop offset="55%" stop-color="#ff6b2b"/>
-      <stop offset="100%" stop-color="#e84118"/>
+    <linearGradient id="mk-body" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff6b35"/>
+      <stop offset="55%" stop-color="#ea4335"/>
+      <stop offset="100%" stop-color="#b91c1c"/>
     </linearGradient>
-    <linearGradient id="cf-fin" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#ff944d"/>
-      <stop offset="100%" stop-color="#d63b14"/>
+    <linearGradient id="mk-belly" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
     </linearGradient>
   </defs>
-  <!-- Tail -->
-  <path d="M52 70 C24 38, 12 42, 16 70 C12 98, 24 102, 52 70 Z" fill="url(#cf-fin)" stroke="#7c2d12" stroke-width="4" stroke-linejoin="round"/>
-  <!-- Top dorsal fin -->
-  <path d="M78 40 C92 14, 134 12, 148 38" fill="url(#cf-fin)" stroke="#7c2d12" stroke-width="4" stroke-linecap="round"/>
-  <!-- Bottom fins -->
-  <path d="M84 98 C90 120, 114 122, 120 100" fill="url(#cf-fin)" stroke="#7c2d12" stroke-width="4"/>
+  <!-- White tail fin -->
+  <path d="M58 84 L12 46 C18 64, 24 72, 22 84 C24 96, 18 104, 12 122 Z" fill="#f8fafc" stroke="#1e293b" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M58 84 L20 66 M58 84 L20 102 M58 84 L22 84" stroke="#cbd5e1" stroke-width="2.5"/>
+  <!-- Golden crown dorsal fin -->
+  <path d="M98 42 L110 8 L130 34 L148 10 L158 42 Z" fill="#facc15" stroke="#1e293b" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Bottom golden fin -->
+  <path d="M108 124 L118 156 L138 134 L148 150 L158 122 Z" fill="#facc15" stroke="#1e293b" stroke-width="4" stroke-linejoin="round"/>
   <!-- Body -->
-  <ellipse cx="122" cy="70" rx="72" ry="42" fill="url(#cf-body)" stroke="#7c2d12" stroke-width="4.5"/>
-  <!-- White stripes -->
-  <path d="M98 30 C110 52, 110 88, 98 110 L82 106 C94 86, 94 54, 82 34 Z" fill="#fffaf0" stroke="#7c2d12" stroke-width="3.5"/>
-  <path d="M142 32 C154 50, 154 90, 142 108 L128 109 C139 88, 139 52, 128 31 Z" fill="#fffaf0" stroke="#7c2d12" stroke-width="3.5"/>
-  <path d="M62 46 C69 58, 69 82, 62 94 L52 88 C58 76, 58 64, 52 52 Z" fill="#fffaf0" stroke="#7c2d12" stroke-width="3"/>
-  <!-- Cute side fin -->
-  <ellipse cx="118" cy="79" rx="16" ry="11" transform="rotate(-18 118 79)" fill="#ff9f43" stroke="#7c2d12" stroke-width="3.5"/>
-  <!-- Eye -->
-  <circle cx="166" cy="58" r="11" fill="#ffffff" stroke="#7c2d12" stroke-width="3.5"/>
-  <circle cx="169" cy="58" r="6" fill="#0f172a"/>
-  <circle cx="171.5" cy="55" r="2.2" fill="#ffffff"/>
-  <!-- Cheek blush -->
-  <ellipse cx="162" cy="76" rx="8" ry="5" fill="#fecdd3" opacity="0.75"/>
-  <!-- Smile -->
-  <path d="M180 71 Q186 76 178 80" stroke="#7c2d12" stroke-width="3.5" stroke-linecap="round"/>
-  <!-- Top shine -->
-  <ellipse cx="122" cy="44" rx="22" ry="6" fill="#ffffff" opacity="0.32"/>
+  <path d="M54 84 C68 38, 146 28, 206 58 C228 70, 232 96, 206 112 C148 142, 70 130, 54 84 Z" fill="url(#mk-body)" stroke="#1e293b" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- Cream/gold lower belly highlight -->
+  <path d="M74 102 C110 124, 166 124, 200 102 C164 114, 114 114, 74 102 Z" fill="url(#mk-belly)" opacity="0.85"/>
+  <!-- Scales -->
+  <path d="M110 66 Q120 78 110 90 M132 60 Q142 74 132 88 M154 66 Q164 78 154 92 M92 74 Q100 84 92 94" stroke="#991b1b" stroke-width="2.8" stroke-linecap="round" opacity="0.55"/>
+  <!-- White pectoral side fin -->
+  <path d="M148 92 C126 96, 118 122, 138 124 C156 126, 164 104, 148 92 Z" fill="#f8fafc" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round"/>
+  <!-- Iconic gaping mouth & lips -->
+  <path d="M210 78 Q232 88 214 104 Q202 98 206 86 Z" fill="#fef3c7" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round"/>
+  <ellipse cx="215" cy="91" rx="6" ry="8" fill="#7f1d1d"/>
+  <!-- Golden whiskers -->
+  <path d="M204 82 C226 62, 246 72, 250 104" stroke="#facc15" stroke-width="5.5" stroke-linecap="round"/>
+  <path d="M204 82 C226 62, 246 72, 250 104" stroke="#1e293b" stroke-width="1.8" stroke-linecap="round" opacity="0.4"/>
+  <!-- Sharp Magikarp eye -->
+  <circle cx="182" cy="68" r="11.5" fill="#ffffff" stroke="#1e293b" stroke-width="3.5"/>
+  <circle cx="184" cy="68" r="3.5" fill="#0f172a"/>
+  <!-- Top gloss -->
+  <path d="M100 48 C134 36, 168 40, 194 54" stroke="#fed7aa" stroke-width="5" stroke-linecap="round" opacity="0.45"/>
 </svg>
 `);
 
-export const JELLYFISH_SVG = svgToDataUrl(`
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 220" fill="none">
+// 瑪瑙水母 (Tentacool) — jellyfish
+export const TENTACOOL_SVG = svgToDataUrl(`
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 230" fill="none">
   <defs>
-    <radialGradient id="jf-bell" cx="42%" cy="32%" r="65%">
-      <stop offset="0%" stop-color="#fde4ff"/>
-      <stop offset="50%" stop-color="#f0abfc"/>
-      <stop offset="100%" stop-color="#a855f7"/>
+    <linearGradient id="tc-bell" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#60a5fa"/>
+      <stop offset="55%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#1e3a8a"/>
+    </linearGradient>
+    <radialGradient id="tc-gem" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#fca5a5"/>
+      <stop offset="45%" stop-color="#ef4444"/>
+      <stop offset="100%" stop-color="#991b1b"/>
     </radialGradient>
   </defs>
-  <!-- Flowing tentacles -->
-  <path d="M52 112 C42 138, 62 156, 48 184 C42 196, 48 205, 52 210" stroke="#d946ef" stroke-width="7" stroke-linecap="round" opacity="0.85"/>
-  <path d="M74 116 C64 146, 86 168, 72 198 C68 206, 72 212, 74 214" stroke="#f0abfc" stroke-width="8" stroke-linecap="round"/>
-  <path d="M98 118 C110 148, 86 172, 102 204" stroke="#e879f9" stroke-width="8" stroke-linecap="round"/>
-  <path d="M122 114 C132 142, 114 164, 128 192 C132 200, 128 208, 126 212" stroke="#c084fc" stroke-width="7" stroke-linecap="round" opacity="0.9"/>
-  <!-- Soft inner ribbon -->
-  <path d="M88 116 C78 138, 96 156, 84 182" stroke="#fff0f6" stroke-width="5" stroke-linecap="round" opacity="0.7"/>
-  <!-- Bell body -->
-  <path d="M26 106 C24 44, 58 18, 90 18 C122 18, 156 44, 154 106 C144 120, 124 112, 112 118 C98 124, 82 124, 68 118 C56 112, 36 120, 26 106 Z" fill="url(#jf-bell)" stroke="#701a75" stroke-width="4.5" stroke-linejoin="round"/>
-  <!-- Glossy dome dots -->
-  <circle cx="62" cy="54" r="9" fill="#ffffff" opacity="0.45"/>
-  <circle cx="48" cy="70" r="5" fill="#ffffff" opacity="0.4"/>
-  <circle cx="122" cy="56" r="7" fill="#fdf4ff" opacity="0.35"/>
-  <!-- Cute face -->
-  <circle cx="72" cy="84" r="7" fill="#3b0764"/>
-  <circle cx="74" cy="81.5" r="2.5" fill="#ffffff"/>
-  <circle cx="108" cy="84" r="7" fill="#3b0764"/>
-  <circle cx="110" cy="81.5" r="2.5" fill="#ffffff"/>
-  <ellipse cx="58" cy="94" rx="7" ry="4.5" fill="#f9a8d4" opacity="0.8"/>
-  <ellipse cx="122" cy="94" rx="7" ry="4.5" fill="#f9a8d4" opacity="0.8"/>
-  <path d="M84 91 Q90 98 96 91" stroke="#581c87" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- Trailing tentacles -->
+  <path d="M56 124 C42 156, 66 184, 48 218" stroke="#64748b" stroke-width="10" stroke-linecap="round"/>
+  <path d="M56 124 C42 156, 66 184, 48 218" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"/>
+  <path d="M124 124 C138 156, 114 184, 132 218" stroke="#64748b" stroke-width="10" stroke-linecap="round"/>
+  <path d="M124 124 C138 156, 114 184, 132 218" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"/>
+  <path d="M78 128 C72 158, 92 178, 82 206" stroke="#475569" stroke-width="7" stroke-linecap="round"/>
+  <path d="M102 128 C108 158, 88 178, 98 206" stroke="#475569" stroke-width="7" stroke-linecap="round"/>
+  <!-- Bell dome -->
+  <path d="M28 104 C26 42, 56 16, 90 16 C124 16, 154 42, 152 104 C150 124, 132 132, 90 132 C48 132, 30 124, 28 104 Z" fill="url(#tc-bell)" stroke="#0f172a" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- Lower dark collar -->
+  <path d="M40 112 C62 126, 118 126, 140 112 L134 130 C106 142, 74 142, 46 130 Z" fill="#1e293b" stroke="#0f172a" stroke-width="3"/>
+  <!-- Iconic twin glowing red gems -->
+  <ellipse cx="48" cy="70" rx="22" ry="26" fill="url(#tc-gem)" stroke="#0f172a" stroke-width="4"/>
+  <ellipse cx="132" cy="70" rx="22" ry="26" fill="url(#tc-gem)" stroke="#0f172a" stroke-width="4"/>
+  <!-- Top center gem -->
+  <ellipse cx="90" cy="36" rx="14" ry="11" fill="url(#tc-gem)" stroke="#0f172a" stroke-width="3.5"/>
+  <!-- Specular highlights on gems -->
+  <ellipse cx="42" cy="58" rx="6" ry="9" fill="#fee2e2" opacity="0.65" transform="rotate(-15 42 58)"/>
+  <ellipse cx="126" cy="58" rx="6" ry="9" fill="#fee2e2" opacity="0.65" transform="rotate(-15 126 58)"/>
+  <!-- Fierce eyes -->
+  <path d="M62 100 L80 106 L64 114 Z" fill="#facc15" stroke="#0f172a" stroke-width="2.5"/>
+  <path d="M118 100 L100 106 L116 114 Z" fill="#facc15" stroke="#0f172a" stroke-width="2.5"/>
 </svg>
 `);
 
-export const RAY_SVG = svgToDataUrl(`
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 150" fill="none">
+// 拉普拉斯 (Lapras) — ray / deep-sea glider, facing RIGHT
+export const LAPRAS_SVG = svgToDataUrl(`
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 200" fill="none">
   <defs>
-    <linearGradient id="ray-body" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#7dd3fc"/>
-      <stop offset="55%" stop-color="#0284c7"/>
-      <stop offset="100%" stop-color="#1d4ed8"/>
+    <linearGradient id="lp-skin" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="60%" stop-color="#0284c7"/>
+      <stop offset="100%" stop-color="#0369a1"/>
     </linearGradient>
-    <linearGradient id="ray-belly" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#f0f9ff"/>
-      <stop offset="100%" stop-color="#bae6fd"/>
+    <linearGradient id="lp-shell" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#94a3b8"/>
+      <stop offset="55%" stop-color="#64748b"/>
+      <stop offset="100%" stop-color="#334155"/>
     </linearGradient>
   </defs>
-  <!-- Long graceful tail -->
-  <path d="M96 86 C58 90, 32 106, 12 96" stroke="#0c4a6e" stroke-width="7" stroke-linecap="round"/>
-  <path d="M96 86 C58 90, 32 106, 12 96" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round"/>
-  <!-- Far wing -->
-  <path d="M92 68 C118 22, 168 18, 214 54 C192 68, 162 78, 120 82 Z" fill="url(#ray-body)" stroke="#0c4a6e" stroke-width="4" stroke-linejoin="round"/>
-  <!-- Main gliding body -->
-  <path d="M86 82 C110 42, 186 38, 238 72 C246 77, 244 85, 232 90 C190 108, 126 112, 86 82 Z" fill="url(#ray-body)" stroke="#0c4a6e" stroke-width="4.5" stroke-linejoin="round"/>
-  <!-- Near sweeping wing -->
-  <path d="M108 78 C134 102, 174 134, 212 118 C194 98, 168 82, 134 76 Z" fill="url(#ray-body)" stroke="#0c4a6e" stroke-width="4" stroke-linejoin="round"/>
-  <!-- Soft belly rim -->
-  <path d="M148 90 C176 96, 206 94, 228 84" stroke="url(#ray-belly)" stroke-width="5" stroke-linecap="round" opacity="0.8"/>
-  <!-- Cute spots -->
-  <circle cx="148" cy="64" r="5" fill="#e0f2fe" opacity="0.7"/>
-  <circle cx="168" cy="56" r="4" fill="#e0f2fe" opacity="0.6"/>
-  <circle cx="132" cy="70" r="3.5" fill="#e0f2fe" opacity="0.6"/>
-  <circle cx="182" cy="66" r="4.5" fill="#bae6fd" opacity="0.6"/>
-  <!-- Eye -->
-  <circle cx="210" cy="68" r="8" fill="#ffffff" stroke="#0c4a6e" stroke-width="3"/>
-  <circle cx="212" cy="68" r="4.5" fill="#0f172a"/>
-  <circle cx="213.5" cy="66" r="1.7" fill="#ffffff"/>
-  <!-- Smile -->
-  <path d="M224 81 Q230 84 222 87" stroke="#0c4a6e" stroke-width="3" stroke-linecap="round"/>
-</svg>
-`);
-
-export const SEAHORSE_SVG = svgToDataUrl(`
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 220" fill="none">
-  <defs>
-    <linearGradient id="sh-body" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#fef08a"/>
-      <stop offset="50%" stop-color="#fbbf24"/>
-      <stop offset="100%" stop-color="#f97316"/>
-    </linearGradient>
-  </defs>
-  <!-- Cute back fin -->
-  <path d="M52 104 C28 96, 26 124, 52 130 Z" fill="#fef08a" stroke="#9a3412" stroke-width="3.5" stroke-linejoin="round"/>
-  <!-- Crown spikes -->
-  <path d="M62 34 L68 18 L80 28 L94 18 L98 34" fill="#fde047" stroke="#9a3412" stroke-width="3.5" stroke-linejoin="round"/>
-  <!-- Body + curled tail -->
-  <path d="M88 32 C112 32, 122 54, 114 68 L138 74 C144 76, 144 86, 136 86 L108 82 C104 92, 118 112, 114 138 C110 164, 92 178, 86 190 C80 202, 62 204, 58 190 C54 176, 70 168, 76 178 C72 170, 56 168, 52 146 C48 122, 56 102, 60 88 C52 72, 58 34, 88 32 Z" fill="url(#sh-body)" stroke="#9a3412" stroke-width="4.5" stroke-linejoin="round"/>
-  <!-- Belly ridges -->
-  <path d="M98 112 Q108 116 102 124" stroke="#fef9c3" stroke-width="4" stroke-linecap="round"/>
-  <path d="M96 130 Q108 134 100 144" stroke="#fef9c3" stroke-width="4" stroke-linecap="round"/>
-  <path d="M88 150 Q100 154 92 162" stroke="#fef9c3" stroke-width="4" stroke-linecap="round"/>
-  <!-- Eye -->
-  <circle cx="96" cy="58" r="9.5" fill="#ffffff" stroke="#9a3412" stroke-width="3"/>
-  <circle cx="99" cy="58" r="5" fill="#0f172a"/>
-  <circle cx="101" cy="55.5" r="2" fill="#ffffff"/>
-  <!-- Blush -->
-  <ellipse cx="90" cy="73" rx="6.5" ry="4" fill="#fca5a5" opacity="0.8"/>
-</svg>
-`);
-
-export const SHRIMP_SVG = svgToDataUrl(`
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 140" fill="none">
-  <defs>
-    <linearGradient id="sr-body" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#fda4af"/>
-      <stop offset="55%" stop-color="#fb7185"/>
-      <stop offset="100%" stop-color="#e11d48"/>
-    </linearGradient>
-  </defs>
-  <!-- Antennae -->
-  <path d="M168 48 C186 24, 206 20, 214 28" stroke="#be123c" stroke-width="3" stroke-linecap="round"/>
-  <path d="M172 56 C192 44, 208 46, 216 54" stroke="#fb7185" stroke-width="2.5" stroke-linecap="round"/>
-  <!-- Little legs -->
-  <path d="M110 92 L106 112" stroke="#be123c" stroke-width="4" stroke-linecap="round"/>
-  <path d="M128 94 L126 114" stroke="#be123c" stroke-width="4" stroke-linecap="round"/>
-  <path d="M146 90 L148 110" stroke="#be123c" stroke-width="4" stroke-linecap="round"/>
-  <!-- Tail fan -->
-  <path d="M44 82 C20 68, 12 80, 26 92 C14 102, 24 114, 48 96 Z" fill="#fb7185" stroke="#881337" stroke-width="3.5" stroke-linejoin="round"/>
-  <!-- Curved segmented body -->
-  <path d="M42 84 C60 44, 128 28, 174 58 C188 68, 182 88, 162 90 C134 94, 114 78, 86 84 C70 88, 56 96, 44 92 Z" fill="url(#sr-body)" stroke="#881337" stroke-width="4.5" stroke-linejoin="round"/>
-  <!-- Segment lines -->
-  <path d="M84 52 C88 66, 86 78, 80 86" stroke="#fff1f2" stroke-width="3.5" stroke-linecap="round" opacity="0.75"/>
-  <path d="M112 44 C118 60, 116 74, 110 86" stroke="#fff1f2" stroke-width="3.5" stroke-linecap="round" opacity="0.75"/>
-  <path d="M140 46 C146 62, 144 76, 138 88" stroke="#fff1f2" stroke-width="3.5" stroke-linecap="round" opacity="0.75"/>
-  <!-- Eye -->
-  <circle cx="164" cy="64" r="8" fill="#ffffff" stroke="#881337" stroke-width="3"/>
-  <circle cx="166.5" cy="64" r="4.5" fill="#0f172a"/>
-  <circle cx="168" cy="62" r="1.7" fill="#ffffff"/>
-  <ellipse cx="158" cy="77" rx="5.5" ry="3.5" fill="#fecdd3" opacity="0.85"/>
-</svg>
-`);
-
-export const HERMIT_CRAB_SVG = svgToDataUrl(`
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 170" fill="none">
-  <defs>
-    <linearGradient id="hc-shell" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#fde68a"/>
-      <stop offset="45%" stop-color="#f59e0b"/>
-      <stop offset="100%" stop-color="#b45309"/>
-    </linearGradient>
-    <linearGradient id="hc-crab" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#fb923c"/>
-      <stop offset="100%" stop-color="#ea580c"/>
-    </linearGradient>
-  </defs>
+  <!-- Far flipper -->
+  <path d="M174 146 L216 168 L194 176 L154 156 Z" fill="#0369a1" stroke="#0f172a" stroke-width="4" stroke-linejoin="round"/>
   <!-- Shell -->
-  <path d="M22 108 C22 58, 66 28, 114 44 C142 54, 152 86, 142 114 C122 132, 46 132, 22 108 Z" fill="url(#hc-shell)" stroke="#78350f" stroke-width="4.5" stroke-linejoin="round"/>
-  <!-- Shell spiral lines -->
-  <path d="M52 118 C48 76, 78 46, 112 58" stroke="#fef3c7" stroke-width="6" stroke-linecap="round" opacity="0.75"/>
-  <path d="M84 122 C82 88, 104 68, 128 76" stroke="#78350f" stroke-width="3.5" stroke-linecap="round"/>
-  <path d="M112 120 C112 100, 124 92, 138 96" stroke="#78350f" stroke-width="3.5" stroke-linecap="round"/>
-  <!-- Legs -->
-  <path d="M116 128 L108 150 L118 154" stroke="#9a3412" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M138 128 L138 152 L148 154" stroke="#9a3412" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M158 124 L172 146 L180 144" stroke="#9a3412" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-  <!-- Cute crab body -->
-  <ellipse cx="144" cy="112" rx="34" ry="24" fill="url(#hc-crab)" stroke="#7c2d12" stroke-width="4"/>
-  <!-- Big cute claw -->
-  <path d="M168 104 C194 94, 200 118, 180 124 C174 126, 168 120, 168 114 Z" fill="#f97316" stroke="#7c2d12" stroke-width="4" stroke-linejoin="round"/>
-  <path d="M180 111 L194 111" stroke="#7c2d12" stroke-width="3.5" stroke-linecap="round"/>
-  <!-- Eye stalks -->
-  <path d="M142 92 L140 72" stroke="#9a3412" stroke-width="4" stroke-linecap="round"/>
-  <path d="M162 94 L166 74" stroke="#9a3412" stroke-width="4" stroke-linecap="round"/>
-  <circle cx="140" cy="69" r="8.5" fill="#ffffff" stroke="#7c2d12" stroke-width="3"/>
-  <circle cx="142" cy="69" r="4.5" fill="#0f172a"/>
-  <circle cx="143.5" cy="67" r="1.7" fill="#ffffff"/>
-  <circle cx="166" cy="71" r="8.5" fill="#ffffff" stroke="#7c2d12" stroke-width="3"/>
-  <circle cx="168" cy="71" r="4.5" fill="#0f172a"/>
-  <circle cx="169.5" cy="69" r="1.7" fill="#ffffff"/>
-  <!-- Smile -->
-  <path d="M144 112 Q152 119 160 112" stroke="#7c2d12" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M40 132 C46 72, 118 62, 168 108 L156 144 L48 148 Z" fill="url(#lp-shell)" stroke="#0f172a" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- Shell spikes -->
+  <path d="M68 86 L62 68 L84 80 M102 76 L104 54 L120 76 M136 86 L146 68 L150 94" fill="#cbd5e1" stroke="#0f172a" stroke-width="3.5" stroke-linejoin="round"/>
+  <!-- Tail -->
+  <path d="M48 144 L14 154 L46 132 Z" fill="url(#lp-skin)" stroke="#0f172a" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Neck & Body -->
+  <path d="M48 146 C86 166, 152 164, 192 142 C206 112, 200 72, 212 46 C220 30, 242 30, 250 48 C258 64, 240 72, 224 72 C214 98, 212 132, 196 154 C156 176, 86 176, 48 146 Z" fill="url(#lp-skin)" stroke="#0f172a" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- Cream belly / neck front -->
+  <path d="M214 68 C206 102, 204 132, 190 150 C156 166, 108 166, 72 154 C122 158, 174 152, 190 132 C202 114, 204 92, 214 68 Z" fill="#fef3c7" stroke="#0f172a" stroke-width="2.5"/>
+  <!-- Forehead horn & curled ear -->
+  <path d="M234 32 L242 16 L246 34 Z" fill="#e2e8f0" stroke="#0f172a" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M208 42 C196 32, 194 48, 206 54" fill="#38bdf8" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- Near sweeping flipper -->
+  <path d="M138 148 L96 184 L126 188 L166 154 Z" fill="url(#lp-skin)" stroke="#0f172a" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M84 152 L54 176 L76 178 L104 156 Z" fill="url(#lp-skin)" stroke="#0f172a" stroke-width="3.5" stroke-linejoin="round"/>
+  <!-- Gentle intelligent eye -->
+  <circle cx="232" cy="50" r="6.5" fill="#0f172a"/>
+  <circle cx="234" cy="48" r="2.2" fill="#ffffff"/>
 </svg>
 `);
 
-export const CLEANER_FISH_SVG = svgToDataUrl(`
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 130" fill="none">
+// 暴鯉龍 (Gyarados) — majestic deep-sea dragon, facing RIGHT
+export const GYARADOS_SVG = svgToDataUrl(`
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 190" fill="none">
   <defs>
-    <linearGradient id="cl-body" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#6ee7b7"/>
-      <stop offset="55%" stop-color="#10b981"/>
-      <stop offset="100%" stop-color="#047857"/>
+    <linearGradient id="gy-body" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3b82f6"/>
+      <stop offset="55%" stop-color="#1d4ed8"/>
+      <stop offset="100%" stop-color="#1e3a8a"/>
     </linearGradient>
   </defs>
-  <!-- Tail -->
-  <path d="M56 72 L18 46 L26 74 L16 98 L56 80 Z" fill="#059669" stroke="#064e3b" stroke-width="4" stroke-linejoin="round"/>
-  <!-- High sail dorsal fin -->
-  <path d="M88 54 L104 16 C126 18, 140 30, 146 50" fill="#34d399" stroke="#064e3b" stroke-width="4" stroke-linejoin="round"/>
-  <!-- Body -->
-  <path d="M52 74 C60 44, 140 38, 186 64 C202 74, 198 92, 178 96 C138 102, 76 100, 52 84 Z" fill="url(#cl-body)" stroke="#064e3b" stroke-width="4.5" stroke-linejoin="round"/>
-  <!-- Cute stripes/spots -->
-  <circle cx="96" cy="70" r="6" fill="#064e3b" opacity="0.32"/>
-  <circle cx="118" cy="64" r="7" fill="#064e3b" opacity="0.28"/>
-  <circle cx="138" cy="74" r="6" fill="#064e3b" opacity="0.3"/>
-  <circle cx="76" cy="78" r="5" fill="#064e3b" opacity="0.32"/>
-  <!-- Sucker mouth -->
-  <ellipse cx="182" cy="91" rx="12" ry="7" fill="#a7f3d0" stroke="#064e3b" stroke-width="3.5"/>
-  <!-- Eye -->
-  <circle cx="164" cy="68" r="8.5" fill="#ffffff" stroke="#064e3b" stroke-width="3"/>
-  <circle cx="166" cy="68" r="4.5" fill="#0f172a"/>
-  <circle cx="167.5" cy="66" r="1.7" fill="#ffffff"/>
-  <!-- Side fin -->
-  <ellipse cx="128" cy="84" rx="18" ry="8" transform="rotate(14 128 84)" fill="#6ee7b7" stroke="#064e3b" stroke-width="3"/>
+  <!-- Serpentine tail fin -->
+  <path d="M22 104 L6 82 L20 96 L8 118 L28 112 Z" fill="#e0f2fe" stroke="#0f172a" stroke-width="3.5" stroke-linejoin="round"/>
+  <!-- Dorsal crest fins -->
+  <path d="M110 86 L104 54 L126 76 M168 78 L170 46 L186 72 M228 60 L236 22 L254 52" fill="#f8fafc" stroke="#0f172a" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Coiled serpentine body -->
+  <path d="M22 106 C56 62, 102 68, 126 112 C148 152, 186 146, 206 102 C218 76, 234 52, 260 54 C276 56, 286 72, 274 88 C258 84, 244 92, 234 114 C208 168, 146 184, 114 128 C94 94, 62 94, 34 124 Z" fill="url(#gy-body)" stroke="#0f172a" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- Cream belly plates -->
+  <path d="M118 124 C146 168, 202 162, 228 116 C214 134, 166 156, 130 120 Z" fill="#fde68a" opacity="0.88"/>
+  <!-- Head & fierce open jaw -->
+  <path d="M250 48 L296 66 L282 78 L302 92 L264 102 L244 82 Z" fill="url(#gy-body)" stroke="#0f172a" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M262 74 L290 78 L272 90 Z" fill="#991b1b"/>
+  <!-- Fangs -->
+  <path d="M276 74 L278 82 L282 75 M272 88 L276 81 L280 87" fill="#ffffff"/>
+  <!-- Flowing blue whiskers -->
+  <path d="M270 92 C292 108, 304 126, 294 148" stroke="#60a5fa" stroke-width="5" stroke-linecap="round"/>
+  <path d="M262 96 C272 118, 276 138, 262 154" stroke="#93c5fd" stroke-width="4" stroke-linecap="round"/>
+  <!-- Glowing fierce eye -->
+  <path d="M258 64 L272 68 L260 72 Z" fill="#fef08a" stroke="#0f172a" stroke-width="2"/>
+  <!-- Body diamond spots -->
+  <path d="M84 92 L92 86 L98 94 L90 100 Z M156 122 L164 116 L170 124 L162 130 Z" fill="#fde047" opacity="0.8"/>
+</svg>
+`);
+
+// 墨海馬 (Horsea) — seahorse, facing RIGHT
+export const HORSEA_SVG = svgToDataUrl(`
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 170 220" fill="none">
+  <defs>
+    <linearGradient id="hs-body" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7dd3fc"/>
+      <stop offset="55%" stop-color="#0ea5e9"/>
+      <stop offset="100%" stop-color="#0369a1"/>
+    </linearGradient>
+  </defs>
+  <!-- Spiked back fin -->
+  <path d="M56 104 L26 96 L38 116 L24 128 L56 130 Z" fill="#e0f2fe" stroke="#0f172a" stroke-width="3.5" stroke-linejoin="round"/>
+  <!-- Head spikes -->
+  <path d="M68 48 L48 34 L62 60 M62 66 L44 64 L58 80" fill="#38bdf8" stroke="#0f172a" stroke-width="3.5" stroke-linejoin="round"/>
+  <!-- Body + trumpet snout + curled tail -->
+  <path d="M90 36 C116 36, 128 56, 122 72 L152 72 L152 88 L116 86 C114 102, 124 124, 118 148 C112 178, 88 202, 64 196 C46 192, 42 172, 56 164 C68 158, 80 168, 74 178 C70 184, 62 182, 62 176 C84 182, 98 158, 86 144 C70 128, 56 122, 58 92 C58 58, 66 36, 90 36 Z" fill="url(#hs-body)" stroke="#0f172a" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- Cream ribbed belly -->
+  <path d="M104 96 C114 114, 114 134, 102 150 C96 136, 96 112, 104 96 Z" fill="#fef3c7" stroke="#0f172a" stroke-width="2.5"/>
+  <path d="M100 112 L112 114 M100 126 L112 128 M98 140 L108 142" stroke="#d97706" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Sharp eye -->
+  <circle cx="102" cy="64" r="9.5" fill="#ffffff" stroke="#0f172a" stroke-width="3.5"/>
+  <circle cx="104" cy="64" r="4.5" fill="#b91c1c"/>
+  <circle cx="105.5" cy="62" r="1.8" fill="#ffffff"/>
+</svg>
+`);
+
+// 菊石獸 (Omanyte) — ancient spiral fossil, darting swimmer
+export const OMANYTE_SVG = svgToDataUrl(`
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 175" fill="none">
+  <defs>
+    <linearGradient id="om-shell" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f5e6c8"/>
+      <stop offset="55%" stop-color="#d6b98a"/>
+      <stop offset="100%" stop-color="#9a7b4f"/>
+    </linearGradient>
+  </defs>
+  <!-- Trailing tentacles -->
+  <path d="M138 112 C164 116, 182 104, 194 114" stroke="#38bdf8" stroke-width="11" stroke-linecap="round"/>
+  <path d="M136 126 C166 136, 184 128, 198 140" stroke="#0284c7" stroke-width="11" stroke-linecap="round"/>
+  <path d="M126 136 C152 152, 168 158, 184 160" stroke="#38bdf8" stroke-width="10" stroke-linecap="round"/>
+  <!-- Inner blue face peeking out -->
+  <path d="M104 72 C144 74, 162 114, 144 142 C122 146, 94 134, 92 104 Z" fill="#0ea5e9" stroke="#0f172a" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Big iconic shell -->
+  <path d="M24 94 C20 42, 68 14, 118 32 C146 42, 158 76, 144 112 C124 142, 46 146, 24 94 Z" fill="url(#om-shell)" stroke="#0f172a" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- Spiral swirl lines -->
+  <path d="M44 92 C44 54, 86 38, 112 62 C126 76, 118 104, 96 106 C76 108, 66 90, 76 76 C84 66, 96 72, 92 84" stroke="#78350f" stroke-width="4.5" stroke-linecap="round"/>
+  <!-- Wide glowing eyes -->
+  <circle cx="136" cy="98" r="10.5" fill="#ffffff" stroke="#0f172a" stroke-width="3.5"/>
+  <circle cx="139" cy="98" r="4.5" fill="#0f172a"/>
+  <circle cx="140.5" cy="96" r="1.8" fill="#ffffff"/>
+</svg>
+`);
+
+// 大鉗蟹 (Krabby) — bottom crawler
+export const KRABBY_SVG = svgToDataUrl(`
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 175" fill="none">
+  <defs>
+    <linearGradient id="kr-red" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fb7185"/>
+      <stop offset="55%" stop-color="#ea580c"/>
+      <stop offset="100%" stop-color="#c2410c"/>
+    </linearGradient>
+  </defs>
+  <!-- Tall legs -->
+  <path d="M68 124 L42 152 L48 164" stroke="#0f172a" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M68 124 L42 152 L48 164" stroke="#fef3c7" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M152 124 L178 152 L172 164" stroke="#0f172a" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M152 124 L178 152 L172 164" stroke="#fef3c7" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M90 132 L78 164 M130 132 L142 164" stroke="#0f172a" stroke-width="9" stroke-linecap="round"/>
+  <path d="M90 132 L78 164 M130 132 L142 164" stroke="#fed7aa" stroke-width="4" stroke-linecap="round"/>
+  <!-- Giant Left Pincer -->
+  <path d="M68 86 L42 64" stroke="#0f172a" stroke-width="10" stroke-linecap="round"/>
+  <path d="M18 38 C16 14, 52 12, 62 42 L44 46 L58 64 C38 74, 18 62, 18 38 Z" fill="url(#kr-red)" stroke="#0f172a" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- Giant Right Pincer -->
+  <path d="M152 86 L178 64" stroke="#0f172a" stroke-width="10" stroke-linecap="round"/>
+  <path d="M202 38 C204 14, 168 12, 158 42 L176 46 L162 64 C182 74, 202 62, 202 38 Z" fill="url(#kr-red)" stroke="#0f172a" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- Body upper red shell -->
+  <path d="M58 102 C58 66, 86 52, 110 52 C134 52, 162 66, 162 102 Z" fill="url(#kr-red)" stroke="#0f172a" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- Head spikes -->
+  <path d="M84 56 L92 38 L102 54 L110 34 L118 54 L128 38 L136 56" fill="#ea580c" stroke="#0f172a" stroke-width="3.5" stroke-linejoin="round"/>
+  <!-- Cream lower jaw/belly -->
+  <path d="M58 102 C68 134, 152 134, 162 102 Z" fill="#fef3c7" stroke="#0f172a" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- Determined Krabby eyes -->
+  <path d="M78 88 L98 94 L82 102 Z" fill="#ffffff" stroke="#0f172a" stroke-width="3"/>
+  <circle cx="88" cy="94" r="3" fill="#0f172a"/>
+  <path d="M142 88 L122 94 L138 102 Z" fill="#ffffff" stroke="#0f172a" stroke-width="3"/>
+  <circle cx="132" cy="94" r="3" fill="#0f172a"/>
+</svg>
+`);
+
+// 寶石海星 (Starmie) — glass_cleaner / edge cruiser
+export const STARMIE_SVG = svgToDataUrl(`
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none">
+  <defs>
+    <linearGradient id="st-purple" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#c084fc"/>
+      <stop offset="55%" stop-color="#7e22ce"/>
+      <stop offset="100%" stop-color="#4c1d95"/>
+    </linearGradient>
+    <radialGradient id="st-core" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#fda4af"/>
+      <stop offset="45%" stop-color="#e11d48"/>
+      <stop offset="100%" stop-color="#881337"/>
+    </radialGradient>
+  </defs>
+  <!-- Back offset star -->
+  <g transform="rotate(36 100 100)">
+    <path d="M100 12 L120 72 L184 74 L134 114 L152 174 L100 138 L48 174 L66 114 L16 74 L80 72 Z" fill="#581c87" stroke="#0f172a" stroke-width="4" stroke-linejoin="round"/>
+  </g>
+  <!-- Front violet star -->
+  <path d="M100 10 L122 70 L186 72 L135 112 L154 176 L100 138 L46 176 L65 112 L14 72 L78 70 Z" fill="url(#st-purple)" stroke="#0f172a" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- Gold octagonal setting -->
+  <polygon points="100,60 128,72 140,100 128,128 100,140 72,128 60,100 72,72" fill="#facc15" stroke="#0f172a" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Glowing crimson gem core -->
+  <circle cx="100" cy="100" r="27" fill="url(#st-core)" stroke="#0f172a" stroke-width="3.5"/>
+  <!-- Specular glint -->
+  <ellipse cx="90" cy="88" rx="7" ry="11" fill="#ffe4e6" opacity="0.72" transform="rotate(-25 90 88)"/>
 </svg>
 `);
 
 export const MODE_ICON_SVG: Record<MovementMode, string> = {
-  swimmer: CLOWNFISH_SVG,
-  jellyfish: JELLYFISH_SVG,
-  ray: RAY_SVG,
-  seahorse: SEAHORSE_SVG,
-  shrimp: SHRIMP_SVG,
-  bottom_crawler: HERMIT_CRAB_SVG,
-  glass_cleaner: CLEANER_FISH_SVG,
+  swimmer: MAGIKARP_SVG,
+  jellyfish: TENTACOOL_SVG,
+  ray: LAPRAS_SVG,
+  seahorse: HORSEA_SVG,
+  shrimp: OMANYTE_SVG,
+  bottom_crawler: KRABBY_SVG,
+  glass_cleaner: STARMIE_SVG,
 };
 
 export function createSampleCreatures(): Creature[] {
   const now = new Date().toISOString();
   return [
     {
-      id: 'sample-clownfish',
-      name: '橘子小丑魚',
-      imageUrl: CLOWNFISH_SVG,
+      id: 'sample-magikarp',
+      name: '鯉魚王',
+      imageUrl: MAGIKARP_SVG,
       movementMode: 'swimmer',
       size: 'M',
+      facingDirection: 'right',
       visible: true,
       isSample: true,
       createdAt: now,
     },
     {
-      id: 'sample-jellyfish',
-      name: '泡泡糖水母',
-      imageUrl: JELLYFISH_SVG,
+      id: 'sample-tentacool',
+      name: '瑪瑙水母',
+      imageUrl: TENTACOOL_SVG,
       movementMode: 'jellyfish',
       size: 'M',
+      facingDirection: 'right',
       visible: true,
       isSample: true,
       createdAt: now,
     },
     {
-      id: 'sample-ray',
-      name: '藍天大魟魚',
-      imageUrl: RAY_SVG,
+      id: 'sample-lapras',
+      name: '拉普拉斯',
+      imageUrl: LAPRAS_SVG,
       movementMode: 'ray',
       size: 'L',
+      facingDirection: 'right',
       visible: true,
       isSample: true,
       createdAt: now,
     },
     {
-      id: 'sample-seahorse',
-      name: '星星小海馬',
-      imageUrl: SEAHORSE_SVG,
+      id: 'sample-gyarados',
+      name: '暴鯉龍',
+      imageUrl: GYARADOS_SVG,
+      movementMode: 'ray',
+      size: 'L',
+      facingDirection: 'right',
+      visible: true,
+      isSample: true,
+      createdAt: now,
+    },
+    {
+      id: 'sample-horsea',
+      name: '墨海馬',
+      imageUrl: HORSEA_SVG,
       movementMode: 'seahorse',
       size: 'S',
+      facingDirection: 'right',
       visible: true,
       isSample: true,
       createdAt: now,
     },
     {
-      id: 'sample-shrimp',
-      name: '彈跳櫻花蝦',
-      imageUrl: SHRIMP_SVG,
+      id: 'sample-omanyte',
+      name: '菊石獸',
+      imageUrl: OMANYTE_SVG,
       movementMode: 'shrimp',
       size: 'S',
+      facingDirection: 'right',
       visible: true,
       isSample: true,
       createdAt: now,
     },
     {
-      id: 'sample-hermit',
-      name: '小貝殼寄居蟹',
-      imageUrl: HERMIT_CRAB_SVG,
+      id: 'sample-krabby',
+      name: '大鉗蟹',
+      imageUrl: KRABBY_SVG,
       movementMode: 'bottom_crawler',
       size: 'S',
+      facingDirection: 'right',
+      visible: true,
+      isSample: true,
+      createdAt: now,
+    },
+    {
+      id: 'sample-starmie',
+      name: '寶石海星',
+      imageUrl: STARMIE_SVG,
+      movementMode: 'glass_cleaner',
+      size: 'M',
+      facingDirection: 'right',
       visible: true,
       isSample: true,
       createdAt: now,

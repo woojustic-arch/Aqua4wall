@@ -469,7 +469,8 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
 
         const spawnScale = st.spawnTimer > 0 ? 1 + Math.sin(st.spawnTimer * 5) * 0.22 : 1;
         const finalScale = sizeMeta.scale * spawnScale;
-        const flipX = st.dir === -1 ? -1 : 1;
+        const facingSign = creature.facingDirection === 'left' ? -1 : 1;
+        const flipX = st.dir * facingSign;
 
         el.style.left = `${st.x}%`;
         el.style.top = `${st.y}%`;
@@ -477,7 +478,7 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
 
         const imgWrap = el.firstElementChild as HTMLElement | null;
         if (imgWrap) {
-          imgWrap.style.transform = `scaleX(${flipX * squashX}) scaleY(${squashY}) rotate(${tiltDeg}deg)`;
+          imgWrap.style.transform = `scaleX(${flipX * squashX}) scaleY(${squashY}) rotate(${tiltDeg * facingSign}deg)`;
         }
 
         const labelEl = labelRef.current.get(creature.id);
@@ -522,7 +523,7 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
                   handleCreatureInteract(creature, e.clientX, e.clientY, true);
                 }}
                 className="absolute left-1/2 top-1/2 z-10 cursor-pointer will-change-transform"
-                style={{ width: '132px', height: '108px' }}
+                style={{ width: '150px', height: '122px' }}
               >
                 <div className="flex h-full w-full items-center justify-center transition-transform duration-150 ease-out">
                   <img

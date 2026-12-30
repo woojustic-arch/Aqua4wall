@@ -8,6 +8,7 @@ create table if not exists public.creatures (
   image_url text not null,            -- Supabase Storage 去背後透明 PNG 網址
   movement_type text not null,        -- 'swimmer' | 'jellyfish' | 'ray' | 'seahorse' | 'shrimp' | 'bottom_crawler' | 'glass_cleaner'
   size text default 'M',              -- 'S' | 'M' | 'L'
+  facing_direction text default 'right', -- 'left' | 'right' 原圖朝向
   is_visible boolean default true,    -- 是否在畫面顯示
   is_preset boolean default false,    -- 是否為內建範例生物
   created_at timestamptz default now()

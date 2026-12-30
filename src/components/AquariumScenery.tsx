@@ -11,26 +11,26 @@ export const AquariumScenery: React.FC<AquariumSceneryProps> = ({ theme, timeOfD
 
   const bubbles = useMemo(
     () =>
-      Array.from({ length: 24 }, (_, i) => ({
+      Array.from({ length: 28 }, (_, i) => ({
         id: i,
-        left: `${(i * 4.3 + (i % 3) * 1.7) % 98}%`,
-        size: 6 + (i % 5) * 4.5,
-        duration: `${7.5 + (i % 7) * 1.8}s`,
-        delay: `-${(i * 1.3) % 10}s`,
-        sway: `${(i % 2 === 0 ? 1 : -1) * (10 + (i % 4) * 7)}px`,
+        left: `${(i * 3.7 + (i % 4) * 1.4) % 98}%`,
+        size: 4 + (i % 5) * 3.8,
+        duration: `${8.5 + (i % 7) * 2.1}s`,
+        delay: `-${(i * 1.4) % 12}s`,
+        sway: `${(i % 2 === 0 ? 1 : -1) * (8 + (i % 4) * 6)}px`,
       })),
     []
   );
 
   const motes = useMemo(
     () =>
-      Array.from({ length: 20 }, (_, i) => ({
+      Array.from({ length: 34 }, (_, i) => ({
         id: i,
-        left: `${(i * 5.7 + 3) % 96}%`,
-        top: `${10 + ((i * 9.3) % 72)}%`,
-        size: 3 + (i % 3) * 2.5,
-        duration: `${5.5 + (i % 5) * 1.6}s`,
-        delay: `-${(i * 0.9) % 6}s`,
+        left: `${(i * 4.9 + 2) % 97}%`,
+        top: `${8 + ((i * 8.7) % 78)}%`,
+        size: 2 + (i % 3) * 2,
+        duration: `${6 + (i % 6) * 1.8}s`,
+        delay: `-${(i * 0.8) % 8}s`,
       })),
     []
   );
@@ -38,21 +38,21 @@ export const AquariumScenery: React.FC<AquariumSceneryProps> = ({ theme, timeOfD
   const waterGradient = useMemo(() => {
     if (isNight) {
       if (theme === 'shipwreck') {
-        return 'linear-gradient(180deg, #071a33 0%, #0a2240 42%, #07192e 78%, #040d1a 100%)';
+        return 'radial-gradient(ellipse at 50% 0%, #0e3a5c 0%, #071e38 42%, #041124 78%, #020812 100%)';
       }
       if (theme === 'kelp') {
-        return 'linear-gradient(180deg, #042029 0%, #063038 45%, #052229 80%, #021217 100%)';
+        return 'radial-gradient(ellipse at 50% 0%, #0a424d 0%, #052530 44%, #03151d 80%, #010a0f 100%)';
       }
-      return 'linear-gradient(180deg, #082447 0%, #0c3563 40%, #082140 78%, #041024 100%)';
+      return 'radial-gradient(ellipse at 50% 0%, #103d6e 0%, #072042 40%, #041229 76%, #020817 100%)';
     }
 
     if (theme === 'shipwreck') {
-      return 'linear-gradient(180deg, #22b8cf 0%, #0c8599 35%, #0b5d7a 72%, #083b54 100%)';
+      return 'radial-gradient(ellipse at 50% -10%, #2dd4bf 0%, #0e7490 28%, #0c4a6e 62%, #06253d 100%)';
     }
     if (theme === 'kelp') {
-      return 'linear-gradient(180deg, #38d9c0 0%, #0fa3a8 36%, #0d7480 72%, #084a54 100%)';
+      return 'radial-gradient(ellipse at 50% -10%, #34d399 0%, #0d9488 26%, #115e59 58%, #042f2e 100%)';
     }
-    return 'linear-gradient(180deg, #48dbfb 0%, #0abde3 32%, #0984e3 68%, #06529c 100%)';
+    return 'radial-gradient(ellipse at 50% -10%, #38bdf8 0%, #0369a1 32%, #1e3a8a 68%, #081c38 100%)';
   }, [theme, isNight]);
 
   return (
@@ -60,42 +60,35 @@ export const AquariumScenery: React.FC<AquariumSceneryProps> = ({ theme, timeOfD
       className="pointer-events-none absolute inset-0 overflow-hidden transition-all duration-1000"
       style={{ background: waterGradient }}
     >
-      {/* Animated Surface Wave Highlight */}
-      <div className="absolute inset-x-0 top-0 h-20 opacity-65">
-        <div className="aqua-surface-track flex w-[200%] h-full">
-          <svg viewBox="0 0 1200 100" preserveAspectRatio="none" className="h-full w-1/2">
-            <path
-              d="M0,45 C150,82 300,12 450,46 C600,80 750,14 900,48 C1050,80 1125,20 1200,45 L1200,0 L0,0 Z"
-              fill={isNight ? 'rgba(56, 189, 248, 0.16)' : 'rgba(255, 255, 255, 0.34)'}
-            />
-          </svg>
-          <svg viewBox="0 0 1200 100" preserveAspectRatio="none" className="h-full w-1/2">
-            <path
-              d="M0,45 C150,82 300,12 450,46 C600,80 750,14 900,48 C1050,80 1125,20 1200,45 L1200,0 L0,0 Z"
-              fill={isNight ? 'rgba(56, 189, 248, 0.16)' : 'rgba(255, 255, 255, 0.34)'}
-            />
-          </svg>
-        </div>
-      </div>
+      {/* Distant Shimmering Surface Portal */}
+      <div
+        className="absolute inset-x-0 top-0 h-[28%] opacity-75"
+        style={{
+          background: isNight
+            ? 'radial-gradient(ellipse at 50% -20%, rgba(125,211,252,0.28) 0%, rgba(14,165,233,0.08) 45%, transparent 75%)'
+            : 'radial-gradient(ellipse at 50% -20%, rgba(224,242,254,0.68) 0%, rgba(56,189,248,0.24) 48%, transparent 78%)',
+        }}
+      />
 
-      {/* Sunlight / Moonlight God Rays */}
+      {/* Dramatic Volumetric Deep-Sea God Rays */}
       <div className="absolute inset-0 overflow-hidden">
         {[
-          { left: '8%', width: '13%', dur: '7.5s', delay: '0s' },
-          { left: '28%', width: '18%', dur: '9.2s', delay: '-2.2s' },
-          { left: '54%', width: '14%', dur: '8.4s', delay: '-4.1s' },
-          { left: '76%', width: '16%', dur: '10s', delay: '-1.5s' },
+          { left: '6%', width: '11%', dur: '8.5s', delay: '0s' },
+          { left: '22%', width: '16%', dur: '10.2s', delay: '-2.6s' },
+          { left: '44%', width: '20%', dur: '9.4s', delay: '-4.2s' },
+          { left: '68%', width: '14%', dur: '11s', delay: '-1.5s' },
+          { left: '84%', width: '10%', dur: '8.8s', delay: '-3.1s' },
         ].map((ray, idx) => (
           <div
             key={idx}
-            className="aqua-ray absolute -top-12 h-[82%]"
+            className="aqua-ray absolute -top-16 h-[92%]"
             style={
               {
                 left: ray.left,
                 width: ray.width,
                 background: isNight
-                  ? 'linear-gradient(180deg, rgba(125, 211, 252, 0.16) 0%, rgba(56, 189, 248, 0.04) 55%, rgba(56, 189, 248, 0) 100%)'
-                  : 'linear-gradient(180deg, rgba(255, 255, 255, 0.38) 0%, rgba(186, 230, 253, 0.12) 55%, rgba(255, 255, 255, 0) 100%)',
+                  ? 'linear-gradient(180deg, rgba(125, 211, 252, 0.2) 0%, rgba(45, 212, 191, 0.05) 55%, rgba(14, 165, 233, 0) 100%)'
+                  : 'linear-gradient(180deg, rgba(224, 242, 254, 0.42) 0%, rgba(56, 189, 248, 0.14) 55%, rgba(14, 165, 233, 0) 100%)',
                 '--ray-dur': ray.dur,
                 '--ray-delay': ray.delay,
               } as React.CSSProperties
@@ -104,28 +97,68 @@ export const AquariumScenery: React.FC<AquariumSceneryProps> = ({ theme, timeOfD
         ))}
       </div>
 
-      {/* Distant Silhouetted Reef Mountains */}
+      {/* Far Distant Underwater Canyon / Trench Horizon (Parallax Layer 1) */}
       <svg
-        viewBox="0 0 1440 320"
+        viewBox="0 0 1440 420"
         preserveAspectRatio="none"
-        className="absolute inset-x-0 bottom-[6%] h-[34%] w-full transition-opacity duration-1000"
+        className="absolute inset-x-0 bottom-[6%] h-[52%] w-full opacity-90"
       >
         <path
-          d="M0,190 Q140,120 290,175 T620,155 T960,180 T1280,140 L1440,170 L1440,320 L0,320 Z"
-          fill={isNight ? 'rgba(6, 30, 56, 0.72)' : 'rgba(6, 82, 156, 0.32)'}
+          d="M0,120 L110,90 L210,165 L350,145 L460,210 L610,195 L740,235 L890,180 L1020,215 L1170,130 L1320,160 L1440,95 L1440,420 L0,420 Z"
+          fill={isNight ? 'rgba(6, 20, 44, 0.72)' : 'rgba(8, 47, 94, 0.34)'}
         />
+        {/* Distant underwater rock arch silhouette */}
         <path
-          d="M0,225 Q180,170 380,218 T760,196 T1120,222 T1440,188 L1440,320 L0,320 Z"
-          fill={isNight ? 'rgba(5, 23, 44, 0.85)' : 'rgba(4, 65, 128, 0.42)'}
+          d="M520,295 C560,195 660,175 760,210 C820,232 855,268 880,315 L810,320 C790,262 735,232 668,242 C618,248 590,272 575,320 Z"
+          fill={isNight ? 'rgba(5, 16, 36, 0.72)' : 'rgba(7, 42, 86, 0.28)'}
         />
       </svg>
 
-      {/* Theme-Specific Midground Props */}
-      {theme === 'coral' && <CoralReefDecor isNight={isNight} />}
-      {theme === 'shipwreck' && <ShipwreckDecor isNight={isNight} />}
-      {theme === 'kelp' && <KelpForestDecor isNight={isNight} />}
+      {/* Distant Ambient Silhouette Fish Schools (for vast biodiversity scale) */}
+      <svg
+        viewBox="0 0 1440 500"
+        preserveAspectRatio="none"
+        className="absolute inset-0 h-full w-full opacity-25"
+      >
+        <g fill={isNight ? '#38bdf8' : '#e0f2fe'}>
+          {[
+            [180, 145, 0.6],
+            [215, 132, 0.45],
+            [202, 160, 0.5],
+            [240, 152, 0.4],
+            [1120, 190, 0.55],
+            [1155, 178, 0.42],
+            [1142, 206, 0.48],
+            [1185, 196, 0.38],
+            [680, 110, 0.4],
+            [708, 102, 0.34],
+            [730, 118, 0.3],
+          ].map(([cx, cy, s], i) => (
+            <g key={i} transform={`translate(${cx}, ${cy}) scale(${s})`}>
+              <path d="M-22,0 C-10,-12 12,-12 24,0 C12,12 -10,12 -22,0 Z M-18,0 L-34,-11 L-30,0 L-34,11 Z" />
+            </g>
+          ))}
+        </g>
+      </svg>
 
-      {/* Floating Plankton / Bioluminescent Motes */}
+      {/* Midground Trench Ridges (Parallax Layer 2) */}
+      <svg
+        viewBox="0 0 1440 360"
+        preserveAspectRatio="none"
+        className="absolute inset-x-0 bottom-[5%] h-[38%] w-full"
+      >
+        <path
+          d="M0,130 Q180,85 330,170 T690,210 T1060,165 T1440,120 L1440,360 L0,360 Z"
+          fill={isNight ? 'rgba(4, 15, 34, 0.88)' : 'rgba(6, 38, 74, 0.56)'}
+        />
+      </svg>
+
+      {/* Theme-Specific Deep-Sea Landmarks */}
+      {theme === 'coral' && <HoennCoralCanyonDecor isNight={isNight} />}
+      {theme === 'shipwreck' && <AncientRuinsDecor isNight={isNight} />}
+      {theme === 'kelp' && <AbyssalKelpDecor isNight={isNight} />}
+
+      {/* Bioluminescent Deep-Sea Plankton / Marine Snow */}
       <div className="absolute inset-0">
         {motes.map((m) => (
           <div
@@ -137,8 +170,10 @@ export const AquariumScenery: React.FC<AquariumSceneryProps> = ({ theme, timeOfD
                 top: m.top,
                 width: m.size,
                 height: m.size,
-                backgroundColor: isNight ? '#5eead4' : '#e0f2fe',
-                boxShadow: isNight ? '0 0 10px 2px rgba(94, 234, 212, 0.75)' : 'none',
+                backgroundColor: isNight ? '#38bdf8' : '#bae6fd',
+                boxShadow: isNight
+                  ? '0 0 10px 2px rgba(56, 189, 248, 0.72)'
+                  : '0 0 6px rgba(186, 230, 253, 0.45)',
                 '--mote-dur': m.duration,
                 '--mote-delay': m.delay,
               } as React.CSSProperties
@@ -147,45 +182,42 @@ export const AquariumScenery: React.FC<AquariumSceneryProps> = ({ theme, timeOfD
         ))}
       </div>
 
-      {/* Sandy Ocean Floor */}
-      <div className="absolute inset-x-0 bottom-0 h-[15%] min-h-[76px]">
-        <svg viewBox="0 0 1440 160" preserveAspectRatio="none" className="h-full w-full">
+      {/* Deep Sea Rocky-Sandy Floor */}
+      <div className="absolute inset-x-0 bottom-0 h-[16%] min-h-[82px]">
+        <svg viewBox="0 0 1440 170" preserveAspectRatio="none" className="h-full w-full">
           <defs>
-            <linearGradient id="sand-back" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor={isNight ? '#334155' : '#f6d58e'} />
-              <stop offset="100%" stopColor={isNight ? '#1e293b' : '#e3b35c'} />
+            <linearGradient id="deep-floor-back" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor={isNight ? '#0f2544' : '#1e4a73'} />
+              <stop offset="100%" stopColor={isNight ? '#071226' : '#0f2c4a'} />
             </linearGradient>
-            <linearGradient id="sand-front" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor={isNight ? '#475569' : '#fbe3aa'} />
-              <stop offset="100%" stopColor={isNight ? '#0f172a' : '#d9a44a'} />
+            <linearGradient id="deep-floor-front" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor={isNight ? '#1e3a5f' : '#2d5f85'} />
+              <stop offset="100%" stopColor={isNight ? '#060e1c' : '#0b1e33'} />
             </linearGradient>
           </defs>
           <path
-            d="M0,56 Q220,24 440,56 T920,52 T1440,42 L1440,160 L0,160 Z"
-            fill="url(#sand-back)"
+            d="M0,48 Q210,18 460,54 T960,46 T1440,34 L1440,170 L0,170 Z"
+            fill="url(#deep-floor-back)"
           />
           <path
-            d="M0,84 Q280,58 580,88 T1180,76 L1440,90 L1440,160 L0,160 Z"
-            fill="url(#sand-front)"
+            d="M0,78 Q290,52 600,88 T1200,72 L1440,86 L1440,170 L0,170 Z"
+            fill="url(#deep-floor-front)"
           />
-          {/* Cute Pebbles */}
-          <ellipse cx="140" cy="122" rx="18" ry="8" fill={isNight ? '#1e293b' : '#c98e38'} opacity="0.55" />
-          <ellipse cx="420" cy="116" rx="14" ry="6" fill={isNight ? '#334155' : '#cb9442'} opacity="0.5" />
-          <ellipse cx="780" cy="128" rx="22" ry="8" fill={isNight ? '#1e293b' : '#c48a34'} opacity="0.45" />
-          <ellipse cx="1110" cy="118" rx="16" ry="7" fill={isNight ? '#334155' : '#d19b48'} opacity="0.5" />
-          <ellipse cx="1310" cy="130" rx="20" ry="8" fill={isNight ? '#1e293b' : '#b88030'} opacity="0.5" />
-          {/* Little Starfish on the sand */}
-          <g transform="translate(270, 108) scale(0.75)">
-            <path
-              d="M0,-18 L5,-6 L18,-5 L8,4 L11,17 L0,10 L-11,17 L-8,4 L-18,-5 L-5,-6 Z"
-              fill={isNight ? '#f472b6' : '#ff6b6b'}
-              opacity={isNight ? '0.85' : '0.92'}
-            />
+          {/* Deep sea boulders & ridge lines */}
+          <ellipse cx="160" cy="126" rx="34" ry="12" fill="#07182c" opacity="0.55" />
+          <ellipse cx="470" cy="118" rx="22" ry="9" fill="#0b2440" opacity="0.5" />
+          <ellipse cx="830" cy="132" rx="40" ry="13" fill="#07182c" opacity="0.55" />
+          <ellipse cx="1170" cy="120" rx="28" ry="10" fill="#0b2440" opacity="0.5" />
+          {/* Tiny glowing seafloor crystals */}
+          <g className="aqua-glow">
+            <polygon points="320,118 326,96 334,118" fill="#38bdf8" opacity="0.85" />
+            <polygon points="334,120 342,102 348,120" fill="#2dd4bf" opacity="0.78" />
+            <polygon points="1030,116 1036,92 1044,116" fill="#a78bfa" opacity="0.8" />
           </g>
         </svg>
       </div>
 
-      {/* Gently Rising Ambient Bubbles */}
+      {/* Thermal Vent / Ambient Rising Bubbles */}
       <div className="absolute inset-0 overflow-hidden">
         {bubbles.map((b) => (
           <div
@@ -196,10 +228,10 @@ export const AquariumScenery: React.FC<AquariumSceneryProps> = ({ theme, timeOfD
                 left: b.left,
                 width: b.size,
                 height: b.size,
-                borderColor: isNight ? 'rgba(125, 211, 252, 0.5)' : 'rgba(255, 255, 255, 0.72)',
+                borderColor: isNight ? 'rgba(56, 189, 248, 0.5)' : 'rgba(224, 242, 254, 0.58)',
                 background: isNight
-                  ? 'radial-gradient(circle at 30% 30%, rgba(186,230,253,0.45), rgba(14,165,233,0.08))'
-                  : 'radial-gradient(circle at 30% 30%, rgba(255,255,255,0.85), rgba(255,255,255,0.12))',
+                  ? 'radial-gradient(circle at 30% 30%, rgba(125,211,252,0.5), rgba(14,165,233,0.06))'
+                  : 'radial-gradient(circle at 30% 30%, rgba(255,255,255,0.75), rgba(186,230,253,0.08))',
                 '--duration': b.duration,
                 '--delay': b.delay,
                 '--sway': b.sway,
@@ -209,188 +241,138 @@ export const AquariumScenery: React.FC<AquariumSceneryProps> = ({ theme, timeOfD
         ))}
       </div>
 
-      {/* Subtle Vignette Frame */}
+      {/* Deep-Sea Atmospheric Vignette */}
       <div
         className="absolute inset-0"
         style={{
           boxShadow: isNight
-            ? 'inset 0 0 120px rgba(2, 6, 23, 0.7)'
-            : 'inset 0 0 90px rgba(3, 105, 161, 0.28)',
+            ? 'inset 0 0 180px rgba(2, 6, 23, 0.88)'
+            : 'inset 0 0 140px rgba(4, 18, 40, 0.52)',
         }}
       />
     </div>
   );
 };
 
-const CoralReefDecor: React.FC<{ isNight: boolean }> = ({ isNight }) => (
+// 豐緣珊瑚深谷 (Hoenn-inspired deep coral canyon with glowing sea crystals)
+const HoennCoralCanyonDecor: React.FC<{ isNight: boolean }> = ({ isNight }) => (
   <>
-    {/* Left Coral Cluster */}
+    {/* Left Deep Reef Cliff + Glowing Crystals */}
     <svg
-      viewBox="0 0 320 340"
-      className="absolute bottom-[7%] left-[-10px] h-[44%] w-auto max-w-[34%]"
+      viewBox="0 0 360 360"
+      className="absolute bottom-[6%] left-[-12px] h-[54%] w-auto max-w-[36%]"
       fill="none"
     >
-      {/* Seaweed */}
-      <g className="aqua-sway" style={{ '--sway-dur': '4.8s' } as React.CSSProperties}>
+      <path
+        d="M0,120 L70,150 L125,210 L185,255 L260,340 L0,340 Z"
+        fill={isNight ? '#0a1c36' : '#0f355c'}
+      />
+      {/* Glowing Sea Crystals */}
+      <g className="aqua-glow">
+        <polygon points="86,230 108,136 132,226" fill={isNight ? '#22d3ee' : '#38bdf8'} opacity="0.88" />
+        <polygon points="118,244 148,176 164,244" fill={isNight ? '#34d399' : '#2dd4bf'} opacity="0.82" />
+        <polygon points="58,248 76,188 94,250" fill={isNight ? '#818cf8' : '#60a5fa'} opacity="0.8" />
+      </g>
+      {/* Swaying Deep Sea Kelp */}
+      <g className="aqua-sway" style={{ '--sway-dur': '5.5s' } as React.CSSProperties}>
         <path
-          d="M58 330 C44 260, 74 200, 52 120 C48 100, 56 80, 62 70"
-          stroke={isNight ? '#2dd4bf' : '#10b981'}
+          d="M42 340 C26 260, 62 190, 38 92"
+          stroke={isNight ? '#0d9488' : '#0f766e'}
+          strokeWidth="15"
+          strokeLinecap="round"
+        />
+        <path
+          d="M196 340 C216 280, 182 225, 208 164"
+          stroke={isNight ? '#14b8a6' : '#0d9488'}
+          strokeWidth="11"
+          strokeLinecap="round"
+        />
+      </g>
+      {/* Deep Fan Coral */}
+      <path
+        d="M214 336 L214 274 M214 294 L188 266 M214 286 L242 260"
+        stroke={isNight ? '#e879f9' : '#f43f5e'}
+        strokeWidth="12"
+        strokeLinecap="round"
+        opacity={isNight ? '0.82' : '0.78'}
+      />
+    </svg>
+
+    {/* Right Deep Reef Cliff + Bioluminescent Coral */}
+    <svg
+      viewBox="0 0 380 360"
+      className="absolute bottom-[6%] right-[-12px] h-[56%] w-auto max-w-[38%]"
+      fill="none"
+    >
+      <path
+        d="M380,96 L300,148 L242,218 L178,266 L108,340 L380,340 Z"
+        fill={isNight ? '#091930' : '#0d2e52'}
+      />
+      <g className="aqua-glow">
+        <polygon points="246,246 270,152 294,244" fill={isNight ? '#a78bfa' : '#818cf8'} opacity="0.88" />
+        <polygon points="212,262 234,196 252,260" fill={isNight ? '#38bdf8' : '#22d3ee'} opacity="0.82" />
+      </g>
+      <g className="aqua-sway" style={{ '--sway-dur': '6.1s', '--sway-delay': '-1.8s' } as React.CSSProperties}>
+        <path
+          d="M332 340 C354 252, 308 182, 336 74"
+          stroke={isNight ? '#0d9488' : '#0f766e'}
           strokeWidth="16"
           strokeLinecap="round"
         />
-        <path
-          d="M84 330 C102 270, 68 220, 96 146"
-          stroke={isNight ? '#34d399' : '#34d399'}
-          strokeWidth="13"
-          strokeLinecap="round"
-        />
       </g>
-      {/* Branching pink coral */}
+      {/* Glowing Anemone Tubes */}
       <g className={isNight ? 'aqua-glow' : ''}>
-        <path
-          d="M148 330 L148 220 M148 258 L112 216 M112 216 L98 186 M112 216 L124 190 M148 238 L184 198 M184 198 L200 174 M148 220 L142 178"
-          stroke={isNight ? '#f472b6' : '#ff6b81'}
-          strokeWidth="22"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
+        <rect x="148" y="264" width="18" height="72" rx="9" fill="#8b5cf6" opacity="0.85" />
+        <rect x="172" y="236" width="20" height="100" rx="10" fill="#a855f7" opacity="0.88" />
+        <rect x="198" y="274" width="16" height="62" rx="8" fill="#6366f1" opacity="0.85" />
       </g>
-      {/* Orange brain coral */}
-      <ellipse cx="222" cy="306" rx="54" ry="38" fill={isNight ? '#fb923c' : '#ff9f43'} />
-      <path
-        d="M192 298 Q206 286 220 298 T250 298"
-        stroke={isNight ? '#ffedd5' : '#fff3cd'}
-        strokeWidth="5"
-        strokeLinecap="round"
-        opacity="0.7"
-      />
-      <path
-        d="M198 314 Q212 302 226 314 T252 314"
-        stroke={isNight ? '#ffedd5' : '#fff3cd'}
-        strokeWidth="5"
-        strokeLinecap="round"
-        opacity="0.65"
-      />
-    </svg>
-
-    {/* Right Coral Cluster */}
-    <svg
-      viewBox="0 0 340 340"
-      className="absolute bottom-[7%] right-[-10px] h-[46%] w-auto max-w-[36%]"
-      fill="none"
-    >
-      {/* Tall Seaweed */}
-      <g className="aqua-sway" style={{ '--sway-dur': '5.6s', '--sway-delay': '-1.4s' } as React.CSSProperties}>
-        <path
-          d="M270 330 C294 250, 246 190, 276 92"
-          stroke={isNight ? '#2dd4bf' : '#059669'}
-          strokeWidth="18"
-          strokeLinecap="round"
-        />
-        <path
-          d="M236 330 C216 266, 250 212, 224 140"
-          stroke={isNight ? '#5eead4' : '#34d399'}
-          strokeWidth="14"
-          strokeLinecap="round"
-        />
-      </g>
-      {/* Purple tube coral */}
-      <g className={isNight ? 'aqua-glow' : ''}>
-        <rect x="136" y="218" width="24" height="106" rx="12" fill={isNight ? '#c084fc' : '#a855f7'} />
-        <rect x="166" y="182" width="28" height="142" rx="14" fill={isNight ? '#e879f9' : '#c084fc'} />
-        <rect x="198" y="232" width="22" height="92" rx="11" fill={isNight ? '#a78bfa' : '#9333ea'} />
-        <ellipse cx="148" cy="218" rx="9" ry="4" fill="#581c87" />
-        <ellipse cx="180" cy="182" rx="11" ry="4.5" fill="#581c87" />
-        <ellipse cx="209" cy="232" rx="8" ry="3.5" fill="#581c87" />
-      </g>
-      {/* Yellow fan coral */}
-      <ellipse cx="96" cy="306" rx="46" ry="32" fill={isNight ? '#facc15' : '#fbbf24'} />
-      <circle cx="80" cy="296" r="6" fill="#fef9c3" opacity="0.7" />
-      <circle cx="102" cy="290" r="5" fill="#fef9c3" opacity="0.7" />
-      <circle cx="116" cy="304" r="6" fill="#fef9c3" opacity="0.7" />
     </svg>
   </>
 );
 
-const ShipwreckDecor: React.FC<{ isNight: boolean }> = ({ isNight }) => (
+// 古代神殿遺跡 (Sunken ancient temple pillars + shipwreck + glowing relic)
+const AncientRuinsDecor: React.FC<{ isNight: boolean }> = ({ isNight }) => (
   <>
-    {/* Sunken Ship Silhouette */}
+    {/* Ancient Submerged Stone Pillars */}
     <svg
-      viewBox="0 0 600 340"
-      className="absolute bottom-[8%] left-[8%] h-[48%] w-auto max-w-[65%]"
+      viewBox="0 0 1200 400"
+      className="absolute bottom-[8%] left-[4%] h-[58%] w-auto max-w-[92%]"
       fill="none"
     >
-      <g transform="rotate(-7 300 220)">
-        {/* Mast */}
-        <rect x="260" y="34" width="16" height="220" rx="6" fill={isNight ? '#1e293b' : '#5c3d2e'} />
-        <rect x="176" y="88" width="184" height="12" rx="5" fill={isNight ? '#1e293b' : '#6f4a38'} />
-        {/* Tattered Sail */}
-        <path
-          d="M192 98 C206 146, 200 176, 224 190 L256 172 L286 192 L322 170 L346 184 C340 144, 344 114, 348 98 Z"
-          fill={isNight ? '#334155' : '#d6d3d1'}
-          opacity={isNight ? '0.45' : '0.68'}
-        />
-        {/* Wooden Hull */}
-        <path
-          d="M84 206 L516 206 L468 308 L138 308 Z"
-          fill={isNight ? '#1e293b' : '#6f432c'}
-          stroke={isNight ? '#0f172a' : '#4a2a19'}
-          strokeWidth="6"
-          strokeLinejoin="round"
-        />
-        {/* Portholes */}
-        {[190, 260, 330, 400].map((cx) => (
-          <circle
-            key={cx}
-            cx={cx}
-            cy="252"
-            r="16"
-            fill={isNight ? '#38bdf8' : '#0c4a6e'}
-            opacity={isNight ? '0.45' : '0.72'}
-            stroke={isNight ? '#475569' : '#9a6b49'}
-            strokeWidth="5"
-          />
-        ))}
+      {/* Left Broken Pillar */}
+      <rect x="86" y="130" width="46" height="250" rx="6" fill={isNight ? '#1e293b' : '#334155'} opacity="0.86" />
+      <rect x="76" y="120" width="66" height="18" rx="4" fill={isNight ? '#334155' : '#475569'} />
+      {/* Center Archway Pillars */}
+      <rect x="330" y="96" width="52" height="284" rx="6" fill={isNight ? '#1e293b' : '#334155'} opacity="0.82" />
+      <rect x="520" y="96" width="52" height="284" rx="6" fill={isNight ? '#1e293b' : '#334155'} opacity="0.82" />
+      <rect x="308" y="74" width="286" height="28" rx="6" fill={isNight ? '#334155' : '#475569'} opacity="0.9" />
+      {/* Glowing Ancient Rune Lines */}
+      <path d="M356 146 L356 216 M546 146 L546 216" stroke="#38bdf8" strokeWidth="4" className="aqua-glow" />
+      {/* Sunken Relic Monolith (subtle Poké-inspired emblem) */}
+      <circle cx="451" cy="240" r="34" fill={isNight ? '#0f172a' : '#1e293b'} stroke="#38bdf8" strokeWidth="3.5" className="aqua-glow" />
+      <path d="M417 240 L485 240" stroke="#38bdf8" strokeWidth="3.5" className="aqua-glow" />
+      <circle cx="451" cy="240" r="10" fill="#0f172a" stroke="#38bdf8" strokeWidth="3.5" className="aqua-glow" />
+      {/* Distant Sunken Ship Hull */}
+      <g transform="translate(760, 155) rotate(-6)">
+        <rect x="140" y="10" width="12" height="140" fill="#1e293b" />
+        <path d="M24 128 L272 128 L244 206 L52 206 Z" fill="#1e293b" stroke="#0f172a" strokeWidth="5" />
+        <circle cx="96" cy="162" r="11" fill="#38bdf8" opacity="0.45" />
+        <circle cx="152" cy="162" r="11" fill="#38bdf8" opacity="0.45" />
+        <circle cx="208" cy="162" r="11" fill="#38bdf8" opacity="0.45" />
       </g>
-    </svg>
-
-    {/* Treasure Chest */}
-    <svg
-      viewBox="0 0 180 140"
-      className="absolute bottom-[8%] right-[12%] h-[22%] w-auto"
-      fill="none"
-    >
-      <path d="M24 66 L156 66 L150 124 L30 124 Z" fill="#7c4a2d" stroke="#451a03" strokeWidth="5" />
-      <path d="M20 66 C26 24, 154 24, 160 66 Z" fill="#925835" stroke="#451a03" strokeWidth="5" />
-      {/* Gold trim & lock */}
-      <rect x="78" y="60" width="24" height="28" rx="4" fill="#fbbf24" stroke="#78350f" strokeWidth="3.5" />
-      <circle
-        cx="90"
-        cy="74"
-        r="5"
-        fill="#78350f"
-      />
-      {/* Glowing Treasure Sparkle */}
-      <circle
-        cx="90"
-        cy="56"
-        r="24"
-        fill="#fef08a"
-        opacity={isNight ? '0.35' : '0.25'}
-        className="aqua-glow"
-      />
     </svg>
   </>
 );
 
-const KelpForestDecor: React.FC<{ isNight: boolean }> = ({ isNight }) => {
+// 海藻幽谷森林 (Deep emerald towering kelp forest)
+const AbyssalKelpDecor: React.FC<{ isNight: boolean }> = ({ isNight }) => {
   const stalks = [
-    { left: '4%', height: '78%', dur: '5.4s', delay: '0s', color: isNight ? '#2dd4bf' : '#10b981' },
-    { left: '12%', height: '62%', dur: '6.2s', delay: '-1.5s', color: isNight ? '#34d399' : '#059669' },
-    { left: '22%', height: '70%', dur: '5.8s', delay: '-2.3s', color: isNight ? '#5eead4' : '#34d399' },
-    { left: '72%', height: '66%', dur: '6.0s', delay: '-0.8s', color: isNight ? '#34d399' : '#059669' },
-    { left: '84%', height: '82%', dur: '5.1s', delay: '-2.9s', color: isNight ? '#2dd4bf' : '#10b981' },
-    { left: '92%', height: '68%', dur: '6.5s', delay: '-1.1s', color: isNight ? '#5eead4' : '#34d399' },
+    { left: '3%', height: '86%', dur: '5.8s', delay: '0s', color: isNight ? '#0d9488' : '#059669' },
+    { left: '11%', height: '72%', dur: '6.6s', delay: '-1.5s', color: isNight ? '#14b8a6' : '#0d9488' },
+    { left: '20%', height: '78%', dur: '6.1s', delay: '-2.3s', color: isNight ? '#2dd4bf' : '#10b981' },
+    { left: '74%', height: '74%', dur: '6.4s', delay: '-0.8s', color: isNight ? '#14b8a6' : '#0d9488' },
+    { left: '84%', height: '88%', dur: '5.5s', delay: '-2.9s', color: isNight ? '#0d9488' : '#059669' },
+    { left: '92%', height: '76%', dur: '6.8s', delay: '-1.1s', color: isNight ? '#2dd4bf' : '#10b981' },
   ];
 
   return (
@@ -398,12 +380,13 @@ const KelpForestDecor: React.FC<{ isNight: boolean }> = ({ isNight }) => {
       {stalks.map((s, idx) => (
         <div
           key={idx}
-          className="aqua-sway absolute bottom-[8%]"
+          className="aqua-sway absolute bottom-[7%]"
           style={
             {
               left: s.left,
               height: s.height,
-              width: '54px',
+              width: '58px',
+              opacity: isNight ? 0.72 : 0.8,
               '--sway-dur': s.dur,
               '--sway-delay': s.delay,
             } as React.CSSProperties
@@ -416,18 +399,16 @@ const KelpForestDecor: React.FC<{ isNight: boolean }> = ({ isNight }) => {
               strokeWidth="12"
               strokeLinecap="round"
               fill="none"
-              opacity={isNight ? '0.8' : '0.88'}
             />
-            {[60, 115, 175, 235, 285].map((y, i) => (
+            {[55, 110, 170, 230, 282].map((y, i) => (
               <ellipse
                 key={y}
-                cx={i % 2 === 0 ? 16 : 44}
+                cx={i % 2 === 0 ? 15 : 45}
                 cy={y}
-                rx="16"
+                rx="17"
                 ry="8"
-                transform={`rotate(${i % 2 === 0 ? -24 : 24} ${i % 2 === 0 ? 16 : 44} ${y})`}
+                transform={`rotate(${i % 2 === 0 ? -24 : 24} ${i % 2 === 0 ? 15 : 45} ${y})`}
                 fill={s.color}
-                opacity="0.82"
               />
             ))}
           </svg>

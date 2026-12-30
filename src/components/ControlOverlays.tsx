@@ -22,12 +22,20 @@ import {
   ExternalLink,
   Cloud,
   HardDrive,
+  Pencil,
+  ArrowLeft,
+  ArrowRight,
+  Save,
 } from 'lucide-react';
 import {
   AquariumSettings,
   AquariumTheme,
   Creature,
+  CreatureSize,
+  FacingDirection,
+  MOVEMENT_MODES,
   MOVEMENT_MODE_MAP,
+  MovementMode,
   SIZE_META,
   THEME_META,
 } from '../types/aquarium';
@@ -41,6 +49,15 @@ interface ControlOverlaysProps {
   onUpdateSettings: (patch: Partial<AquariumSettings>) => void;
   creatures: Creature[];
   onToggleCreature: (id: string, visible: boolean) => void;
+  onUpdateCreature: (
+    id: string,
+    patch: {
+      name?: string;
+      movementMode?: MovementMode;
+      size?: CreatureSize;
+      facingDirection?: FacingDirection;
+    }
+  ) => void;
   onDeleteCreature: (id: string) => void;
   onRestoreSamples: () => void;
   onOpenUpload: () => void;
@@ -54,6 +71,7 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
   onUpdateSettings,
   creatures,
   onToggleCreature,
+  onUpdateCreature,
   onDeleteCreature,
   onRestoreSamples,
   onOpenUpload,
@@ -62,6 +80,32 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  // Inline creature editor state
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editMode, setEditMode] = useState<MovementMode>('swimmer');
+  const [editSize, setEditSize] = useState<CreatureSize>('M');
+  const [editFacing, setEditFacing] = useState<FacingDirection>('right');
+
+  const startEdit = (creature: Creature) => {
+    setEditingId(creature.id);
+    setEditName(creature.name);
+    setEditMode(creature.movementMode);
+    setEditSize(creature.size);
+    setEditFacing(creature.facingDirection ?? 'right');
+  };
+
+  const commitEdit = () => {
+    if (!editingId) return;
+    onUpdateCreature(editingId, {
+      name: editName.trim().slice(0, 12) || '深海小夥伴',
+      movementMode: editMode,
+      size: editSize,
+      facingDirection: editFacing,
+    });
+    setEditingId(null);
+  };
 
   const uploadUrl =
     typeof window !== 'undefined' ? `${window.location.origin}/upload` : 'https://example.com/upload';
@@ -191,16 +235,128 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
               creatures.map((creature) => {
                 const modeMeta = MOVEMENT_MODE_MAP[creature.movementMode];
                 const sizeMeta = SIZE_META[creature.size];
+                const isEditing = editingId === creature.id;
+
+                if (isEditing) {
+                  return (
+                    <div
+                      key={creature.id}
+                      className="space-y-2.5 rounded-2xl border border-sky-400/60 bg-slate-800/95 p-3 shadow-lg"
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-sky-950/70 p-1">
+                          <img
+                            src={creature.imageUrl}
+                            alt={creature.name}
+                            className="max-h-full max-w-full object-contain"
+                          />
+                        </div>
+                        <input
+                          type="text"
+                          maxLength={12}
+                          value={editName}
+                          onChange={(e) => setEditName(e.target.value)}
+                          className="w-full rounded-xl border border-white/20 bg-slate-900 px-3 py-1.5 text-sm font-bold text-white focus:border-sky-400 focus:outline-none"
+                          placeholder="生物名稱"
+                        />
+                      </div>
+
+                      <div>
+                        <div className="mb-1 text-[10px] font-bold text-sky-200/80">移動方式</div>
+                        <select
+                          value={editMode}
+                          onChange={(e) => setEditMode(e.target.value as MovementMode)}
+                          className="w-full rounded-xl border border-white/20 bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-white focus:border-sky-400 focus:outline-none"
+                        >
+                          {MOVEMENT_MODES.map((m) => (
+                            <option key={m.id} value={m.id}>
+                              {m.animal}・{m.label}（{m.zoneLabel}）
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <div className="mb-1 text-[10px] font-bold text-sky-200/80">體型大小</div>
+                          <div className="grid grid-cols-3 gap-1">
+                            {(['S', 'M', 'L'] as CreatureSize[]).map((sz) => (
+                              <button
+                                key={sz}
+                                type="button"
+                                onClick={() => setEditSize(sz)}
+                                className={`rounded-lg py-1 text-xs font-black transition cursor-pointer ${
+                                  editSize === sz
+                                    ? 'bg-sky-500 text-white'
+                                    : 'bg-white/10 text-white/75 hover:bg-white/20'
+                                }`}
+                              >
+                                {sz}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div>
+                          <div className="mb-1 text-[10px] font-bold text-sky-200/80">原圖朝向</div>
+                          <div className="grid grid-cols-2 gap-1">
+                            <button
+                              type="button"
+                              onClick={() => setEditFacing('left')}
+                              className={`flex items-center justify-center gap-0.5 rounded-lg py-1 text-[11px] font-bold transition cursor-pointer ${
+                                editFacing === 'left'
+                                  ? 'bg-amber-400 text-slate-950'
+                                  : 'bg-white/10 text-white/75 hover:bg-white/20'
+                              }`}
+                            >
+                              <ArrowLeft className="h-3 w-3" />左
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditFacing('right')}
+                              className={`flex items-center justify-center gap-0.5 rounded-lg py-1 text-[11px] font-bold transition cursor-pointer ${
+                                editFacing === 'right'
+                                  ? 'bg-amber-400 text-slate-950'
+                                  : 'bg-white/10 text-white/75 hover:bg-white/20'
+                              }`}
+                            >
+                              右<ArrowRight className="h-3 w-3" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex justify-end gap-1.5 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setEditingId(null)}
+                          className="rounded-lg bg-white/10 px-3 py-1.5 text-xs font-bold text-white/80 hover:bg-white/20 cursor-pointer"
+                        >
+                          取消
+                        </button>
+                        <button
+                          type="button"
+                          onClick={commitEdit}
+                          className="flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-400 cursor-pointer"
+                        >
+                          <Save className="h-3.5 w-3.5" />
+                          儲存
+                        </button>
+                      </div>
+                    </div>
+                  );
+                }
+
                 return (
                   <div
                     key={creature.id}
-                    className={`flex items-center gap-3 rounded-2xl border p-2.5 transition ${
+                    className={`flex items-center gap-2.5 rounded-2xl border p-2.5 transition ${
                       creature.visible
                         ? 'border-white/15 bg-white/10'
                         : 'border-white/10 bg-white/5 opacity-55'
                     }`}
                   >
-                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-sky-950/60 p-1.5">
+                    <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-xl bg-sky-950/60 p-1">
                       <img
                         src={creature.imageUrl}
                         alt={creature.name}
@@ -209,24 +365,35 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="truncate font-bold text-white">{creature.name}</div>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-sky-200/85">
+                      <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[10px] text-sky-200/85">
                         <span
-                          className="rounded-full px-2 py-0.5 font-semibold text-slate-950"
+                          className="rounded-full px-1.5 py-0.5 font-semibold text-slate-950"
                           style={{ backgroundColor: modeMeta.accentColor }}
                         >
-                          {modeMeta.animal}・{modeMeta.label}
+                          {modeMeta.animal}
                         </span>
                         <span className="rounded-full bg-white/15 px-1.5 py-0.5 font-bold">
                           {sizeMeta.shortLabel}
                         </span>
+                        <span className="rounded-full bg-white/10 px-1.5 py-0.5 font-semibold">
+                          {creature.facingDirection === 'left' ? '⬅左' : '右➡'}
+                        </span>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-0.5">
+                      <button
+                        type="button"
+                        title="編輯設定"
+                        onClick={() => startEdit(creature)}
+                        className="rounded-lg p-1.5 text-sky-300 transition hover:bg-sky-500/25 hover:text-sky-100 cursor-pointer"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
                       <button
                         type="button"
                         title={creature.visible ? '隱藏' : '顯示'}
                         onClick={() => onToggleCreature(creature.id, !creature.visible)}
-                        className="rounded-lg p-2 text-white/80 transition hover:bg-white/15 hover:text-white cursor-pointer"
+                        className="rounded-lg p-1.5 text-white/80 transition hover:bg-white/15 hover:text-white cursor-pointer"
                       >
                         {creature.visible ? (
                           <Eye className="h-4 w-4" />
@@ -238,7 +405,7 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
                         type="button"
                         title="刪除生物"
                         onClick={() => onDeleteCreature(creature.id)}
-                        className="rounded-lg p-2 text-rose-300 transition hover:bg-rose-500/25 hover:text-rose-200 cursor-pointer"
+                        className="rounded-lg p-1.5 text-rose-300 transition hover:bg-rose-500/25 hover:text-rose-200 cursor-pointer"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>

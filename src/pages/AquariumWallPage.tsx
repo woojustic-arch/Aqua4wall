@@ -2,7 +2,13 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AquariumScenery } from '../components/AquariumScenery';
 import { AquariumStage } from '../components/AquariumStage';
 import { ControlOverlays } from '../components/ControlOverlays';
-import { AquariumSettings, Creature } from '../types/aquarium';
+import {
+  AquariumSettings,
+  Creature,
+  CreatureSize,
+  FacingDirection,
+  MovementMode,
+} from '../types/aquarium';
 import {
   deleteCreature,
   fetchCreatures,
@@ -11,6 +17,7 @@ import {
   saveSettings,
   subscribeToCreatures,
   toggleCreatureVisibility,
+  updateCreature,
 } from '../services/aquariumStore';
 import { aquaAudio } from '../utils/audio';
 
@@ -120,6 +127,21 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
     await toggleCreatureVisibility(id, visible);
   };
 
+  const handleUpdateCreature = async (
+    id: string,
+    patch: {
+      name?: string;
+      movementMode?: MovementMode;
+      size?: CreatureSize;
+      facingDirection?: FacingDirection;
+    }
+  ) => {
+    setCreatures((prev) =>
+      prev.map((c) => (c.id === id ? { ...c, ...patch } : c))
+    );
+    await updateCreature(id, patch);
+  };
+
   const handleDeleteCreature = async (id: string) => {
     setCreatures((prev) => prev.filter((c) => c.id !== id));
     await deleteCreature(id);
@@ -162,8 +184,8 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
             uiVisible ? 'translate-y-0 opacity-100' : '-translate-y-3 opacity-0'
           }`}
         >
-          <span className="text-lg">🐠</span>
-          <span className="font-display text-sm font-black tracking-wide text-white">
+          <span className="text-base">💎</span>
+          <span className="font-display text-sm font-black tracking-wide text-sky-100">
             AquaWall
           </span>
         </div>
@@ -178,6 +200,7 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
         onUpdateSettings={handleUpdateSettings}
         creatures={creatures}
         onToggleCreature={handleToggleCreature}
+        onUpdateCreature={handleUpdateCreature}
         onDeleteCreature={handleDeleteCreature}
         onRestoreSamples={handleRestoreSamples}
         onOpenUpload={onNavigateUpload}
