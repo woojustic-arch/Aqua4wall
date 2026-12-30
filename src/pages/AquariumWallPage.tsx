@@ -6,12 +6,14 @@ import { DirtyTankOverlay } from '../components/DirtyTankOverlay';
 import { useVersionCheck } from '../hooks/useVersionCheck';
 import {
   AquariumSettings,
+  AquariumTheme,
   Creature,
   CreatureSize,
   FacingDirection,
   GrowthCurveHours,
   MovementMode,
   TimeOfDay,
+  WATERLINE_RATIO,
   resolveTimeOfDay,
 } from '../types/aquarium';
 import {
@@ -26,6 +28,12 @@ import {
 } from '../services/aquariumStore';
 import { aquaAudio } from '../utils/audio';
 
+const BACKDROP_BASES: Record<AquariumTheme, string> = {
+  dave_pixel: 'reef-day',
+  winds_waves: 'tropical-lagoon',
+  abyss: 'abyss-trench',
+};
+
 interface AquariumWallPageProps {
   onNavigateUpload: () => void;
 }
@@ -36,8 +44,13 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
   const oceanRef = useRef<OceanCanvasHandle>(null);
   const idleTimerRef = useRef<number | null>(null);
   const parallaxRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const waterLevelPctRef = useRef<number>(WATERLINE_RATIO * 100);
 
   const [settings, setSettings] = useState<AquariumSettings>(() => loadSettings());
+  // Separate displayed backdrop theme so it swaps cleanly halfway through the refill animation!
+  const [backdropTheme, setBackdropTheme] = useState<AquariumTheme>(() => loadSettings().theme);
+  const [transitionTrigger, setTransitionTrigger] = useState(0);
+
   const [effectiveTime, setEffectiveTime] = useState<TimeOfDay>(() =>
     resolveTimeOfDay(loadSettings().timeMode)
   );
@@ -51,22 +64,26 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
   const { hasUpdate, reloadPage } = useVersionCheck();
   const isTankDirty = hasUpdate || previewDirty;
 
-  // Keep camera stable on mouse move (user requested zero cursor-driven wobbling).
-  // Only gentle mobile gyroscope tilt applies subtle depth when tilted on a phone.
+  // Trigger dramatic 2.5s tank drain & refill on initial load!
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      oceanRef.current?.startTankTransition(settings.theme);
+    }, 120);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Gentle mobile gyroscope parallax only (NO mouse wobbling!)
   useEffect(() => {
     const onDeviceOrientation = (e: DeviceOrientationEvent) => {
       if (e.gamma === null || e.beta === null) return;
       parallaxRef.current.x = Math.max(-1, Math.min(1, e.gamma / 35));
       parallaxRef.current.y = Math.max(-1, Math.min(1, (e.beta - 45) / 35));
     };
-
     window.addEventListener('deviceorientation', onDeviceOrientation, { passive: true });
-    return () => {
-      window.removeEventListener('deviceorientation', onDeviceOrientation);
-    };
+    return () => window.removeEventListener('deviceorientation', onDeviceOrientation);
   }, []);
 
-  // Auto day/night resolution
   useEffect(() => {
     setEffectiveTime(resolveTimeOfDay(settings.timeMode));
     if (settings.timeMode !== 'auto') return;
@@ -148,6 +165,9 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
   };
 
   const handleUpdateSettings = (patch: Partial<AquariumSettings>) => {
+    if (patch.theme && patch.theme !== settings.theme) {
+      oceanRef.current?.startTankTransition(patch.theme);
+    }
     setSettings((prev) => {
       const next = { ...prev, ...patch };
       saveSettings(next);
@@ -196,20 +216,28 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
   const handleTriggerGlassShake = useCallback(() => {
     const el = shakeWrapRef.current;
     if (!el) return;
-    // Restart 1px CSS shake WITHOUT changing React `key` (zero remount, zero reset!)
     el.classList.remove('aqua-glass-shake');
     void el.offsetWidth;
     el.classList.add('aqua-glass-shake');
   }, []);
 
+  const handleSwapBackdropTheme = useCallback((nextTheme: AquariumTheme) => {
+    setBackdropTheme(nextTheme);
+  }, []);
+
+  const handleTransitionComplete = useCallback(() => {
+    setTransitionTrigger((n) => n + 1);
+  }, []);
+
   const isPortraitFrame = settings.orientation === 'portrait';
+  const baseName = BACKDROP_BASES[backdropTheme];
 
   return (
     <div
       ref={containerRef}
       className="relative flex h-screen w-screen items-center justify-center overflow-hidden bg-slate-950"
     >
-      {/* Isolated Aquarium Container (z-0 isolate guarantees UI drawers always sit above creatures!) */}
+      {/* Isolated Aquarium Container (z-0 isolate guarantees drawers always stay above creatures!) */}
       <div
         ref={shakeWrapRef}
         className={`relative z-0 isolate overflow-hidden transition-all duration-500 ${
@@ -218,42 +246,89 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
             : 'h-full w-full'
         }`}
       >
-        {/* LAYERS 1–3: Sky, Islands, Ridges, God Rays, Caustics, Mid Coral & Water */}
-        <OceanCanvas
-          ref={oceanRef}
-          theme={settings.theme}
-          timeOfDay={effectiveTime}
-          parallaxRef={parallaxRef}
+        {/* HIGH-RES RESPONSIVE WEBP BACKDROP (1600w / 2560w / 3840w via srcset!) */}
+        <img
+          src={`/backgrounds/${baseName}-1600.webp`}
+          srcSet={`/backgrounds/${baseName}-1600.webp 1600w, /backgrounds/${baseName}-2560.webp 2560w, /backgrounds/${baseName}-3840.webp 3840w`}
+          sizes="100vw"
+          alt="深海背景"
+          draggable={false}
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-[84%] w-full object-cover object-center transition-opacity duration-500"
         />
 
-        {/* LAYER 4: Creatures (Depth 0..1), Berries, Ripples, Pokédex Card & Find Game */}
+        {/* REAL OFFICIAL KYOGRE ARTWORK SILHOUETTE in Abyssal Trench (eye glows every 20s!) */}
+        {backdropTheme === 'abyss' && (
+          <div className="aqua-kyogre-glide pointer-events-none absolute left-1/2 top-[52%] z-[1] w-[44vw] max-w-[560px] min-w-[260px]">
+            <div className="relative w-full">
+              <img
+                src="/backgrounds/kyogre.png"
+                alt="蓋歐卡剪影"
+                draggable={false}
+                className="w-full h-auto opacity-85"
+                style={{
+                  filter:
+                    'brightness(0.08) contrast(1.4) drop-shadow(0 0 28px rgba(14, 165, 233, 0.25))',
+                }}
+              />
+              {/* Softly glowing eye aligned precisely to Kyogre's official artwork eye (26.2%, 55.6%) */}
+              <div
+                className="aqua-kyogre-eye pointer-events-none absolute h-7 w-7 rounded-full"
+                style={{
+                  left: '26.2%',
+                  top: '55.6%',
+                  background:
+                    'radial-gradient(circle, rgba(254,240,138,0.98) 0%, rgba(251,146,60,0.72) 38%, rgba(56,189,248,0.18) 70%, transparent 100%)',
+                }}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* LAYERS 1–3: Sky, 2-Layer Clouds, Sun/Moon, Drain/Refill Waterline, Soft Rays & Dynamic Caustics */}
+        <OceanCanvas
+          ref={oceanRef}
+          theme={backdropTheme}
+          timeOfDay={effectiveTime}
+          parallaxRef={parallaxRef}
+          waterLevelPctRef={waterLevelPctRef}
+          onSwapBackdropTheme={handleSwapBackdropTheme}
+          onTransitionComplete={handleTransitionComplete}
+        />
+
+        {/* LAYER 4: Creatures (Depth 0..1, min 36px, night rim light), Berries, 3 Ripples, Cards & Find Game */}
         <AquariumStage
           creatures={creatures}
-          theme={settings.theme}
+          theme={backdropTheme}
+          timeOfDay={effectiveTime}
           showCreatures={settings.showCreatures}
           maxVisibleCreatures={settings.maxVisibleCreatures}
           uiVisible={uiVisible}
           newlyAddedId={newlyAddedId}
           findGameActive={findGameActive}
+          transitionTrigger={transitionTrigger}
           onToggleFindGame={() => setFindGameActive((v) => !v)}
           parallaxRef={parallaxRef}
+          waterLevelPctRef={waterLevelPctRef}
           onClearNewId={() => setNewlyAddedId(null)}
           onUserInteract={resetIdleTimer}
           onTriggerSplash={handleTriggerSplash}
           onTriggerGlassShake={handleTriggerGlassShake}
         />
 
-        {/* LAYER 5: Foreground Blurred Seaweed/Reef Edge & Giant Bubbles (IN FRONT of creatures!) */}
+        {/* LAYER 5: Foreground Soft-Blur Organic Kelp & Giant Bubbles (IN FRONT of creatures!) */}
         <OceanCanvas
-          theme={settings.theme}
+          theme={backdropTheme}
           timeOfDay={effectiveTime}
           parallaxRef={parallaxRef}
+          waterLevelPctRef={waterLevelPctRef}
+          onSwapBackdropTheme={handleSwapBackdropTheme}
+          onTransitionComplete={handleTransitionComplete}
           foregroundOnly
         />
 
-        {/* Brand Mark with Magikarp Icon (cleanly in sky band) */}
+        {/* Brand Mark with Magikarp Icon */}
         <div
-          className={`pointer-events-none fixed top-3.5 left-4 z-40 flex items-center gap-2 rounded-full border border-white/30 bg-slate-950/35 px-3 py-1 backdrop-blur-md transition-all duration-500 ${
+          className={`pointer-events-none fixed top-3.5 left-4 z-[95] flex items-center gap-2 rounded-full border border-white/30 bg-slate-950/35 px-3 py-1 backdrop-blur-md transition-all duration-500 ${
             uiVisible ? 'translate-y-0 opacity-100' : '-translate-y-3 opacity-0'
           }`}
         >
@@ -268,7 +343,6 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
         </div>
       </div>
 
-      {/* Controls, Drawers, Find Game Button & QR Modal */}
       <ControlOverlays
         uiVisible={uiVisible}
         isFullscreen={isFullscreen}
@@ -289,7 +363,6 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
         onTogglePreviewDirty={() => setPreviewDirty((v) => !v)}
       />
 
-      {/* Dirty Algae Glass + Trainer Water Change Prompt */}
       <DirtyTankOverlay
         active={isTankDirty}
         onReload={() => {

@@ -3,12 +3,16 @@ import { AquariumTheme, TimeOfDay, WATERLINE_RATIO } from '../types/aquarium';
 
 export interface OceanCanvasHandle {
   triggerSplash: (xPx: number, intensity?: number) => void;
+  startTankTransition: (nextTheme: AquariumTheme) => void;
 }
 
 interface OceanCanvasProps {
   theme: AquariumTheme;
   timeOfDay: TimeOfDay;
   parallaxRef: React.MutableRefObject<{ x: number; y: number }>;
+  waterLevelPctRef: React.MutableRefObject<number>;
+  onSwapBackdropTheme: (nextTheme: AquariumTheme) => void;
+  onTransitionComplete: () => void;
   foregroundOnly?: boolean;
 }
 
@@ -65,14 +69,21 @@ interface KelpBlade {
   speed: number;
 }
 
-const BACKDROP_URLS: Record<AquariumTheme, string> = {
-  dave_pixel: '/backgrounds/reef-day.jpg',
-  winds_waves: '/backgrounds/tropical-lagoon.jpg',
-  abyss: '/backgrounds/abyss-trench.jpg',
-};
+interface CausticPatch {
+  cx: number;
+  cy: number;
+  rx: number;
+  ry: number;
+  speed: number;
+  phase: number;
+}
 
 function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
+}
+
+function easeInOutCubic(x: number): number {
+  return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 }
 
 function mix3(
@@ -120,46 +131,51 @@ function generateRandomSurfaceProps(): SurfaceProp[] {
   return props;
 }
 
-/**
- * Draws an image with CSS `background-size: cover` semantics into a target rectangle.
- */
-function drawImageCover(
-  ctx: CanvasRenderingContext2D,
-  img: HTMLImageElement,
-  dx: number,
-  dy: number,
-  dw: number,
-  dh: number
-) {
-  const iw = img.naturalWidth;
-  const ih = img.naturalHeight;
-  if (!iw || !ih) return;
-  const scale = Math.max(dw / iw, dh / ih);
-  const sw = dw / scale;
-  const sh = dh / scale;
-  const sx = (iw - sw) * 0.5;
-  const sy = (ih - sh) * 0.52;
-  ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
-}
-
 export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
-  ({ theme, timeOfDay, parallaxRef, foregroundOnly = false }, ref) => {
+  (
+    {
+      theme,
+      timeOfDay,
+      parallaxRef,
+      waterLevelPctRef,
+      onSwapBackdropTheme,
+      onTransitionComplete,
+      foregroundOnly = false,
+    },
+    ref
+  ) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const themeRef = useRef(theme);
     const timeRef = useRef(timeOfDay);
+    const swapCbRef = useRef(onSwapBackdropTheme);
+    const doneCbRef = useRef(onTransitionComplete);
 
     themeRef.current = theme;
     timeRef.current = timeOfDay;
+    swapCbRef.current = onSwapBackdropTheme;
+    doneCbRef.current = onTransitionComplete;
 
     const splashesRef = useRef<SplashDroplet[]>([]);
     const waveImpulsesRef = useRef<WaveImpulse[]>([]);
+
+    const transRef = useRef<{
+      active: boolean;
+      elapsed: number;
+      swapped: boolean;
+      nextTheme: AquariumTheme;
+    }>({
+      active: false,
+      elapsed: 0,
+      swapped: false,
+      nextTheme: theme,
+    });
 
     useImperativeHandle(ref, () => ({
       triggerSplash(xPx: number, intensity = 1) {
         const canvas = canvasRef.current;
         if (!canvas) return;
         const h = canvas.clientHeight || window.innerHeight;
-        const waterY = h * WATERLINE_RATIO;
+        const waterY = h * (waterLevelPctRef.current / 100);
         const count = Math.round(14 + intensity * 14);
         for (let i = 0; i < count; i++) {
           const spread = (Math.random() - 0.5) * 2.0;
@@ -179,6 +195,14 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
           strength: Math.min(1.8, intensity),
         });
       },
+      startTankTransition(nextTheme: AquariumTheme) {
+        transRef.current = {
+          active: true,
+          elapsed: 0,
+          swapped: false,
+          nextTheme,
+        };
+      },
     }));
 
     useEffect(() => {
@@ -187,24 +211,21 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
 
-      // Preload all 3 breathtaking creature-free illustrated ocean backdrops!
-      const images: Record<AquariumTheme, HTMLImageElement> = {
-        dave_pixel: new Image(),
-        winds_waves: new Image(),
-        abyss: new Image(),
-      };
-      (Object.keys(BACKDROP_URLS) as AquariumTheme[]).forEach((k) => {
-        images[k].src = BACKDROP_URLS[k];
-      });
-
       const surfaceProps = generateRandomSurfaceProps();
-      const clouds = Array.from({ length: 6 }, (_, i) => ({
-        x: (i * 0.19 + Math.random() * 0.08) % 1.1,
-        y: 0.03 + Math.random() * 0.075,
-        w: 80 + Math.random() * 90,
-        speed: 0.004 + Math.random() * 0.004,
+      const farClouds = Array.from({ length: 5 }, (_, i) => ({
+        x: (i * 0.22 + Math.random() * 0.06) % 1.15,
+        y: 0.025 + Math.random() * 0.045,
+        w: 110 + Math.random() * 90,
+        speed: 0.0022 + Math.random() * 0.002,
       }));
-      const stars = Array.from({ length: 42 }, () => ({
+      const nearClouds = Array.from({ length: 4 }, (_, i) => ({
+        x: (i * 0.27 + Math.random() * 0.08) % 1.15,
+        y: 0.06 + Math.random() * 0.045,
+        w: 85 + Math.random() * 75,
+        speed: 0.005 + Math.random() * 0.0035,
+      }));
+
+      const stars = Array.from({ length: 44 }, () => ({
         x: Math.random(),
         y: Math.random() * (WATERLINE_RATIO - 0.025),
         r: 0.8 + Math.random() * 1.8,
@@ -247,6 +268,15 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
         phase: Math.random() * Math.PI * 2,
       }));
 
+      const causticPatches: CausticPatch[] = Array.from({ length: 22 }, (_, i) => ({
+        cx: ((i % 7) + 0.5) / 7 + (Math.random() - 0.5) * 0.08,
+        cy: 0.68 + Math.floor(i / 7) * 0.1 + (Math.random() - 0.5) * 0.05,
+        rx: 0.065 + Math.random() * 0.05,
+        ry: 0.026 + Math.random() * 0.018,
+        speed: 0.6 + Math.random() * 0.5,
+        phase: Math.random() * Math.PI * 2,
+      }));
+
       const schools: FishSchool[] = Array.from({ length: 2 }, (_, idx) => {
         const dir: 1 | -1 = idx % 2 === 0 ? 1 : -1;
         return {
@@ -262,7 +292,6 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
         };
       });
 
-      // Soft organic blurred foreground kelp framing left & right bottom corners
       const fgKelp: KelpBlade[] = [
         { x: 0.015, height: 0.52, segments: 12, phase: 0.6, stemWidth: 8.5, leafScale: 1.75, speed: 0.85 },
         { x: 0.065, height: 0.34, segments: 9, phase: 2.2, stemWidth: 6.5, leafScale: 1.4, speed: 1.0 },
@@ -284,26 +313,21 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
       const ro = new ResizeObserver(resize);
       ro.observe(canvas);
 
-      // Smooth 3-phase time blending weights (day / sunset / night)
       let wDay = timeRef.current === 'day' ? 1 : 0;
       let wSunset = timeRef.current === 'sunset' ? 1 : 0;
       let wNight = timeRef.current === 'night' ? 1 : 0;
-
-      // Smooth theme crossfade alpha
-      let prevTheme: AquariumTheme = themeRef.current;
-      let themeFade = 1;
-
       let smoothPx = 0;
       let smoothPy = 0;
       let rafId = 0;
       let last = performance.now();
 
-      const getWaveY = (x: number, waterY: number, t: number) => {
+      const getWaveY = (x: number, waterY: number, t: number, ampScale = 1) => {
         let y =
           waterY +
-          Math.sin(x * 0.012 + t * 1.4) * 5.2 +
-          Math.sin(x * 0.027 - t * 0.95) * 2.5 +
-          Math.sin(x * 0.006 + t * 0.7) * 2.8;
+          (Math.sin(x * 0.012 + t * 1.4) * 5.2 +
+            Math.sin(x * 0.027 - t * 0.95) * 2.5 +
+            Math.sin(x * 0.006 + t * 0.7) * 2.8) *
+            ampScale;
 
         for (const imp of waveImpulsesRef.current) {
           const dist = Math.abs(x - imp.x);
@@ -324,10 +348,10 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
         leafColor: string,
         rimColor: string
       ) => {
-        const waterY = height * WATERLINE_RATIO;
+        const baseWaterY = height * WATERLINE_RATIO;
         const baseX = k.x * width + offsetX;
         const baseY = height * 1.02 + offsetY;
-        const totalH = (height - waterY) * k.height;
+        const totalH = (height - baseWaterY) * k.height;
         const segH = totalH / k.segments;
 
         const pts: Array<{ x: number; y: number; ang: number }> = [];
@@ -343,7 +367,6 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
           const next = pts[Math.min(pts.length - 1, s + 1)];
           pts[s].ang = Math.atan2(next.y - prev.y, next.x - prev.x);
         }
-
         for (let s = 2; s <= k.segments; s++) {
           const p = pts[s];
           const side = s % 2 === 0 ? 1 : -1;
@@ -361,7 +384,6 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
           ctx.fill();
           ctx.restore();
         }
-
         ctx.save();
         ctx.strokeStyle = stemColor;
         ctx.lineCap = 'round';
@@ -375,151 +397,68 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
         ctx.restore();
       };
 
-      /**
-       * Mysterious looming Kyogre（蓋歐卡）silhouette in the abyss trench!
-       * Every 20 seconds its golden-cyan eye softly illuminates for ~3.4 seconds.
-       */
-      const drawKyogreSilhouette = (t: number, offsetX: number, offsetY: number) => {
-        const cx = width * 0.5 + Math.sin(t * 0.14) * 34 + offsetX * 0.45;
-        const cy = height * 0.49 + Math.sin(t * 0.28) * 14 + offsetY * 0.35;
-        const sc = Math.min(width, height) / 680;
-
-        // Exact 20-second eye glow cycle!
-        const cycle = t % 20;
-        let eyeGlow = 0;
-        if (cycle < 3.4) {
-          eyeGlow = Math.sin((cycle / 3.4) * Math.PI);
-          eyeGlow *= eyeGlow;
-        }
-
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.scale(sc, sc);
-
-        // Faint misty presence
-        const mistGrad = ctx.createRadialGradient(0, 0, 30, 0, 0, 290);
-        mistGrad.addColorStop(0, `rgba(14, 165, 233, ${0.12 + eyeGlow * 0.1})`);
-        mistGrad.addColorStop(1, 'rgba(14, 165, 233, 0)');
-        ctx.fillStyle = mistGrad;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, 290, 145, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        const wingFlap = Math.sin(t * 0.55) * 14;
-        const tailSway = Math.sin(t * 0.72) * 10;
-
-        ctx.fillStyle = 'rgba(2, 10, 26, 0.78)';
-
-        // Far pectoral wing
-        ctx.beginPath();
-        ctx.moveTo(40, -10);
-        ctx.quadraticCurveTo(130, -88 - wingFlap * 0.6, 225, -52 - wingFlap);
-        ctx.quadraticCurveTo(190, 6 - wingFlap * 0.4, 92, 18);
-        ctx.closePath();
-        ctx.fill();
-
-        // Main streamlined body + 4-frond split tail
-        ctx.beginPath();
-        ctx.moveTo(-185, -8);
-        ctx.quadraticCurveTo(-160, -76, -32, -70);
-        ctx.quadraticCurveTo(96, -64, 178, -22 + tailSway * 0.5);
-        ctx.lineTo(260, -56 + tailSway);
-        ctx.lineTo(234, -12 + tailSway * 0.8);
-        ctx.lineTo(278, 12 + tailSway);
-        ctx.lineTo(228, 22 + tailSway * 0.8);
-        ctx.lineTo(252, 54 + tailSway);
-        ctx.lineTo(168, 22 + tailSway * 0.5);
-        ctx.quadraticCurveTo(60, 64, -76, 56);
-        ctx.quadraticCurveTo(-168, 48, -185, -8);
-        ctx.closePath();
-        ctx.fill();
-
-        // Near sweeping pectoral wing
-        ctx.beginPath();
-        ctx.moveTo(-64, 12);
-        ctx.quadraticCurveTo(-22, 108 + wingFlap, 118, 122 + wingFlap);
-        ctx.quadraticCurveTo(66, 62 + wingFlap * 0.5, 42, 8);
-        ctx.closePath();
-        ctx.fill();
-
-        // Subtle crimson primal markings pulsing gently with the eye!
-        const markAlpha = 0.08 + eyeGlow * 0.38;
-        ctx.strokeStyle = `rgba(244, 63, 94, ${markAlpha})`;
-        ctx.lineWidth = 3.2;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(-125, -24);
-        ctx.quadraticCurveTo(-60, -40, 26, -30);
-        ctx.quadraticCurveTo(88, -22, 134, -4);
-        ctx.moveTo(-26, 28);
-        ctx.quadraticCurveTo(22, 72 + wingFlap * 0.5, 86, 98 + wingFlap * 0.85);
-        ctx.stroke();
-
-        ctx.fillStyle = `rgba(56, 189, 248, ${0.12 + eyeGlow * 0.36})`;
-        ctx.beginPath();
-        ctx.arc(102, 110 + wingFlap * 0.9, 6, 0, Math.PI * 2);
-        ctx.arc(206, -42 - wingFlap * 0.85, 5, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Piercing glowing eye wakes up every 20 seconds!
-        if (eyeGlow > 0.01) {
-          const ex = -126;
-          const ey = -10;
-          const glow = ctx.createRadialGradient(ex, ey, 1, ex, ey, 36);
-          glow.addColorStop(0, `rgba(254, 240, 138, ${eyeGlow})`);
-          glow.addColorStop(0.28, `rgba(251, 191, 36, ${eyeGlow * 0.68})`);
-          glow.addColorStop(0.65, `rgba(56, 189, 248, ${eyeGlow * 0.25})`);
-          glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
-          ctx.fillStyle = glow;
-          ctx.beginPath();
-          ctx.arc(ex, ey, 36, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.fillStyle = `rgba(255, 251, 235, ${eyeGlow})`;
-          ctx.beginPath();
-          ctx.moveTo(ex - 11, ey + 1);
-          ctx.quadraticCurveTo(ex, ey - 6, ex + 10, ey - 2);
-          ctx.quadraticCurveTo(ex, ey + 5, ex - 11, ey + 1);
-          ctx.fill();
-        }
-
-        ctx.restore();
-      };
-
       const render = (now: number) => {
         const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
         last = now;
         const t = now * 0.001;
 
-        // Smooth 3-phase time interpolation (day <-> sunset <-> night over ~3s)
         const target = timeRef.current;
-        const tDay = target === 'day' ? 1 : 0;
-        const tSunset = target === 'sunset' ? 1 : 0;
-        const tNight = target === 'night' ? 1 : 0;
         const blendRate = Math.min(1, dt * 1.1);
-        wDay += (tDay - wDay) * blendRate;
-        wSunset += (tSunset - wSunset) * blendRate;
-        wNight += (tNight - wNight) * blendRate;
+        wDay += ((target === 'day' ? 1 : 0) - wDay) * blendRate;
+        wSunset += ((target === 'sunset' ? 1 : 0) - wSunset) * blendRate;
+        wNight += ((target === 'night' ? 1 : 0) - wNight) * blendRate;
         const sum = Math.max(0.001, wDay + wSunset + wNight);
         const wd = wDay / sum;
         const ws = wSunset / sum;
         const wn = wNight / sum;
 
-        const curTheme = themeRef.current;
-        if (prevTheme !== curTheme && themeFade >= 1) {
-          themeFade = 0;
-        }
-        if (themeFade < 1) {
-          themeFade = Math.min(1, themeFade + dt * 1.2);
-          if (themeFade >= 1) prevTheme = curTheme;
+        let isPouring = false;
+        let isDrainedWet = false;
+        const tr = transRef.current;
+        if (!foregroundOnly && tr.active) {
+          tr.elapsed += dt;
+          if (tr.elapsed < 1.0) {
+            const p = easeInOutCubic(tr.elapsed / 1.0);
+            waterLevelPctRef.current = lerp(WATERLINE_RATIO * 100, 92, p);
+          } else if (tr.elapsed < 1.5) {
+            waterLevelPctRef.current = 92;
+            isDrainedWet = true;
+          } else if (tr.elapsed < 2.5) {
+            isPouring = true;
+            const p = easeInOutCubic((tr.elapsed - 1.5) / 1.0);
+            waterLevelPctRef.current = lerp(92, WATERLINE_RATIO * 100, p);
+            if (!tr.swapped && tr.elapsed >= 2.0) {
+              tr.swapped = true;
+              swapCbRef.current(tr.nextTheme);
+            }
+            if (Math.random() < 0.78) {
+              const wy = height * (waterLevelPctRef.current / 100);
+              splashesRef.current.push({
+                x: width * (0.25 + Math.random() * 0.5),
+                y: wy,
+                vx: (Math.random() - 0.5) * 180,
+                vy: -90 - Math.random() * 140,
+                r: 2.5 + Math.random() * 4.5,
+                alpha: 0.9,
+              });
+            }
+          } else {
+            waterLevelPctRef.current = WATERLINE_RATIO * 100;
+            tr.active = false;
+            doneCbRef.current();
+          }
         }
 
-        // Calm gentle ambient drift + optional mobile gyro (zero mouse jitter!)
+        const curTheme = themeRef.current;
+        const waterY = height * (waterLevelPctRef.current / 100);
+        const skyHeight = height * WATERLINE_RATIO;
+        const fullness = Math.max(0, Math.min(1, (92 - waterLevelPctRef.current) / (92 - WATERLINE_RATIO * 100)));
+
         const driftX = Math.sin(t * 0.16) * 0.08;
         smoothPx += (parallaxRef.current.x + driftX - smoothPx) * Math.min(1, dt * 2.5);
         smoothPy += (parallaxRef.current.y - smoothPy) * Math.min(1, dt * 2.5);
 
-        const maxShift = Math.min(30, width * 0.022);
+        const maxShift = Math.min(28, width * 0.02);
         const pSkyX = -smoothPx * maxShift * 0.05;
         const pSkyY = -smoothPy * maxShift * 0.03;
         const pFarX = -smoothPx * maxShift * 0.15;
@@ -529,39 +468,35 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
         const pFgX = -smoothPx * maxShift * 0.6;
         const pFgY = -smoothPy * maxShift * 0.25;
 
-        const waterY = height * WATERLINE_RATIO;
-
-        // FOREGROUND OVERLAY PASS (Layer 5 — soft blurred organic kelp framing bottom edges)
         if (foregroundOnly) {
           ctx.clearRect(0, 0, width, height);
           ctx.save();
-          ctx.globalAlpha = 0.72;
+          ctx.globalAlpha = 0.7;
           const stemCol = mix3([8, 68, 68], [46, 36, 52], [3, 14, 28], wd, ws, wn);
           const leafCol = mix3([12, 102, 92], [72, 54, 68], [6, 28, 44], wd, ws, wn);
           const rimCol = mix3([28, 152, 134], [190, 110, 88], [16, 62, 82], wd, ws, wn);
-
           for (const k of fgKelp) {
             drawOrganicKelp(k, t, pFgX, pFgY, stemCol, leafCol, rimCol);
           }
           ctx.restore();
 
-          // Occasional huge blurred foreground bubble drifting past
           for (const b of bubbles) {
             if (b.tier !== 'giant') continue;
             b.y -= b.speed * dt;
-            if (b.y < WATERLINE_RATIO - 0.12) {
+            if (b.y < waterLevelPctRef.current / 100 - 0.08) {
               b.y = 1.1 + Math.random() * 0.3;
               b.x = Math.random();
             }
+            if (fullness < 0.25) continue;
             const bx = (b.x + Math.sin(t * 1.3 + b.swayPhase) * b.swayAmp) * width + pFgX;
             const by = b.y * height;
             ctx.save();
-            ctx.strokeStyle = mix3([224, 242, 254], [254, 215, 170], [186, 230, 253], wd, ws, wn, 0.26);
+            ctx.strokeStyle = mix3([224, 242, 254], [254, 215, 170], [186, 230, 253], wd, ws, wn, 0.26 * fullness);
             ctx.lineWidth = 2.4;
             ctx.beginPath();
             ctx.arc(bx, by, b.r, 0, Math.PI * 2);
             ctx.stroke();
-            ctx.fillStyle = 'rgba(255,255,255,0.12)';
+            ctx.fillStyle = `rgba(255,255,255,${0.12 * fullness})`;
             ctx.beginPath();
             ctx.arc(bx - b.r * 0.32, by - b.r * 0.32, b.r * 0.3, 0, Math.PI * 2);
             ctx.fill();
@@ -572,21 +507,31 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
           return;
         }
 
-        // BACKGROUND PASS (Layers 1–3)
+        ctx.clearRect(0, 0, width, height);
+
         waveImpulsesRef.current = waveImpulsesRef.current
           .map((imp) => ({ ...imp, age: imp.age + dt }))
           .filter((imp) => imp.age < 2.2);
 
-        // 1. SKY (Day = bright azure, Sunset = golden-amber-coral, Night = starry indigo)
-        const skyGrad = ctx.createLinearGradient(0, 0, 0, waterY + 24);
-        skyGrad.addColorStop(0, mix3([14, 165, 233], [99, 54, 128], [4, 10, 28], wd, ws, wn));
-        skyGrad.addColorStop(0.55, mix3([103, 212, 252], [234, 108, 96], [10, 26, 56], wd, ws, wn));
-        skyGrad.addColorStop(1, mix3([224, 242, 254], [253, 186, 116], [18, 48, 88], wd, ws, wn));
+        // 1. SKY BAND (cohesively matched to each underwater theme!)
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, skyHeight + 24);
+        if (curTheme === 'winds_waves') {
+          skyGrad.addColorStop(0, mix3([14, 165, 233], [110, 56, 128], [4, 10, 28], wd, ws, wn));
+          skyGrad.addColorStop(0.6, mix3([56, 206, 252], [238, 108, 92], [9, 26, 54], wd, ws, wn));
+          skyGrad.addColorStop(1, mix3([224, 250, 255], [253, 186, 116], [16, 48, 86], wd, ws, wn));
+        } else if (curTheme === 'abyss') {
+          skyGrad.addColorStop(0, mix3([12, 34, 68], [52, 30, 68], [2, 6, 18], wd, ws, wn));
+          skyGrad.addColorStop(0.62, mix3([24, 72, 116], [134, 62, 82], [6, 18, 42], wd, ws, wn));
+          skyGrad.addColorStop(1, mix3([84, 148, 182], [218, 134, 108], [14, 38, 72], wd, ws, wn));
+        } else {
+          skyGrad.addColorStop(0, mix3([8, 148, 224], [98, 52, 124], [4, 10, 26], wd, ws, wn));
+          skyGrad.addColorStop(0.58, mix3([92, 208, 248], [232, 106, 94], [10, 24, 52], wd, ws, wn));
+          skyGrad.addColorStop(1, mix3([214, 244, 252], [253, 184, 112], [18, 46, 84], wd, ws, wn));
+        }
         ctx.fillStyle = skyGrad;
-        ctx.fillRect(0, 0, width, waterY + 28);
+        ctx.fillRect(0, 0, width, skyHeight + 24);
 
-        // Stars at Night (and faintly at late sunset)
-        const starVis = Math.min(1, wn + ws * 0.25);
+        const starVis = Math.min(1, wn + ws * 0.2);
         if (starVis > 0.04) {
           for (const s of stars) {
             const alpha = starVis * (0.35 + 0.65 * Math.abs(Math.sin(t * 1.4 + s.phase)));
@@ -597,65 +542,85 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
           }
         }
 
-        // Sun (high in Day, glowing low orange orb at Sunset) / Moon (Night)
+        // Single clean Sun Orb (NO extra pale disc at Sunset!)
         if (wd + ws > 0.04) {
           const sx = width * lerp(0.28, 0.5, ws) + pSkyX;
-          const sy = waterY * lerp(0.36, 0.88, ws) + pSkyY;
-          const sunGlow = ctx.createRadialGradient(sx, sy, 10, sx, sy, lerp(115, 160, ws));
-          sunGlow.addColorStop(0, mix3([255, 251, 235], [255, 237, 213], [255, 255, 255], wd, ws, 0, (wd + ws) * 0.96));
-          sunGlow.addColorStop(0.28, mix3([254, 240, 138], [251, 146, 60], [255, 255, 255], wd, ws, 0, (wd + ws) * 0.55));
-          sunGlow.addColorStop(0.6, mix3([186, 230, 253], [244, 63, 94], [0, 0, 0], wd, ws, 0, ws * 0.24));
+          const sy = skyHeight * lerp(0.36, 0.8, ws) + pSkyY;
+          const haloR = lerp(120, 175, ws);
+          const sunGlow = ctx.createRadialGradient(sx, sy, 4, sx, sy, haloR);
+          sunGlow.addColorStop(0, mix3([255, 252, 238], [255, 224, 150], [255, 255, 255], wd, ws, 0, (wd + ws) * 0.96));
+          sunGlow.addColorStop(0.22, mix3([254, 240, 138], [251, 146, 60], [255, 255, 255], wd, ws, 0, (wd + ws) * 0.58));
+          sunGlow.addColorStop(0.55, mix3([186, 230, 253], [244, 63, 94], [0, 0, 0], wd, ws, 0, wd * 0.16 + ws * 0.28));
           sunGlow.addColorStop(1, 'rgba(254,240,138,0)');
           ctx.fillStyle = sunGlow;
           ctx.beginPath();
-          ctx.arc(sx, sy, lerp(115, 160, ws), 0, Math.PI * 2);
+          ctx.arc(sx, sy, haloR, 0, Math.PI * 2);
           ctx.fill();
-
-          if (ws > 0.05) {
-            ctx.fillStyle = `rgba(255, 228, 181, ${ws * 0.95})`;
-            ctx.beginPath();
-            ctx.arc(sx, sy, 22, 0, Math.PI * 2);
-            ctx.fill();
-          }
         }
         if (wn > 0.04) {
           const mx = width * 0.22 + pSkyX;
-          const my = waterY * 0.42 + pSkyY;
-          const moonGlow = ctx.createRadialGradient(mx, my, 8, mx, my, 58);
-          moonGlow.addColorStop(0, `rgba(254,249,195,${wn * 0.9})`);
-          moonGlow.addColorStop(0.4, `rgba(186,230,253,${wn * 0.3})`);
+          const my = skyHeight * 0.42 + pSkyY;
+          const moonGlow = ctx.createRadialGradient(mx, my, 6, mx, my, 62);
+          moonGlow.addColorStop(0, `rgba(241,245,255,${wn * 0.9})`);
+          moonGlow.addColorStop(0.35, `rgba(186,230,253,${wn * 0.28})`);
           moonGlow.addColorStop(1, 'rgba(186,230,253,0)');
           ctx.fillStyle = moonGlow;
           ctx.beginPath();
-          ctx.arc(mx, my, 58, 0, Math.PI * 2);
+          ctx.arc(mx, my, 62, 0, Math.PI * 2);
           ctx.fill();
-          ctx.fillStyle = `rgba(254,249,195,${wn})`;
+          ctx.fillStyle = `rgba(248,250,255,${wn})`;
           ctx.beginPath();
-          ctx.arc(mx, my, 17, 0, Math.PI * 2);
+          ctx.arc(mx, my, 15, 0, Math.PI * 2);
           ctx.fill();
         }
 
-        // Drifting clouds (tinted golden-peach during Sunset!)
+        // Two-layer sky clouds
         if (wd + ws > 0.05) {
-          ctx.fillStyle = mix3([255, 255, 255], [254, 202, 160], [203, 213, 225], wd, ws, wn, (wd + ws) * 0.72);
-          for (const c of clouds) {
-            c.x += c.speed * dt;
-            if (c.x > 1.15) c.x = -0.15;
-            const cx = c.x * width + pSkyX * 1.2;
-            const cy = c.y * height + pSkyY;
-            ctx.beginPath();
-            ctx.ellipse(cx, cy, c.w * 0.42, 13, 0, 0, Math.PI * 2);
-            ctx.ellipse(cx - c.w * 0.2, cy + 4, c.w * 0.28, 10, 0, 0, Math.PI * 2);
-            ctx.ellipse(cx + c.w * 0.22, cy + 4, c.w * 0.3, 10, 0, 0, Math.PI * 2);
-            ctx.fill();
-          }
+          const drawCloudLayer = (
+            list: typeof farClouds,
+            alphaScale: number,
+            topCol: string,
+            botCol: string
+          ) => {
+            for (const c of list) {
+              c.x += c.speed * dt;
+              if (c.x > 1.15) c.x = -0.15;
+              const cx = c.x * width + pSkyX * (alphaScale > 0.6 ? 1.4 : 0.7);
+              const cy = c.y * height + pSkyY;
+              const cg = ctx.createLinearGradient(cx, cy - 16, cx, cy + 16);
+              cg.addColorStop(0, topCol);
+              cg.addColorStop(1, botCol);
+              ctx.save();
+              ctx.globalAlpha = (wd + ws) * alphaScale;
+              ctx.fillStyle = cg;
+              ctx.beginPath();
+              ctx.ellipse(cx, cy, c.w * 0.44, 13, 0, 0, Math.PI * 2);
+              ctx.ellipse(cx - c.w * 0.22, cy + 4, c.w * 0.28, 10, 0, 0, Math.PI * 2);
+              ctx.ellipse(cx + c.w * 0.24, cy + 4, c.w * 0.3, 10, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+            }
+          };
+
+          drawCloudLayer(
+            farClouds,
+            0.46,
+            mix3([255, 255, 255], [254, 215, 170], [148, 163, 184], wd, ws, wn),
+            mix3([186, 230, 253], [244, 114, 116], [71, 85, 105], wd, ws, wn)
+          );
+          drawCloudLayer(
+            nearClouds,
+            0.78,
+            mix3([255, 255, 255], [255, 237, 213], [203, 213, 225], wd, ws, wn),
+            mix3([214, 240, 255], [251, 146, 102], [100, 116, 139], wd, ws, wn)
+          );
         }
 
         // Surface Islands & Rocks
         for (const p of surfaceProps) {
           if (p.kind !== 'island' && p.kind !== 'rock') continue;
           const px = p.x * width + pSkyX;
-          const py = waterY + 4 + pSkyY;
+          const py = skyHeight + 4 + pSkyY;
           const sc = p.scale;
 
           if (p.kind === 'island') {
@@ -700,61 +665,74 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
           }
         }
 
-        // UNDERWATER CLIPPED REGION
+        // Exposed air haze during tank drain
+        if (waterY > skyHeight + 2) {
+          const exposedGrad = ctx.createLinearGradient(0, skyHeight, 0, waterY);
+          exposedGrad.addColorStop(0, mix3([186, 230, 253], [253, 186, 116], [15, 23, 42], wd, ws, wn, 0.42));
+          exposedGrad.addColorStop(1, mix3([224, 242, 254], [254, 215, 170], [30, 41, 59], wd, ws, wn, 0.14));
+          ctx.fillStyle = exposedGrad;
+          ctx.fillRect(0, skyHeight, width, waterY - skyHeight);
+        }
+
+        if (isDrainedWet || fullness < 0.18) {
+          const wetAlpha = (1 - Math.min(1, fullness / 0.18)) * 0.35;
+          const wg = ctx.createLinearGradient(0, height * 0.84, 0, height);
+          wg.addColorStop(0, 'rgba(255,255,255,0)');
+          wg.addColorStop(0.5, `rgba(186,230,253,${wetAlpha})`);
+          wg.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = wg;
+          ctx.fillRect(0, height * 0.84, width, height * 0.16);
+        }
+
+        if (isPouring) {
+          const pourGrad = ctx.createLinearGradient(width * 0.3, skyHeight, width * 0.7, waterY);
+          pourGrad.addColorStop(0, 'rgba(224,242,254,0.82)');
+          pourGrad.addColorStop(0.5, 'rgba(125,211,252,0.48)');
+          pourGrad.addColorStop(1, 'rgba(240,249,255,0.92)');
+          ctx.fillStyle = pourGrad;
+          ctx.fillRect(width * 0.42 + Math.sin(t * 14) * 6, skyHeight, width * 0.16, Math.max(0, waterY - skyHeight));
+          ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+          ctx.lineWidth = 3;
+          for (let i = 0; i < 6; i++) {
+            const lx = width * (0.43 + i * 0.028) + Math.sin(t * 18 + i) * 4;
+            ctx.beginPath();
+            ctx.moveTo(lx, skyHeight);
+            ctx.lineTo(lx, waterY);
+            ctx.stroke();
+          }
+        }
+
+        // UNDERWATER EFFECTS CLIPPED TO LIVE WATERLINE
         ctx.save();
         ctx.beginPath();
         ctx.moveTo(0, height);
         const step = Math.max(12, Math.floor(width / 80));
         for (let x = 0; x <= width + step; x += step) {
-          ctx.lineTo(x, getWaveY(x, waterY, t));
+          ctx.lineTo(x, getWaveY(x, waterY, t, 0.7 + fullness * 0.3));
         }
         ctx.lineTo(width, height);
         ctx.closePath();
         ctx.clip();
 
-        // Fallback ocean gradient while backdrop image loads
-        ctx.fillStyle = mix3([6, 82, 138], [52, 48, 96], [4, 16, 38], wd, ws, wn);
-        ctx.fillRect(0, waterY - 12, width, height - waterY + 12);
-
-        // Draw gorgeous illustrated creature-free backdrop image with gentle zoom for subtle motion!
-        const bleed = 22;
-        const bx = -bleed + pFarX;
-        const by = waterY - 14 + pFarY;
-        const bw = width + bleed * 2;
-        const bh = height - waterY + 34;
-
-        const prevImg = images[prevTheme];
-        const curImg = images[curTheme];
-        if (themeFade < 1 && prevImg.complete && prevImg.naturalWidth > 0) {
-          drawImageCover(ctx, prevImg, bx, by, bw, bh);
-        }
-        if (curImg.complete && curImg.naturalWidth > 0) {
-          ctx.save();
-          ctx.globalAlpha = themeFade;
-          drawImageCover(ctx, curImg, bx, by, bw, bh);
-          ctx.restore();
-        }
-
-        // Smooth Time-of-Day Atmospheric Tint Glaze over the illustrated backdrop (Day / Sunset / Night!)
         if (ws > 0.01) {
           const sunsetGlaze = ctx.createLinearGradient(0, waterY, 0, height);
-          sunsetGlaze.addColorStop(0, `rgba(251, 146, 60, ${ws * 0.42})`);
-          sunsetGlaze.addColorStop(0.42, `rgba(244, 63, 94, ${ws * 0.22})`);
-          sunsetGlaze.addColorStop(1, `rgba(49, 46, 129, ${ws * 0.36})`);
+          sunsetGlaze.addColorStop(0, `rgba(251,146,60,${ws * 0.38})`);
+          sunsetGlaze.addColorStop(0.45, `rgba(244,63,94,${ws * 0.18})`);
+          sunsetGlaze.addColorStop(1, `rgba(49,46,129,${ws * 0.34})`);
           ctx.fillStyle = sunsetGlaze;
           ctx.fillRect(0, waterY - 10, width, height - waterY + 10);
         }
         if (wn > 0.01) {
           const nightGlaze = ctx.createLinearGradient(0, waterY, 0, height);
-          nightGlaze.addColorStop(0, `rgba(4, 18, 48, ${wn * 0.56})`);
-          nightGlaze.addColorStop(0.55, `rgba(6, 14, 38, ${wn * 0.62})`);
-          nightGlaze.addColorStop(1, `rgba(2, 6, 20, ${wn * 0.72})`);
+          nightGlaze.addColorStop(0, `rgba(4,18,48,${wn * 0.56})`);
+          nightGlaze.addColorStop(0.55, `rgba(6,14,38,${wn * 0.62})`);
+          nightGlaze.addColorStop(1, `rgba(2,6,20,${wn * 0.72})`);
           ctx.fillStyle = nightGlaze;
           ctx.fillRect(0, waterY - 10, width, height - waterY + 10);
         }
 
-        // Distant ambient schooling fish silhouettes (tiny subtle depth motion!)
-        ctx.fillStyle = mix3([8, 47, 73], [68, 42, 72], [125, 211, 252], wd, ws, wn, lerp(0.16, 0.12, wn));
+        // Distant ambient schooling fish silhouettes
+        ctx.fillStyle = mix3([8, 47, 73], [68, 42, 72], [125, 211, 252], wd, ws, wn, lerp(0.14, 0.1, wn) * fullness);
         for (const sc of schools) {
           sc.x += sc.speed * sc.dir * dt;
           if (sc.x > 1.15) sc.x = -0.15;
@@ -779,59 +757,69 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
           }
         }
 
-        // Mysterious looming Kyogre silhouette in `abyss` theme (eye glows every 20s!)
-        if (curTheme === 'abyss') {
-          drawKyogreSilhouette(t, pFarX, pFarY);
-        }
-
-        // Animated Breathing ±2° Volumetric Sun / Sunset / Moon God Rays!
+        // Soft Feathered ±2° God Rays (6s breathing cycle, Night = 20% of Day cool moonlight!)
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
-        const breath = 0.72 + 0.28 * Math.sin(t * 0.72);
+        const breath6s = 0.65 + 0.35 * Math.sin((t * Math.PI * 2) / 6);
+        const dayRayStrength = 0.24;
+        const nightRayStrength = dayRayStrength * 0.2;
+        const rayAlpha = (wd * dayRayStrength + ws * 0.26 + wn * nightRayStrength) * breath6s * fullness;
+
         for (let i = 0; i < 6; i++) {
-          const rx = width * (0.1 + i * 0.16) + pMidX;
-          const rw = 54 + (i % 3) * 32;
-          const swayRad = ((Math.sin(t * 0.48 + i * 1.1) * 2) * Math.PI) / 180;
-          const rayAlpha = (wd * 0.22 + ws * 0.25 + wn * 0.09) * breath;
+          const rx = width * (0.09 + i * 0.165) + pMidX;
+          const rw = 82 + (i % 3) * 44;
+          const swayRad = ((Math.sin(t * 0.55 + i * 1.1) * 2) * Math.PI) / 180;
 
           ctx.save();
-          ctx.translate(rx, waterY - 8);
+          ctx.translate(rx, waterY - 12);
           ctx.rotate(swayRad);
-          const rg = ctx.createLinearGradient(0, 0, 50, height * 0.88);
-          rg.addColorStop(0, mix3([255, 255, 255], [254, 215, 140], [125, 211, 252], wd, ws, wn, rayAlpha));
-          rg.addColorStop(0.55, mix3([186, 230, 253], [251, 146, 60], [56, 189, 248], wd, ws, wn, rayAlpha * 0.4));
-          rg.addColorStop(1, 'rgba(56,189,248,0)');
-          ctx.fillStyle = rg;
+
+          const hGrad = ctx.createLinearGradient(-rw, 0, rw, 0);
+          const colStr = mix3([255, 255, 255], [255, 210, 130], [226, 238, 255], wd, ws, wn, rayAlpha);
+          hGrad.addColorStop(0, 'rgba(255,255,255,0)');
+          hGrad.addColorStop(0.28, colStr);
+          hGrad.addColorStop(0.5, colStr);
+          hGrad.addColorStop(0.72, colStr);
+          hGrad.addColorStop(1, 'rgba(255,255,255,0)');
+
+          ctx.fillStyle = hGrad;
           ctx.beginPath();
-          ctx.moveTo(-rw * 0.42, 0);
-          ctx.lineTo(rw * 0.42, 0);
-          ctx.lineTo(rw * 1.7 + 70, height);
-          ctx.lineTo(-rw * 0.35 + 40, height);
+          ctx.moveTo(-rw * 0.55, 0);
+          ctx.lineTo(rw * 0.55, 0);
+          ctx.lineTo(rw * 1.65 + 40, height * 0.88);
+          ctx.lineTo(-rw * 1.15 + 20, height * 0.88);
           ctx.closePath();
           ctx.fill();
           ctx.restore();
         }
 
-        // Animated Shimmering Caustics light webbing across lower water & sandy floor!
-        const causticAlpha = (wd * 0.14 + ws * 0.13 + wn * 0.05) * breath;
-        ctx.strokeStyle = mix3([224, 242, 254], [254, 215, 170], [125, 211, 252], wd, ws, wn, causticAlpha);
-        ctx.lineWidth = 2.6;
-        for (let row = 0; row < 4; row++) {
-          const baseY = waterY + 75 + row * ((height - waterY) * 0.21) + pMidY;
+        // Dynamic Cellular Caustics bright webbing patches drifting across seabed!
+        const cAlpha = (wd * 0.22 + ws * 0.18 + wn * 0.06) * breath6s * fullness;
+        for (const cp of causticPatches) {
+          const px = ((cp.cx + Math.sin(t * cp.speed * 0.6 + cp.phase) * 0.045) % 1) * width + pMidX;
+          const py = (cp.cy + Math.cos(t * cp.speed * 0.5 + cp.phase) * 0.025) * height + pMidY;
+          const pulse = 0.55 + 0.45 * Math.sin(t * cp.speed * 1.4 + cp.phase);
+          const rx = cp.rx * width * (0.85 + pulse * 0.3);
+          const ry = cp.ry * height * (0.85 + pulse * 0.3);
+
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.scale(1, ry / Math.max(1, rx));
+          const cg = ctx.createRadialGradient(0, 0, rx * 0.05, 0, 0, rx);
+          const cCol = mix3([236, 254, 255], [254, 226, 170], [210, 234, 255], wd, ws, wn, cAlpha * pulse);
+          cg.addColorStop(0, 'rgba(255,255,255,0)');
+          cg.addColorStop(0.55, cCol);
+          cg.addColorStop(0.82, cCol);
+          cg.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = cg;
           ctx.beginPath();
-          for (let x = -40; x <= width + 40; x += 22) {
-            const cy =
-              baseY +
-              Math.sin((x - pMidX) * 0.02 + t * (1.1 + row * 0.18)) * 11 +
-              Math.cos((x - pMidX) * 0.036 - t * 0.82 + row) * 6.5;
-            if (x === -40) ctx.moveTo(x, cy);
-            else ctx.lineTo(x, cy);
-          }
-          ctx.stroke();
+          ctx.arc(0, 0, rx, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
         }
         ctx.restore();
 
-        // Marine snow / bioluminescent glowing motes
+        // Marine snow motes
         for (const m of motes) {
           m.x += m.speedX * dt;
           m.y += m.speedY * dt;
@@ -839,8 +827,8 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
           if (m.x > 1) m.x = 0;
           if (m.y < WATERLINE_RATIO + 0.02) m.y = 0.94;
           if (m.y > 0.95) m.y = WATERLINE_RATIO + 0.04;
-          const alpha = lerp(0.32, 0.72, wn) * (0.5 + 0.5 * Math.sin(t * 2 + m.phase));
-          ctx.fillStyle = mix3([224, 242, 254], [254, 215, 170], [103, 232, 249], wd, ws, wn, alpha);
+          const alpha = lerp(0.32, 0.72, wn) * (0.5 + 0.5 * Math.sin(t * 2 + m.phase)) * fullness;
+          ctx.fillStyle = mix3([224, 242, 254], [254, 215, 170], [165, 243, 252], wd, ws, wn, alpha);
           ctx.beginPath();
           ctx.arc(m.x * width + pFarX, m.y * height + pFarY, m.r, 0, Math.PI * 2);
           ctx.fill();
@@ -850,7 +838,7 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
         for (const b of bubbles) {
           if (b.tier === 'giant') continue;
           b.y -= b.speed * dt;
-          if (b.y < WATERLINE_RATIO) {
+          if (b.y < waterLevelPctRef.current / 100) {
             b.y = b.fromVent ? 0.9 : 0.93 + Math.random() * 0.04;
             b.x = b.fromVent
               ? vents[Math.floor(Math.random() * vents.length)] + (Math.random() - 0.5) * 0.03
@@ -861,8 +849,8 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
           const by = b.y * height;
           ctx.strokeStyle =
             b.tier === 'far'
-              ? 'rgba(224,242,254,0.32)'
-              : mix3([255, 255, 255], [254, 215, 170], [125, 211, 252], wd, ws, wn, 0.65);
+              ? `rgba(224,242,254,${0.3 * fullness})`
+              : mix3([255, 255, 255], [254, 215, 170], [186, 230, 253], wd, ws, wn, 0.62 * fullness);
           ctx.lineWidth = b.tier === 'far' ? 0.9 : 1.3;
           ctx.beginPath();
           ctx.arc(bx, by, b.r, 0, Math.PI * 2);
@@ -885,25 +873,25 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
 
         ctx.restore();
 
-        // Crisp glowing foam wave crest
-        ctx.strokeStyle = mix3([255, 255, 255], [254, 215, 170], [186, 230, 253], wd, ws, wn, lerp(0.88, 0.56, wn));
+        // Crisp foam wave crest along live waterline
+        ctx.strokeStyle = mix3([255, 255, 255], [254, 215, 170], [210, 234, 255], wd, ws, wn, lerp(0.9, 0.6, wn));
         ctx.lineWidth = 3.5;
         ctx.beginPath();
         for (let x = 0; x <= width + step; x += step) {
-          const wy = getWaveY(x, waterY, t);
+          const wy = getWaveY(x, waterY, t, 0.7 + fullness * 0.3);
           if (x === 0) ctx.moveTo(x, wy);
           else ctx.lineTo(x, wy);
         }
         ctx.stroke();
 
-        // Floating surface props (Message Bottle, Poké-bobber, Buoy)
+        // Floating surface props ride live waterline
         for (const p of surfaceProps) {
           if (p.kind === 'island' || p.kind === 'rock') continue;
           p.x += p.driftSpeed * dt;
           if (p.x > 0.96) p.driftSpeed = -Math.abs(p.driftSpeed);
           if (p.x < 0.04) p.driftSpeed = Math.abs(p.driftSpeed);
           const px = p.x * width + pSkyX;
-          const py = getWaveY(px, waterY, t);
+          const py = getWaveY(px, waterY, t, 0.7 + fullness * 0.3);
           const tilt = Math.sin(t * 2.1 + p.phase) * 0.2;
 
           ctx.save();
@@ -977,13 +965,13 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
         cancelAnimationFrame(rafId);
         ro.disconnect();
       };
-    }, [foregroundOnly, parallaxRef]);
+    }, [foregroundOnly, parallaxRef, waterLevelPctRef]);
 
     return (
       <canvas
         ref={canvasRef}
         className={`pointer-events-none absolute inset-0 h-full w-full ${
-          foregroundOnly ? 'aqua-fg-blur z-30' : 'z-0'
+          foregroundOnly ? 'aqua-fg-blur z-30' : 'z-[2]'
         }`}
       />
     );

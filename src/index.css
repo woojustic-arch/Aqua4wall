@@ -272,6 +272,40 @@
   filter: blur(2.8px);
 }
 
+/* Mysterious Kyogre silhouette gliding deep in the abyssal trench */
+@keyframes aqua-kyogre-glide {
+  0%, 100% {
+    transform: translate(-50%, -50%) translateX(-26px) translateY(0px);
+  }
+  50% {
+    transform: translate(-50%, -50%) translateX(26px) translateY(-16px);
+  }
+}
+
+.aqua-kyogre-glide {
+  animation: aqua-kyogre-glide 16s ease-in-out infinite;
+}
+
+/* Kyogre's piercing eye wakes softly for ~3s every 20 seconds! */
+@keyframes aqua-kyogre-eye {
+  0%, 72%, 100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.75);
+  }
+  80% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(1.15);
+  }
+  88% {
+    opacity: 0.85;
+    transform: translate(-50%, -50%) scale(1.05);
+  }
+}
+
+.aqua-kyogre-eye {
+  animation: aqua-kyogre-eye 20s ease-in-out infinite;
+}
+
 /* Custom sleek range slider */
 input[type='range'].aqua-slider {
   -webkit-appearance: none;
