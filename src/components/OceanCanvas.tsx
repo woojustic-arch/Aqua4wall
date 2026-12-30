@@ -550,7 +550,9 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
       let width = 0;
       let height = 0;
       const resize = () => {
-        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const rawDpr = window.devicePixelRatio || 1;
+        const maxDpr = powerSaveRef.current ? 1.0 : 1.5;
+        const dpr = Math.min(maxDpr, rawDpr);
         width = canvas.clientWidth || window.innerWidth;
         height = canvas.clientHeight || window.innerHeight;
         canvas.width = Math.max(1, Math.round(width * dpr));
@@ -1045,6 +1047,12 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
       };
 
       const render = (now: number) => {
+        // Pause heavy canvas redraws automatically while tab/app is hidden in background!
+        if (document.hidden) {
+          last = now;
+          rafId = requestAnimationFrame(render);
+          return;
+        }
         if (powerSaveRef.current && now - last < 32) {
           rafId = requestAnimationFrame(render);
           return;

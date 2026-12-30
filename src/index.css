@@ -275,9 +275,9 @@
   animation: aqua-firework 1.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Foreground soft-blur seaweed/reef framing edge (depth layer 0.6) */
+/* Foreground soft-depth framing edge (removed heavy full-screen CSS blur to save mobile battery & GPU!) */
 .aqua-fg-blur {
-  filter: blur(2.8px);
+  opacity: 0.92;
 }
 
 /* Mysterious Kyogre swimming far across the abyssal trench periodically (hidden most of the time!) */

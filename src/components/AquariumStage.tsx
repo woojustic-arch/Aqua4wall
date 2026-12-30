@@ -784,6 +784,12 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
     let lastTime = performance.now();
 
     const step = (now: number) => {
+      // Pause physics & DOM updates while tab/app is hidden in background!
+      if (document.hidden) {
+        lastTime = now;
+        rafId = requestAnimationFrame(step);
+        return;
+      }
       if (powerSaveRef.current && now - lastTime < 32) {
         rafId = requestAnimationFrame(step);
         return;
@@ -1270,33 +1276,39 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
         el.style.pointerEvents = 'auto';
 
         // Atmospheric depth cue + theme color tint + bioluminescent night glow!
+        // Skip blur() in 30fps power-save mode and avoid redundant style.filter writes to prevent GPU repaints!
         const farFactor = st.isDragging ? 0 : Math.max(0, (0.45 - depth) / 0.45);
         const grayAmt = (farFactor * 0.52).toFixed(2);
-        const blurPx = (farFactor * 1.25).toFixed(2);
+        const blurPart = !powerSaveRef.current && farFactor > 0.04 ? ` blur(${(farFactor * 1.25).toFixed(2)}px)` : '';
         const curTheme = themeRef.current;
         const themeTint = getThemeTintFilter(curTheme);
         const glowColor = creature.dexId ? GLOW_COLORS[creature.dexId] : undefined;
         const shouldGlow = Boolean(glowColor && (isNight || curTheme === 'abyss' || curTheme === 'volcano'));
 
+        let nextFilter: string;
         if (isTinySilhouette) {
-          el.style.filter = 'brightness(0) saturate(100%) invert(82%) sepia(24%) hue-rotate(175deg) brightness(96%)';
+          nextFilter = 'brightness(0) saturate(100%) invert(82%) sepia(24%) hue-rotate(175deg) brightness(96%)';
         } else if (isNight) {
           const sat = (0.78 + depth * 0.3).toFixed(2);
           const bright = (0.94 - farFactor * 0.22).toFixed(2);
           const glowShadow = shouldGlow
             ? `drop-shadow(0 0 14px ${glowColor})`
             : 'drop-shadow(0 0 6px rgba(147,213,255,0.68))';
-          el.style.filter =
+          nextFilter =
             farFactor > 0.04
-              ? `grayscale(${grayAmt}) blur(${blurPx}px) saturate(${sat}) brightness(${bright}) ${themeTint}`
+              ? `grayscale(${grayAmt})${blurPart} saturate(${sat}) brightness(${bright}) ${themeTint}`
               : `saturate(${sat}) brightness(0.95) ${themeTint} ${glowShadow}`;
         } else {
           const bright = (0.82 + depth * 0.26 - farFactor * 0.1).toFixed(2);
           const glowShadow = shouldGlow && curTheme === 'abyss' ? `drop-shadow(0 0 12px ${glowColor})` : '';
-          el.style.filter =
+          nextFilter =
             farFactor > 0.04
-              ? `grayscale(${grayAmt}) blur(${blurPx}px) saturate(${(0.78 + depth * 0.32).toFixed(2)}) brightness(${bright}) ${themeTint}`
+              ? `grayscale(${grayAmt})${blurPart} saturate(${(0.78 + depth * 0.32).toFixed(2)}) brightness(${bright}) ${themeTint}`
               : `saturate(${(0.8 + depth * 0.32).toFixed(2)}) brightness(${bright}) ${themeTint} ${glowShadow}`;
+        }
+        if (el.dataset.lastFilter !== nextFilter) {
+          el.dataset.lastFilter = nextFilter;
+          el.style.filter = nextFilter;
         }
 
         el.style.zIndex = st.isDragging ? '28' : String(5 + Math.round(depth * 20));
