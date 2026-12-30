@@ -383,23 +383,30 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
 
   useEffect(() => {
     if (transitionTrigger === 0) return;
-    let idx = 0;
-    for (const c of creaturesRef.current) {
-      const st = physicsRef.current.get(c.id);
-      if (!st || !st.inActivePool) continue;
+    const activeEntries = creaturesRef.current
+      .map((c) => ({ c, st: physicsRef.current.get(c.id) }))
+      .filter((x): x is { c: Creature; st: PhysicsState } => Boolean(x.st && x.st.inActivePool));
+
+    // Shuffle order so creatures trickle back organically instead of marching in a platoon!
+    for (let i = activeEntries.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [activeEntries[i], activeEntries[j]] = [activeEntries[j], activeEntries[i]];
+    }
+
+    let cumDelay = 0.15;
+    activeEntries.forEach(({ c, st }) => {
       const bounds = getZoneBounds(c.movementMode);
-      st.enterDelay = idx * 0.08;
-      idx++;
-      // After tank drain/refill, creatures smoothly swim back in UNDERWATER from the sides!
+      cumDelay += 0.18 + Math.random() * 0.55;
+      st.enterDelay = Math.min(5.2, cumDelay);
       st.enterMode = 'side';
       st.diving = false;
       st.wasAboveWater = false;
-      st.dir = idx % 2 === 0 ? 1 : -1;
-      st.x = st.dir === 1 ? -12 : 112;
+      st.dir = Math.random() > 0.5 ? 1 : -1;
+      st.x = st.dir === 1 ? -14 - Math.random() * 8 : 114 + Math.random() * 8;
       st.y = Math.max(WATERLINE_PCT + 14, bounds.minY + Math.random() * (bounds.maxY - bounds.minY));
-      st.vx = st.dir * (8 + Math.random() * 4);
+      st.vx = st.dir * (4.5 + Math.random() * 5.0);
       st.vy = 0;
-    }
+    });
   }, [transitionTrigger]);
 
   useEffect(() => {

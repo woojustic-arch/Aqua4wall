@@ -975,11 +975,89 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
 
         if (foregroundOnly) {
           ctx.clearRect(0, 0, width, height);
+
+          // Theme-matched foreground reef / coral / basalt rock silhouettes for real creature occlusion!
           ctx.save();
-          ctx.globalAlpha = 0.7;
-          const stemCol = mix3([8, 68, 68], [46, 36, 52], [3, 14, 28], wd, ws, wn);
-          const leafCol = mix3([12, 102, 92], [72, 54, 68], [6, 28, 44], wd, ws, wn);
-          const rimCol = mix3([28, 152, 134], [190, 110, 88], [16, 62, 82], wd, ws, wn);
+          const baseRockY = height + 10;
+          const rockColL =
+            curTheme === 'volcano'
+              ? mix3([34, 28, 32], [44, 26, 28], [16, 12, 16], wd, ws, wn, 0.9)
+              : curTheme === 'abyss'
+              ? mix3([10, 24, 48], [24, 22, 46], [4, 10, 24], wd, ws, wn, 0.88)
+              : mix3([12, 54, 72], [42, 34, 52], [6, 18, 34], wd, ws, wn, 0.82);
+
+          // Left foreground rock cluster
+          ctx.fillStyle = rockColL;
+          ctx.beginPath();
+          ctx.moveTo(-20 + pFgX * 0.4, baseRockY);
+          ctx.lineTo(-20 + pFgX * 0.4, height * 0.72);
+          ctx.quadraticCurveTo(width * 0.04 + pFgX * 0.4, height * 0.68, width * 0.08 + pFgX * 0.4, height * 0.82);
+          ctx.quadraticCurveTo(width * 0.14 + pFgX * 0.4, height * 0.85, width * 0.18 + pFgX * 0.4, baseRockY);
+          ctx.closePath();
+          ctx.fill();
+
+          // Right foreground rock cluster
+          ctx.beginPath();
+          ctx.moveTo(width + 20 + pFgX * 0.4, baseRockY);
+          ctx.lineTo(width + 20 + pFgX * 0.4, height * 0.7);
+          ctx.quadraticCurveTo(width * 0.95 + pFgX * 0.4, height * 0.66, width * 0.91 + pFgX * 0.4, height * 0.81);
+          ctx.quadraticCurveTo(width * 0.86 + pFgX * 0.4, height * 0.86, width * 0.81 + pFgX * 0.4, baseRockY);
+          ctx.closePath();
+          ctx.fill();
+
+          // Subtle glowing accents inside foreground rocks (magma edge / abyss crystal / reef coral)
+          if (curTheme === 'volcano') {
+            ctx.strokeStyle = 'rgba(251,146,60,0.45)';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(width * 0.02 + pFgX * 0.4, height * 0.88);
+            ctx.lineTo(width * 0.06 + pFgX * 0.4, height * 0.81);
+            ctx.lineTo(width * 0.11 + pFgX * 0.4, height * 0.92);
+            ctx.stroke();
+          } else if (curTheme === 'abyss') {
+            ctx.fillStyle = `rgba(56,189,248,${(0.32 + 0.18 * Math.sin(t * 1.8)).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.moveTo(width * 0.06 + pFgX * 0.4, height * 0.82);
+            ctx.lineTo(width * 0.078 + pFgX * 0.4, height * 0.73);
+            ctx.lineTo(width * 0.095 + pFgX * 0.4, height * 0.84);
+            ctx.closePath();
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(width * 0.9 + pFgX * 0.4, height * 0.83);
+            ctx.lineTo(width * 0.922 + pFgX * 0.4, height * 0.72);
+            ctx.lineTo(width * 0.94 + pFgX * 0.4, height * 0.84);
+            ctx.closePath();
+            ctx.fill();
+          } else {
+            // Soft coral fan silhouettes on reef & lagoon themes
+            ctx.strokeStyle = mix3([244, 114, 146], [218, 128, 108], [62, 74, 108], wd, ws, wn, 0.52);
+            ctx.lineWidth = 7;
+            ctx.lineCap = 'round';
+            const fanX = width * 0.11 + pFgX * 0.4;
+            const fanY = height * 0.92;
+            ctx.beginPath();
+            ctx.moveTo(fanX, fanY);
+            ctx.quadraticCurveTo(fanX - 18, fanY - 38, fanX - 30, fanY - 66);
+            ctx.moveTo(fanX, fanY - 12);
+            ctx.quadraticCurveTo(fanX + 8, fanY - 46, fanX + 22, fanY - 72);
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          ctx.save();
+          ctx.globalAlpha = 0.72;
+          const stemCol =
+            curTheme === 'volcano'
+              ? mix3([42, 34, 38], [58, 30, 32], [18, 14, 20], wd, ws, wn)
+              : mix3([8, 68, 68], [46, 36, 52], [3, 14, 28], wd, ws, wn);
+          const leafCol =
+            curTheme === 'volcano'
+              ? mix3([62, 46, 44], [82, 42, 38], [26, 18, 22], wd, ws, wn)
+              : mix3([12, 102, 92], [72, 54, 68], [6, 28, 44], wd, ws, wn);
+          const rimCol =
+            curTheme === 'volcano'
+              ? mix3([168, 86, 52], [218, 112, 58], [92, 42, 32], wd, ws, wn)
+              : mix3([28, 152, 134], [190, 110, 88], [16, 62, 82], wd, ws, wn);
           for (const k of fgKelp) {
             drawOrganicKelp(k, t, pFgX, pFgY, stemCol, leafCol, rimCol);
           }
@@ -1130,38 +1208,102 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
         // Soft distant horizon ridges following live waterline!
         drawDistantHorizon(waterY, pSkyX, wd, ws, wn);
 
-        // Distant smoking volcanic cone on the horizon for the Deep-Sea Volcano theme!
+        // Sculpted 3D towering volcanic island on the horizon for the Deep-Sea Volcano theme!
         if (curTheme === 'volcano') {
           const vx = width * 0.42 + pSkyX * 0.35;
-          const vy = waterY + 4;
+          const vy = getWaveY(vx, waterY, t, 0.7 + fullness * 0.3) + 2;
+          const vH = Math.min(92, Math.max(62, skyHeight * 0.72));
+          const vHalfW = 104;
+
           ctx.save();
-          // Drifting pale volcanic steam plume
-          for (let s = 0; s < 5; s++) {
-            const pAge = ((t * 0.22 + s * 0.2) % 1);
-            const sx = vx - 8 + pAge * 54 + Math.sin(t * 0.9 + s) * 8;
-            const sy = vy - 46 - pAge * 38;
-            const sr = 10 + pAge * 24;
-            ctx.fillStyle = mix3([214, 212, 218], [244, 176, 148], [96, 88, 104], wd, ws, wn, (1 - pAge) * 0.36);
+          // 1. Submerged blurred volcanic base fading smoothly underwater
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(vx - vHalfW * 1.25, vy - 2, vHalfW * 2.5, 68);
+          ctx.clip();
+          for (let b = 0; b < 8; b++) {
+            const frac = b / 8;
+            const alpha = (1 - frac) * (1 - frac) * 0.42;
+            const shift = Math.sin(t * 1.9 + b * 0.8) * (2 + frac * 5);
+            ctx.fillStyle = mix3([48, 36, 42], [62, 32, 38], [18, 14, 22], wd, ws, wn, alpha);
+            ctx.beginPath();
+            ctx.ellipse(vx + shift, vy + frac * 50, vHalfW * (0.96 - frac * 0.14), 10, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+
+          // 2. Billowing multi-layered volcanic steam plume (lit warm orange from below!)
+          for (let s = 0; s < 7; s++) {
+            const pAge = (t * 0.18 + s / 7) % 1;
+            const sx = vx - 4 + pAge * 68 + Math.sin(t * 0.85 + s * 1.3) * 10;
+            const sy = vy - vH - 6 - pAge * 44;
+            const sr = 12 + pAge * 28;
+            const sg = ctx.createRadialGradient(sx, sy + sr * 0.25, 2, sx, sy, sr);
+            const alpha = (1 - pAge) * 0.46;
+            sg.addColorStop(0, `rgba(253,186,116,${(alpha * 0.72).toFixed(3)})`);
+            sg.addColorStop(0.5, mix3([214, 208, 218], [236, 152, 128], [108, 92, 112], wd, ws, wn, alpha * 0.78));
+            sg.addColorStop(1, 'rgba(120,100,115,0)');
+            ctx.fillStyle = sg;
             ctx.beginPath();
             ctx.arc(sx, sy, sr, 0, Math.PI * 2);
             ctx.fill();
           }
-          // Volcanic cone body
-          const vGrad = ctx.createLinearGradient(vx, vy - 48, vx, vy);
-          vGrad.addColorStop(0, mix3([58, 52, 66], [78, 42, 48], [22, 18, 28], wd, ws, wn));
-          vGrad.addColorStop(1, mix3([36, 40, 52], [44, 28, 36], [12, 12, 20], wd, ws, wn));
-          ctx.fillStyle = vGrad;
+
+          // 3. Full shadowed volcanic peak mass
+          ctx.fillStyle = mix3([42, 38, 52], [58, 32, 42], [16, 14, 24], wd, ws, wn);
           ctx.beginPath();
-          ctx.moveTo(vx - 72, vy + 4);
-          ctx.quadraticCurveTo(vx - 26, vy - 28, vx - 13, vy - 46);
-          ctx.lineTo(vx + 7, vy - 46);
-          ctx.quadraticCurveTo(vx + 22, vy - 26, vx + 68, vy + 4);
+          ctx.moveTo(vx - vHalfW, vy + 3);
+          ctx.bezierCurveTo(vx - 66, vy - vH * 0.24, vx - 34, vy - vH * 0.68, vx - 18, vy - vH);
+          ctx.lineTo(vx - 6, vy - vH + 4);
+          ctx.lineTo(vx + 6, vy - vH - 2);
+          ctx.lineTo(vx + 18, vy - vH + 5);
+          ctx.bezierCurveTo(vx + 36, vy - vH * 0.6, vx + 68, vy - vH * 0.2, vx + vHalfW, vy + 3);
           ctx.closePath();
           ctx.fill();
-          // Subtle glowing crater rim
-          ctx.fillStyle = `rgba(251,113,52,${0.48 + 0.32 * Math.sin(t * 2.2)})`;
+
+          // 4. Warm sunlit LEFT rock slope (gives strong 3D volume!)
+          const litGrad = ctx.createLinearGradient(vx - vHalfW * 0.85, vy - vH, vx + 8, vy);
+          litGrad.addColorStop(0, mix3([136, 102, 98], [186, 98, 72], [58, 38, 46], wd, ws, wn));
+          litGrad.addColorStop(0.55, mix3([84, 68, 76], [116, 62, 58], [32, 24, 34], wd, ws, wn));
+          litGrad.addColorStop(1, mix3([48, 42, 54], [64, 34, 42], [18, 16, 26], wd, ws, wn));
+          ctx.fillStyle = litGrad;
           ctx.beginPath();
-          ctx.ellipse(vx - 3, vy - 46, 10, 2.8, 0, 0, Math.PI * 2);
+          ctx.moveTo(vx - vHalfW, vy + 3);
+          ctx.bezierCurveTo(vx - 66, vy - vH * 0.24, vx - 34, vy - vH * 0.68, vx - 18, vy - vH);
+          ctx.lineTo(vx - 6, vy - vH + 4);
+          ctx.lineTo(vx - 2, vy - vH * 0.56);
+          ctx.lineTo(vx - 26, vy - vH * 0.34);
+          ctx.lineTo(vx - 14, vy + 3);
+          ctx.closePath();
+          ctx.fill();
+
+          // 5. Crisp carved ridge highlights & glowing magma fissures down the side
+          ctx.strokeStyle = mix3([212, 164, 146], [251, 146, 60], [112, 68, 66], wd, ws, wn, 0.42);
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(vx - 15, vy - vH + 2);
+          ctx.lineTo(vx - 34, vy - vH * 0.5);
+          ctx.lineTo(vx - 62, vy - 8);
+          ctx.stroke();
+
+          ctx.strokeStyle = `rgba(251,113,52,${(0.55 + 0.35 * Math.sin(t * 2.4)).toFixed(3)})`;
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.moveTo(vx - 6, vy - vH + 4);
+          ctx.quadraticCurveTo(vx - 12, vy - vH * 0.72, vx - 4, vy - vH * 0.48);
+          ctx.moveTo(vx + 6, vy - vH + 1);
+          ctx.quadraticCurveTo(vx + 16, vy - vH * 0.75, vx + 12, vy - vH * 0.54);
+          ctx.stroke();
+
+          // 6. Glowing crater rim + white sea-foam base collar
+          ctx.fillStyle = `rgba(253,186,116,${(0.68 + 0.28 * Math.sin(t * 2.8)).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.ellipse(vx, vy - vH + 2, 17, 3.6, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = mix3([255, 255, 255], [254, 214, 172], [206, 224, 248], wd, ws, wn, 0.42);
+          ctx.beginPath();
+          ctx.ellipse(vx, vy + 1, vHalfW * 1.04, 6.5, 0, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
         }

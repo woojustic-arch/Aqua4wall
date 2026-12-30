@@ -313,6 +313,73 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
           />
         </div>
 
+        {/* THEME EASTER EGG: 陽光珊瑚礁 — Sky Pelipper (#279) + Deep Lapras (#131) */}
+        {backdropTheme === 'dave_pixel' && (
+          <>
+            <div className="aqua-sky-easter pointer-events-none absolute top-[5%] z-[3] w-[62px]">
+              <img
+                src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/279.gif"
+                alt="大嘴鷗"
+                draggable={false}
+                className="aqua-pixelated w-full h-auto opacity-85"
+                style={{ filter: 'drop-shadow(0 4px 8px rgba(14,116,144,0.28))' }}
+              />
+            </div>
+            <div className="aqua-deep-easter pointer-events-none absolute top-[60%] z-[1] w-[14vw] max-w-[165px] min-w-[96px]">
+              <img
+                src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/131.gif"
+                alt="拉普拉斯剪影"
+                draggable={false}
+                className="aqua-pixelated w-full h-auto"
+                style={{
+                  transform: 'scaleX(-1)',
+                  filter: 'brightness(0.28) saturate(0.9) hue-rotate(15deg) drop-shadow(0 0 14px rgba(56,189,248,0.28))',
+                }}
+              />
+            </div>
+          </>
+        )}
+
+        {/* THEME EASTER EGG: 熱帶潟湖海 — Sky Lugia (#249) + Deep Manaphy (#490) */}
+        {backdropTheme === 'winds_waves' && (
+          <>
+            <div className="aqua-sky-easter pointer-events-none absolute top-[3.5%] z-[3] w-[112px]">
+              <img
+                src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/249.gif"
+                alt="洛奇亞"
+                draggable={false}
+                className="aqua-pixelated w-full h-auto opacity-78"
+                style={{ filter: 'brightness(0.95) drop-shadow(0 0 14px rgba(224,242,254,0.65))' }}
+              />
+            </div>
+            <div className="aqua-deep-easter pointer-events-none absolute top-[56%] z-[1] w-[58px]">
+              <img
+                src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/490.gif"
+                alt="瑪納霏"
+                draggable={false}
+                className="aqua-pixelated w-full h-auto"
+                style={{
+                  transform: 'scaleX(-1)',
+                  filter: 'drop-shadow(0 0 16px rgba(125,211,252,0.85))',
+                }}
+              />
+            </div>
+          </>
+        )}
+
+        {/* THEME EASTER EGG: 深海火山 — Sky Moltres (#146) soaring past volcanic clouds! */}
+        {backdropTheme === 'volcano' && (
+          <div className="aqua-sky-easter pointer-events-none absolute top-[4%] z-[3] w-[98px]">
+            <img
+              src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/146.gif"
+              alt="火焰鳥"
+              draggable={false}
+              className="aqua-pixelated w-full h-auto opacity-82"
+              style={{ filter: 'drop-shadow(0 0 16px rgba(251,146,60,0.75))' }}
+            />
+          </div>
+        )}
+
         {/* MYSTERIOUS ANIMATED PIXEL KYOGRE swimming far across the Abyssal Trench periodically */}
         {backdropTheme === 'abyss' && (
           <div className="aqua-kyogre-glide pointer-events-none absolute top-[54%] z-[1] w-[22vw] max-w-[270px] min-w-[140px]">

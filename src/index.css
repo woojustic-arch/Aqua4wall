@@ -370,6 +370,60 @@
   animation: aqua-volcano-eye 38s ease-in-out infinite;
 }
 
+/* Sky gliding Pokémon easter eggs (Wingull/Pelipper, Lugia, Moltres) */
+@keyframes aqua-sky-glide-rtl {
+  0%, 48% {
+    transform: translate3d(118vw, 6px, 0);
+    opacity: 0;
+  }
+  56% {
+    opacity: 0.72;
+  }
+  72% {
+    transform: translate3d(48vw, -8px, 0);
+    opacity: 0.82;
+  }
+  88% {
+    opacity: 0.65;
+  }
+  96%, 100% {
+    transform: translate3d(-24vw, 4px, 0);
+    opacity: 0;
+  }
+}
+
+.aqua-sky-easter {
+  left: 0;
+  animation: aqua-sky-glide-rtl 46s linear infinite;
+}
+
+/* Gentle deep-water drifting easter eggs (Lapras, Manaphy) */
+@keyframes aqua-deep-drift-ltr {
+  0%, 42% {
+    transform: translate3d(-32vw, 4px, 0);
+    opacity: 0;
+  }
+  50% {
+    opacity: 0.56;
+  }
+  72% {
+    transform: translate3d(46vw, -10px, 0);
+    opacity: 0.62;
+  }
+  90% {
+    opacity: 0.42;
+  }
+  98%, 100% {
+    transform: translate3d(118vw, 6px, 0);
+    opacity: 0;
+  }
+}
+
+.aqua-deep-easter {
+  left: 0;
+  animation: aqua-deep-drift-ltr 52s linear infinite;
+}
+
 /* Custom sleek range slider */
 input[type='range'].aqua-slider {
   -webkit-appearance: none;
