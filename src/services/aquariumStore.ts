@@ -142,7 +142,7 @@ export function loadSettings(): AquariumSettings {
         : DEFAULT_SETTINGS.timeMode;
     const maxVisible =
       typeof parsed.maxVisibleCreatures === 'number'
-        ? Math.max(4, Math.min(55, Math.round(parsed.maxVisibleCreatures)))
+        ? Math.max(4, Math.min(70, Math.round(parsed.maxVisibleCreatures)))
         : DEFAULT_SETTINGS.maxVisibleCreatures;
     const floatingPropCount =
       typeof parsed.floatingPropCount === 'number'

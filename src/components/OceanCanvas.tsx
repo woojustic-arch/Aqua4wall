@@ -1094,15 +1094,18 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
           }
           ctx.restore();
 
+          const fgWaterY = height * (waterLevelPctRef.current / 100);
           for (const b of giantBubbles) {
             b.y -= b.speed * dt;
-            if (b.y < waterLevelPctRef.current / 100 - 0.08) {
-              b.y = 1.1 + Math.random() * 0.3;
+            const by = b.y * height;
+            // Pop & reset strictly AT the waterline so bubbles NEVER escape into the sky!
+            if (by - b.r <= fgWaterY) {
+              b.y = 1.08 + Math.random() * 0.25;
               b.x = Math.random();
+              continue;
             }
             if (fullness < 0.25) continue;
             const bx = (b.x + Math.sin(t * 1.3 + b.swayPhase) * b.swayAmp) * width + pFgX;
-            const by = b.y * height;
             ctx.save();
             ctx.strokeStyle = mix3([224, 242, 254], [254, 215, 170], [186, 230, 253], wd, ws, wn, 0.26 * fullness);
             ctx.lineWidth = 2.4;
@@ -1177,7 +1180,6 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
           }
 
           // Foreground splash droplets render IN FRONT of diving creatures for real water immersion!
-          const fgWaterY = height * (waterLevelPctRef.current / 100);
           splashesRef.current = splashesRef.current.filter((d) => {
             d.vy += 580 * dt;
             d.x += d.vx * dt;

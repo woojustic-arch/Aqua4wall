@@ -64,7 +64,7 @@ interface ControlOverlaysProps {
   creatures: Creature[];
   onToggleCreature: (id: string, visible: boolean) => void;
   onToggleAllPokemon: (visible: boolean) => void;
-  onToggleGeneration: (gen: 1 | 2 | 3 | 4 | 5 | 6, visible: boolean) => void;
+  onToggleGeneration: (gen: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9, visible: boolean) => void;
   onToggleShiny: (id: string, isShiny: boolean) => void;
   onUpdateCreature: (
     id: string,
@@ -754,7 +754,7 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
               <input
                 type="range"
                 min={4}
-                max={55}
+                max={70}
                 value={settings.maxVisibleCreatures}
                 onChange={(e) =>
                   onUpdateSettings({ maxVisibleCreatures: Number(e.target.value) })
@@ -786,7 +786,7 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
               </div>
             </div>
 
-            {/* Generation Switcher Cards (Gen 1–6) */}
+            {/* Generation Switcher Cards (Gen 1–9) */}
             {(
               [
                 { gen: 1 as const, label: '第一世代', region: '關都地區', icons: [129, 130, 120] },
@@ -795,6 +795,9 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
                 { gen: 4 as const, label: '第四世代', region: '神奧地區', icons: [456, 457, 458] },
                 { gen: 5 as const, label: '第五世代', region: '合眾地區', icons: [592, 594, 604] },
                 { gen: 6 as const, label: '第六世代', region: '卡洛斯地區', icons: [686, 690, 693] },
+                { gen: 7 as const, label: '第七世代', region: '阿羅拉地區', icons: [746, 751, 771] },
+                { gen: 8 as const, label: '第八世代', region: '伽勒爾地區', icons: [846, 871, 904] },
+                { gen: 9 as const, label: '第九世代', region: '帕底亞地區', icons: [963, 977, 978] },
               ]
             ).map(({ gen, label, region, icons }) => {
               const genList = pokemonList.filter((c) => getPokemonGeneration(c.dexId) === gen);

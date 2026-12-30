@@ -74,7 +74,7 @@ interface Gen1WaterPreset {
   facingDirection: FacingDirection;
 }
 
-export type PokemonGeneration = 1 | 2 | 3 | 4 | 5 | 6;
+export type PokemonGeneration = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 
 export function getPokemonGeneration(dexId?: number): PokemonGeneration | null {
   if (!dexId) return null;
@@ -84,11 +84,13 @@ export function getPokemonGeneration(dexId?: number): PokemonGeneration | null {
   if (dexId <= 493) return 4;
   if (dexId <= 649) return 5;
   if (dexId <= 721) return 6;
-  return null;
+  if (dexId <= 809) return 7;
+  if (dexId <= 905) return 8;
+  return 9;
 }
 
 /**
- * Curated 53 pure aquatic Gen 1–6 Water/Ocean Pokémon whose animated sprites
+ * Curated 70 pure aquatic Gen 1–9 Water/Ocean Pokémon whose animated sprites
  * look genuinely alive swimming, floating, gliding, or creeping underwater.
  */
 const AQUATIC_PRESET_POKEMON: Gen1WaterPreset[] = [
@@ -574,11 +576,167 @@ const AQUATIC_PRESET_POKEMON: Gen1WaterPreset[] = [
     size: 'M',
     facingDirection: 'left',
   },
+  // ── Gen 7 pure aquatic Pokémon (Alola) ──
+  {
+    dexId: 746,
+    name: '弱丁魚',
+    types: ['水'],
+    trivia: '單獨一隻時膽小嬌小，據說危機時眼神會閃亮並召集夥伴組成巨大魚群！',
+    movementMode: 'swimmer',
+    size: 'S',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 751,
+    name: '滴蛛',
+    types: ['水', '蟲'],
+    trivia: '頭上戴著透明的水泡泡頭盔，在清澈淺海裡輕輕漂浮非常可愛。',
+    movementMode: 'jellyfish',
+    size: 'S',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 752,
+    name: '滴蛛霸',
+    types: ['水', '蟲'],
+    trivia: '會用巨大的水泡溫柔保護弱小的夥伴，是深海裡貼心的泡泡保鑣！',
+    movementMode: 'jellyfish',
+    size: 'L',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 771,
+    name: '拳海參',
+    types: ['水'],
+    trivia: '個性超級執著，最喜歡呆萌地停在海床上，即使被搬開也會慢慢滾回原位！',
+    movementMode: 'bottom_crawler',
+    size: 'S',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 779,
+    name: '磨牙彩皮魚',
+    types: ['水', '超能力'],
+    trivia: '擁有繽紛熱帶花紋，頭頂突起的器官會悄悄放出淡淡超能力波紋。',
+    movementMode: 'swimmer',
+    size: 'M',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 781,
+    name: '破破舵輪',
+    types: ['幽靈', '草'],
+    trivia: '附著在古老沉船船錨上的深海海藻，神秘地在海底悠悠漂移！',
+    movementMode: 'ray',
+    size: 'L',
+    facingDirection: 'left',
+  },
+  // ── Gen 8 pure aquatic Pokémon (Galar / Hisui) ──
+  {
+    dexId: 846,
+    name: '刺梭魚',
+    types: ['水'],
+    trivia: '有著流線型尖尖嘴巴，游得筆直又迅速，在水箱裡超級俐落！',
+    movementMode: 'swimmer',
+    size: 'S',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 847,
+    name: '梭魚王',
+    types: ['水'],
+    trivia: '尾鰭像螺旋槳般高速旋轉，衝刺起來如同藍色魚雷般帥氣！',
+    movementMode: 'swimmer',
+    size: 'M',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 852,
+    name: '拳拳蛸',
+    types: ['格鬥'],
+    trivia: '好奇心旺盛的小章魚，喜歡用軟軟的觸手到處摸索海底新事物！',
+    movementMode: 'bottom_crawler',
+    size: 'S',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 871,
+    name: '啪嚓海膽',
+    types: ['電'],
+    trivia: '圓滾滾的紫黑海膽，刺尖尖端總是蓄著一點點可愛的黃色靜電！',
+    movementMode: 'starfish',
+    size: 'S',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 904,
+    name: '萬針魚',
+    types: ['惡', '毒'],
+    trivia: '千針魚進化而成的深海刺球巨霸，身上的尖刺氣勢十足！',
+    movementMode: 'swimmer',
+    size: 'L',
+    facingDirection: 'left',
+  },
+  // ── Gen 9 pure aquatic Pokémon (Paldea) ──
+  {
+    dexId: 960,
+    name: '海地鼠',
+    types: ['水'],
+    trivia: '長得細細長長超可愛，嗅覺非常靈敏，會隨著水流輕柔擺動身體！',
+    movementMode: 'seahorse',
+    size: 'S',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 963,
+    name: '波普海豚',
+    types: ['水'],
+    trivia: '尾巴的白色水環讓牠游起來充滿活力，最喜歡和夥伴在水裡玩跳圈圈！',
+    movementMode: 'swimmer',
+    size: 'S',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 964,
+    name: '海豚俠',
+    types: ['水'],
+    trivia: '聽到夥伴呼喚時就會展現驚人泳速與正義感的海洋英雄海豚！',
+    movementMode: 'swimmer',
+    size: 'M',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 976,
+    name: '輕身鱈',
+    types: ['水'],
+    trivia: '動作俐落又輕盈，在深海裡像銀白閃電一樣優雅滑行。',
+    movementMode: 'swimmer',
+    size: 'M',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 977,
+    name: '吃吼霸',
+    types: ['水'],
+    trivia: '溫和又巨大的深海巨鯰，最喜歡帶著小小一隻米立龍一起悠閒巡游！',
+    movementMode: 'ray',
+    size: 'L',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 978,
+    name: '米立龍',
+    types: ['龍', '水'],
+    trivia: '外型像可愛握壽司的小龍魚，非常聰明，常黏在吃吼霸身邊一起行動！',
+    movementMode: 'swimmer',
+    size: 'S',
+    facingDirection: 'left',
+  },
 ];
 
 export function createSampleCreatures(): Creature[] {
   const now = new Date().toISOString();
-  const shinyCount = Math.random() > 0.45 ? 6 : 5;
+  const shinyCount = Math.random() > 0.45 ? 8 : 6;
   const indices = Array.from({ length: AQUATIC_PRESET_POKEMON.length }, (_, i) => i);
   for (let i = indices.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
