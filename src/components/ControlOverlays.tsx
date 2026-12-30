@@ -455,9 +455,14 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
           )}
         </button>
 
-        {/* Expandable Ordered Menu: 時間/橫豎/原創魚/寶可夢/資訊/音量/全螢幕/隱藏/尋找/設定 */}
-        {menuExpanded && (
-          <div className="flex flex-col items-center gap-1 rounded-full border border-white/30 bg-slate-950/60 p-1.5 shadow-2xl backdrop-blur-md">
+        {/* Smoothly Animated Expandable Ordered Menu: 時間/橫豎/原創魚/寶可夢/資訊/音量/全螢幕/隱藏/尋找/設定 */}
+        <div
+          className={`flex origin-top flex-col items-center gap-1 overflow-hidden rounded-full border border-white/30 bg-slate-950/60 p-1.5 shadow-2xl backdrop-blur-md transition-all duration-300 ease-out ${
+            menuExpanded
+              ? 'max-h-[560px] translate-y-0 scale-100 opacity-100'
+              : 'pointer-events-none max-h-0 -translate-y-2 scale-y-90 border-transparent py-0 opacity-0'
+          }`}
+        >
             {/* 1. 時間 */}
             <ToolbarButton
               title={`${TIME_LABELS[settings.timeMode]}（點擊切換）`}
@@ -588,7 +593,6 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
               <Settings className="h-4 w-4" />
             </ToolbarButton>
           </div>
-        )}
       </div>
 
       {/* DRAWER 1: Custom User-Drawn Fish Management & Upload */}
@@ -927,7 +931,7 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
                 🍓 <strong className="text-amber-300">天空投果</strong>：餵食樹果，吃滿 2 顆就滿足散步！
               </div>
               <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-2">
-                💥 <strong className="text-sky-300">敲擊玻璃</strong>：3／6／8 下會裂開（會自動修復啦）。
+                💥 <strong className="text-sky-300">敲擊玻璃</strong>：可以引起魚群注意…但小心別一直敲喔！
               </div>
               <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-2">
                 📖 <strong className="text-emerald-300">圖鑑觀察</strong>：輕點查看圖鑑；按住聽叫聲、拋向天空會跳水！
@@ -937,7 +941,7 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
             <div className="mt-3.5 rounded-2xl border border-amber-300/25 bg-amber-500/10 p-3 text-[11px] leading-relaxed text-amber-100/90">
               <div className="mb-1 font-black text-amber-300">📣 聯盟館長偷報更新</div>
               <div>
-                <strong>最新：</strong>終於修好強化玻璃，連敲 3 下就會「啪！」裂給你看（別擔心，小精靈晚上會偷修好）。也把躲在暗處的幽靈魚抓起來了，點空白處不會再憑空撈到魚！
+                <strong>最新：</strong>終於修好強化玻璃，但聽說太皮亂敲還是會裂開（別擔心，修建小匠半夜會扛著木頭偷偷修好）。也把躲在暗處的幽靈魚抓起來了，點空白處不會再憑空撈到魚！
               </div>
               <div className="mt-1">
                 <strong>上一版：</strong>解散了寶可夢的「行軍小隊」，現在換水後牠們會各自散步回來；四大海域也各自藏了傳說神獸彩蛋，你有找到幾隻？

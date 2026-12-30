@@ -38,6 +38,9 @@ const BACKDROP_BASES: Record<AquariumTheme, string> = {
   volcano: 'deep-volcano',
 };
 
+const WATER_SPOUTERS = [7, 9, 130, 158, 258, 320, 382]; // Squirtle, Blastoise, Gyarados, Totodile, Mudkip, Wailmer, Kyogre
+const NIGHT_GHOSTS = [92, 93, 200]; // Gastly, Haunter, Misdreavus
+
 interface AquariumWallPageProps {
   onNavigateUpload: () => void;
 }
@@ -56,6 +59,9 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
   const [backdropTheme, setBackdropTheme] = useState<AquariumTheme>(() => loadSettings().theme);
   const [transitionTrigger, setTransitionTrigger] = useState(0);
   const [isTransitioning, setIsTransitioning] = useState(false);
+  const [isPouringWater, setIsPouringWater] = useState(false);
+  const [spouterDex, setSpouterDex] = useState<number>(() => WATER_SPOUTERS[Math.floor(Math.random() * WATER_SPOUTERS.length)]);
+  const [ghostDex, setGhostDex] = useState<number>(() => NIGHT_GHOSTS[Math.floor(Math.random() * NIGHT_GHOSTS.length)]);
 
   const [effectiveTime, setEffectiveTime] = useState<TimeOfDay>(() =>
     resolveTimeOfDay(loadSettings().timeMode)
@@ -291,6 +297,13 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
     setTransitionTrigger((n) => n + 1);
   }, []);
 
+  const handlePouringChange = useCallback((pouring: boolean) => {
+    setIsPouringWater(pouring);
+    if (pouring) {
+      setSpouterDex(WATER_SPOUTERS[Math.floor(Math.random() * WATER_SPOUTERS.length)]);
+    }
+  }, []);
+
   const isPortraitFrame = settings.orientation === 'portrait';
   const baseName = BACKDROP_BASES[backdropTheme];
 
@@ -471,6 +484,45 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
           </div>
         )}
 
+        {/* NIGHT SKY GHOST POKÉMON wandering playfully across the starry sky (Gastly / Haunter / Misdreavus)! */}
+        {effectiveTime === 'night' && (
+          <div
+            onAnimationIteration={() =>
+              setGhostDex(NIGHT_GHOSTS[Math.floor(Math.random() * NIGHT_GHOSTS.length)])
+            }
+            className="aqua-ghost-wander pointer-events-none absolute top-[5%] z-[4] w-[64px]"
+          >
+            <img
+              src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/${ghostDex}.gif`}
+              alt="夜晚遊蕩的幽靈寶可夢"
+              draggable={false}
+              className="aqua-pixelated w-full h-auto"
+              style={{
+                transform: 'scaleX(-1)',
+                filter: 'drop-shadow(0 0 14px rgba(192,132,252,0.8))',
+              }}
+            />
+          </div>
+        )}
+
+        {/* HILARIOUS WATER-SPOUTING POKÉMON blasting the refill waterfall from the upper-right! */}
+        {isPouringWater && (
+          <div className="pointer-events-none absolute right-[2%] top-[2%] z-[35] flex items-center justify-center">
+            <img
+              src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/${spouterDex}.gif`}
+              alt="補水寶可夢"
+              draggable={false}
+              onError={(e) => {
+                const img = e.currentTarget;
+                if (img.dataset.fb) return;
+                img.dataset.fb = '1';
+                img.src = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/${spouterDex}.gif`;
+              }}
+              className="aqua-pixelated h-24 w-24 sm:h-32 sm:w-32 object-contain drop-shadow-[0_6px_18px_rgba(125,211,252,0.9)]"
+            />
+          </div>
+        )}
+
         {/* LAYERS 1–3: Sky, Diverse Clouds, Horizon, Sun/Moon, Drain/Refill Waterline, Soft Rays & Caustics */}
         <OceanCanvas
           ref={oceanRef}
@@ -482,6 +534,7 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
           backdropRef={backdropRef}
           onSwapBackdropTheme={handleSwapBackdropTheme}
           onTransitionComplete={handleTransitionComplete}
+          onPouringChange={handlePouringChange}
         />
 
         {/* LAYER 4: Creatures (Depth 0..1, min 36px, night rim light), Berries, 3 Ripples, Cards & Find Game */}

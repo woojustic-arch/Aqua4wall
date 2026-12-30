@@ -24,6 +24,7 @@ interface OceanCanvasProps {
   backdropRef?: React.RefObject<HTMLDivElement | null>;
   onSwapBackdropTheme: (nextTheme: AquariumTheme) => void;
   onTransitionComplete: () => void;
+  onPouringChange?: (pouring: boolean) => void;
   foregroundOnly?: boolean;
 }
 
@@ -295,6 +296,7 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
       backdropRef,
       onSwapBackdropTheme,
       onTransitionComplete,
+      onPouringChange,
       foregroundOnly = false,
     },
     ref
@@ -305,12 +307,15 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
     const propCountRef = useRef(floatingPropCount);
     const swapCbRef = useRef(onSwapBackdropTheme);
     const doneCbRef = useRef(onTransitionComplete);
+    const pourCbRef = useRef(onPouringChange);
+    const lastPouringRef = useRef(false);
 
     themeRef.current = theme;
     timeRef.current = timeOfDay;
     propCountRef.current = floatingPropCount;
     swapCbRef.current = onSwapBackdropTheme;
     doneCbRef.current = onTransitionComplete;
+    pourCbRef.current = onPouringChange;
 
     const splashesRef = useRef<SplashDroplet[]>([]);
     const waveImpulsesRef = useRef<WaveImpulse[]>([]);
@@ -955,6 +960,11 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
           }
         }
 
+        if (isPouring !== lastPouringRef.current) {
+          lastPouringRef.current = isPouring;
+          pourCbRef.current?.(isPouring);
+        }
+
         const curTheme = themeRef.current;
         const waterY = height * (waterLevelPctRef.current / 100);
         const skyHeight = height * WATERLINE_RATIO;
@@ -1336,77 +1346,80 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
         }
 
         if (isPouring) {
-          // Multi-layered 3D rushing waterfall pouring vigorously from upper-right edge!
+          // Waterfall blasts straight out from the water-spouting Pokémon's mouth at upper-right!
           ctx.save();
-          const wfTopY = Math.max(0, skyHeight - 20);
+          const mouthX = width * 0.87;
+          const wfTopY = Math.max(24, skyHeight - 4);
           const wfBottomY = Math.max(wfTopY + 18, waterY + 8);
           const wfH = wfBottomY - wfTopY;
-          const impactX = width * 0.76 + Math.sin(t * 9) * 8;
+          const impactX = width * 0.68 + Math.sin(t * 9) * 8;
 
-          // Layer 1: Deep translucent shadow back-sheet for 3D volume
-          const backGrad = ctx.createLinearGradient(width + 10, wfTopY, width * 0.58, wfBottomY);
-          backGrad.addColorStop(0, 'rgba(14,116,144,0.68)');
-          backGrad.addColorStop(0.55, 'rgba(56,189,248,0.52)');
+          // Layer 1: Deep translucent shadow back-sheet for 3D volume (tapered right at mouth!)
+          const backGrad = ctx.createLinearGradient(mouthX + 10, wfTopY, width * 0.52, wfBottomY);
+          backGrad.addColorStop(0, 'rgba(14,116,144,0.85)');
+          backGrad.addColorStop(0.55, 'rgba(56,189,248,0.62)');
           backGrad.addColorStop(1, 'rgba(186,230,253,0.34)');
           ctx.fillStyle = backGrad;
           ctx.beginPath();
-          ctx.moveTo(width + 18, wfTopY);
-          ctx.lineTo(width * 0.82 + Math.sin(t * 12) * 5, wfTopY);
+          ctx.moveTo(mouthX + 12, wfTopY - 6);
+          ctx.lineTo(mouthX - 10, wfTopY + 4);
           ctx.bezierCurveTo(
-            width * 0.73,
-            wfTopY + wfH * 0.32,
-            width * 0.65,
-            wfTopY + wfH * 0.68,
-            width * 0.6 + Math.sin(t * 11) * 10,
+            width * 0.72,
+            wfTopY + wfH * 0.28,
+            width * 0.62,
+            wfTopY + wfH * 0.66,
+            width * 0.56 + Math.sin(t * 11) * 10,
             wfBottomY
           );
-          ctx.lineTo(width + 18, wfBottomY);
+          ctx.lineTo(width * 0.96, wfBottomY);
+          ctx.quadraticCurveTo(width * 0.92, wfTopY + wfH * 0.4, mouthX + 12, wfTopY - 6);
           ctx.closePath();
           ctx.fill();
 
-          // Layer 2: Bright cyan-white main cascading sheet
-          const midGrad = ctx.createLinearGradient(width + 6, wfTopY, impactX, wfBottomY);
-          midGrad.addColorStop(0, 'rgba(224,242,254,0.92)');
-          midGrad.addColorStop(0.42, 'rgba(125,211,252,0.82)');
-          midGrad.addColorStop(0.85, 'rgba(240,249,255,0.85)');
-          midGrad.addColorStop(1, 'rgba(255,255,255,0.92)');
+          // Layer 2: Bright cyan-white main cascading jet out of mouth
+          const midGrad = ctx.createLinearGradient(mouthX, wfTopY, impactX, wfBottomY);
+          midGrad.addColorStop(0, 'rgba(255,255,255,0.96)');
+          midGrad.addColorStop(0.38, 'rgba(125,211,252,0.86)');
+          midGrad.addColorStop(0.85, 'rgba(240,249,255,0.88)');
+          midGrad.addColorStop(1, 'rgba(255,255,255,0.94)');
           ctx.fillStyle = midGrad;
           ctx.beginPath();
-          ctx.moveTo(width + 12, wfTopY);
-          ctx.lineTo(width * 0.86 + Math.sin(t * 16) * 4, wfTopY);
+          ctx.moveTo(mouthX + 8, wfTopY - 2);
+          ctx.lineTo(mouthX - 6, wfTopY + 6);
           ctx.bezierCurveTo(
-            width * 0.79,
-            wfTopY + wfH * 0.35,
-            width * 0.72,
+            width * 0.76,
+            wfTopY + wfH * 0.34,
+            width * 0.68,
             wfTopY + wfH * 0.72,
-            width * 0.67 + Math.sin(t * 14) * 8,
+            width * 0.63 + Math.sin(t * 14) * 8,
             wfBottomY
           );
-          ctx.lineTo(width + 12, wfBottomY);
+          ctx.lineTo(width * 0.9, wfBottomY);
+          ctx.quadraticCurveTo(width * 0.89, wfTopY + wfH * 0.4, mouthX + 8, wfTopY - 2);
           ctx.closePath();
           ctx.fill();
 
           // Layer 3: Animated scrolling white foam ribbons rushing DOWN the arc!
-          ctx.strokeStyle = 'rgba(255,255,255,0.88)';
+          ctx.strokeStyle = 'rgba(255,255,255,0.9)';
           ctx.lineCap = 'round';
           for (let i = 0; i < 12; i++) {
             const lane = i / 11;
-            const segPhase = (t * 3.8 + i * 0.27) % 1;
+            const segPhase = (t * 4.0 + i * 0.27) % 1;
             const t0 = Math.max(0, segPhase - 0.22);
             const t1 = Math.min(1, segPhase + 0.06);
             const sample = (u: number) => {
-              const topX = lerp(width * 0.85, width + 4, lane);
-              const botX = lerp(width * 0.64, width + 6, lane);
-              const curve = -Math.sin(u * Math.PI) * width * (0.045 + (1 - lane) * 0.02);
+              const topX = lerp(mouthX - 6, mouthX + 8, lane);
+              const botX = lerp(width * 0.59, width * 0.91, lane);
+              const curve = -Math.sin(u * Math.PI) * width * (0.048 + (1 - lane) * 0.02);
               return {
-                x: lerp(topX, botX, u * u * 0.7 + u * 0.3) + curve + Math.sin(t * 15 + i) * 3,
+                x: lerp(topX, botX, u * u * 0.65 + u * 0.35) + curve + Math.sin(t * 15 + i) * 3,
                 y: wfTopY + u * wfH,
               };
             };
             const p0 = sample(t0);
             const p1 = sample(t1);
             ctx.lineWidth = i % 3 === 0 ? 4.2 : 2.2;
-            ctx.globalAlpha = 0.52 + (i % 2) * 0.32;
+            ctx.globalAlpha = 0.55 + (i % 2) * 0.32;
             ctx.beginPath();
             ctx.moveTo(p0.x, p0.y);
             ctx.lineTo(p1.x, p1.y);
@@ -1416,7 +1429,7 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
 
           // Billowing multi-puff splash mist & surging white foam cushion at impact!
           for (let m = 0; m < 4; m++) {
-            const mx = width * (0.64 + m * 0.1) + Math.sin(t * 10 + m * 1.9) * 14;
+            const mx = width * (0.59 + m * 0.1) + Math.sin(t * 10 + m * 1.9) * 14;
             const my = wfBottomY + Math.sin(t * 12 + m) * 5;
             const mr = Math.max(54, width * (0.09 + (m % 2) * 0.045));
             const mg = ctx.createRadialGradient(mx, my, 6, mx, my, mr);
