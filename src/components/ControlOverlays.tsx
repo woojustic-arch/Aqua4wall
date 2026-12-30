@@ -500,7 +500,7 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
             </span>
           </div>
           <div className="grid grid-cols-2 gap-1.5">
-            {(['dave_pixel', 'winds_waves', 'abyss', 'volcano', 'aurora', 'sakura'] as AquariumTheme[]).map((key) => {
+            {(['dave_pixel', 'winds_waves', 'abyss', 'volcano', 'aurora', 'sakura', 'ruins', 'mangrove'] as AquariumTheme[]).map((key) => {
               const meta = THEME_META[key];
               const active = settings.theme === key;
               return (
@@ -973,7 +973,7 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
             <div className="mt-3.5 rounded-2xl border border-amber-300/25 bg-amber-500/10 p-3 text-[11px] leading-relaxed text-amber-100/90">
               <div className="mb-1 font-black text-amber-300">📣 道館館主偷報更新</div>
               <div>
-                <strong>最新：</strong>六大海域正式以寶可夢官方地名掛牌（<strong>暮水鎮海域、城都群島海域、豐緣深淵、神奧火山地帶、雙子島冰窟、釜炎鎮秘泉</strong>），每個地區都有 <strong>2～3 隻隱藏傳說／彩蛋寶可夢</strong> 等你發現！
+                <strong>最新：</strong>新增兩大海域 <strong>合眾海底遺跡</strong>（青玉石柱＋古空棘魚／未知圖騰／瑪納霏）與 <strong>波尼島紅樹林</strong>（盤根暖陽＋卡璞・鰭鰭／弱丁魚群／吼鯨王），主題選單升級為 <strong>2×4 八大秘境</strong>！
               </div>
               <div className="mt-1">
                 <strong>上一版：</strong>補水寶可夢大升級（蓄力＋叫聲＋招式台詞，點牠還會加速補水！），加上真實三層海浪與 <strong>5 級官方身高比例</strong>！

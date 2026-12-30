@@ -15,7 +15,7 @@ export type CreatureSize = 'S' | 'M' | 'L';
 /** Growth duration (hours from baby size ~0.55x to full adult 1.0x) */
 export type GrowthCurveHours = 6 | 24 | 72;
 
-export type AquariumTheme = 'dave_pixel' | 'winds_waves' | 'abyss' | 'volcano' | 'aurora' | 'sakura';
+export type AquariumTheme = 'dave_pixel' | 'winds_waves' | 'abyss' | 'volcano' | 'aurora' | 'sakura' | 'ruins' | 'mangrove';
 
 export type TimeMode = 'auto' | 'day' | 'sunset' | 'night';
 
@@ -380,6 +380,16 @@ export const THEME_META: Record<
     label: '釜炎鎮秘泉',
     subtitle: '飄落櫻瓣、翡翠卵石與溫暖霧氣',
     badge: '🌸',
+  },
+  ruins: {
+    label: '合眾海底遺跡',
+    subtitle: '青玉石柱、鎏金古文字與聖光',
+    badge: '🏛️',
+  },
+  mangrove: {
+    label: '波尼島紅樹林',
+    subtitle: '琥珀暖陽、盤根水草與靜謐河口',
+    badge: '🌿',
   },
 };
 

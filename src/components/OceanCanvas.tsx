@@ -771,6 +771,37 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
           ctx.lineTo(fx - 44, waterY - mH * 0.72);
           ctx.closePath();
           ctx.fill();
+        } else if (curTheme === 'ruins') {
+          // Distant sunken temple pyramids & broken stone arches emerging along the horizon
+          ctx.fillStyle = mix3([38, 108, 118], [88, 92, 82], [14, 38, 46], wd, ws, wn, 0.66);
+          ctx.beginPath();
+          ctx.moveTo(-40, waterY + 10);
+          ctx.lineTo(width * 0.08 + pSkyX * 0.22, waterY - mH * 0.68);
+          ctx.lineTo(width * 0.14 + pSkyX * 0.22, waterY - mH * 0.68);
+          ctx.lineTo(width * 0.19 + pSkyX * 0.22, waterY - mH * 0.28);
+          ctx.lineTo(width * 0.34 + pSkyX * 0.22, waterY - mH * 0.28);
+          ctx.lineTo(width * 0.37 + pSkyX * 0.22, waterY - mH * 0.82);
+          ctx.lineTo(width * 0.43 + pSkyX * 0.22, waterY - mH * 0.82);
+          ctx.lineTo(width * 0.46 + pSkyX * 0.22, waterY - mH * 0.32);
+          ctx.lineTo(width * 0.72 + pSkyX * 0.22, waterY - mH * 0.24);
+          ctx.lineTo(width * 0.76 + pSkyX * 0.22, waterY - mH * 0.74);
+          ctx.lineTo(width * 0.86 + pSkyX * 0.22, waterY - mH * 0.74);
+          ctx.lineTo(width * 0.9 + pSkyX * 0.22, waterY - mH * 0.35);
+          ctx.lineTo(width + 40, waterY + 10);
+          ctx.closePath();
+          ctx.fill();
+        } else if (curTheme === 'mangrove') {
+          // Layered lush tropical mangrove tree canopy along the distant horizon
+          ctx.fillStyle = mix3([42, 112, 92], [116, 78, 58], [16, 42, 38], wd, ws, wn, 0.68);
+          ctx.beginPath();
+          ctx.moveTo(-40, waterY + 10);
+          for (let x = -40; x <= width + 60; x += 48) {
+            const bump = mH * (0.28 + Math.abs(Math.sin(x * 0.013 + 0.7)) * 0.56);
+            ctx.quadraticCurveTo(x - 24, waterY - bump - 14, x, waterY - bump * 0.7);
+          }
+          ctx.lineTo(width + 60, waterY + 10);
+          ctx.closePath();
+          ctx.fill();
         } else if (curTheme === 'volcano') {
           // Multi-tiered jagged volcanic mountain range framing the horizon
           ctx.fillStyle = mix3([68, 56, 68], [96, 48, 52], [24, 16, 26], wd, ws, wn, 0.74);
@@ -1381,6 +1412,60 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
             ctx.lineTo(width * 0.92 + pFgX * 0.4, height * 0.96);
             ctx.stroke();
             ctx.restore();
+          } else if (curTheme === 'ruins') {
+            // 🏛️ 合眾海底遺跡: carved jade temple pillar fragments + mossy steps + gentle sea moss
+            ctx.save();
+            ctx.fillStyle = mix3([38, 86, 92], [58, 72, 72], [14, 34, 42], wd, ws, wn, 0.9);
+            // Left broken column base
+            ctx.beginPath();
+            ctx.moveTo(-12 + pFgX * 0.4, baseRockY);
+            ctx.lineTo(width * 0.1 + pFgX * 0.4, height * 0.8);
+            ctx.lineTo(width * 0.13 + pFgX * 0.4, height * 0.86);
+            ctx.lineTo(width * 0.17 + pFgX * 0.4, baseRockY);
+            ctx.closePath();
+            ctx.fill();
+            // Right stone block & pillar
+            ctx.beginPath();
+            ctx.moveTo(width + 12 + pFgX * 0.4, baseRockY);
+            ctx.lineTo(width * 0.89 + pFgX * 0.4, height * 0.78);
+            ctx.lineTo(width * 0.86 + pFgX * 0.4, height * 0.88);
+            ctx.lineTo(width * 0.83 + pFgX * 0.4, baseRockY);
+            ctx.closePath();
+            ctx.fill();
+            // Subtle gilded trim lines
+            ctx.strokeStyle = 'rgba(251,191,36,0.45)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(width * 0.02 + pFgX * 0.4, height * 0.88);
+            ctx.lineTo(width * 0.11 + pFgX * 0.4, height * 0.88);
+            ctx.moveTo(width * 0.88 + pFgX * 0.4, height * 0.86);
+            ctx.lineTo(width * 0.98 + pFgX * 0.4, height * 0.86);
+            ctx.stroke();
+            ctx.restore();
+            drawSeaGrassCluster(width * 0.06, 6, height * 0.28, mix3([28, 128, 118], [72, 112, 92], [12, 52, 52], wd, ws, wn, 0.72), 0.95);
+            drawSeaGrassCluster(width * 0.94, 6, height * 0.3, mix3([32, 134, 122], [76, 116, 94], [14, 56, 56], wd, ws, wn, 0.7), 0.92);
+          } else if (curTheme === 'mangrove') {
+            // 🌿 波尼島紅樹林: sweeping amber-brown mangrove root arches + emerald reeds
+            ctx.save();
+            ctx.strokeStyle = mix3([84, 58, 38], [96, 56, 36], [28, 22, 18], wd, ws, wn, 0.88);
+            ctx.lineCap = 'round';
+            ctx.lineWidth = 14;
+            ctx.beginPath();
+            ctx.moveTo(-18 + pFgX * 0.4, height * 0.64);
+            ctx.quadraticCurveTo(width * 0.09 + pFgX * 0.4, height * 0.74, width * 0.15 + pFgX * 0.4, baseRockY);
+            ctx.moveTo(width + 18 + pFgX * 0.4, height * 0.62);
+            ctx.quadraticCurveTo(width * 0.91 + pFgX * 0.4, height * 0.72, width * 0.85 + pFgX * 0.4, baseRockY);
+            ctx.stroke();
+            ctx.lineWidth = 8;
+            ctx.beginPath();
+            ctx.moveTo(-10 + pFgX * 0.4, height * 0.76);
+            ctx.quadraticCurveTo(width * 0.05 + pFgX * 0.4, height * 0.84, width * 0.11 + pFgX * 0.4, baseRockY);
+            ctx.moveTo(width + 10 + pFgX * 0.4, height * 0.74);
+            ctx.quadraticCurveTo(width * 0.94 + pFgX * 0.4, height * 0.82, width * 0.89 + pFgX * 0.4, baseRockY);
+            ctx.stroke();
+            ctx.restore();
+            drawSeaGrassCluster(width * 0.08, 8, height * 0.34, mix3([34, 146, 98], [96, 128, 72], [16, 58, 42], wd, ws, wn, 0.76), 1.0);
+            drawSeaGrassCluster(width * 0.92, 8, height * 0.32, mix3([40, 152, 102], [102, 134, 76], [18, 62, 44], wd, ws, wn, 0.74), 0.96);
           } else {
             // 🌸 櫻花溫泉溪: smooth mossy river boulders + arching bamboo stems + jade grass + pink sakura petals
             ctx.save();
@@ -1567,6 +1652,18 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
             skyGrad.addColorStop(0.8, mix3([132, 212, 232], [148, 168, 214], [32, 78, 116], wd, ws, wn, 0.94));
             skyGrad.addColorStop(0.93, mix3([168, 228, 242], [134, 152, 196], [20, 56, 88], wd, ws, wn, 0.46));
             skyGrad.addColorStop(1, mix3([168, 228, 242], [134, 152, 196], [20, 56, 88], wd, ws, wn, 0));
+          } else if (curTheme === 'ruins') {
+            skyGrad.addColorStop(0, mix3([22, 120, 142], [36, 72, 92], [6, 24, 34], wd, ws, wn));
+            skyGrad.addColorStop(0.52, mix3([72, 184, 192], [122, 136, 104], [14, 50, 64], wd, ws, wn));
+            skyGrad.addColorStop(0.8, mix3([184, 232, 223], [216, 180, 110], [22, 72, 82], wd, ws, wn, 0.94));
+            skyGrad.addColorStop(0.93, mix3([134, 206, 202], [168, 156, 112], [16, 56, 66], wd, ws, wn, 0.46));
+            skyGrad.addColorStop(1, mix3([134, 206, 202], [168, 156, 112], [16, 56, 66], wd, ws, wn, 0));
+          } else if (curTheme === 'mangrove') {
+            skyGrad.addColorStop(0, mix3([66, 152, 146], [122, 66, 46], [10, 26, 28], wd, ws, wn));
+            skyGrad.addColorStop(0.52, mix3([152, 212, 168], [216, 132, 70], [20, 50, 48], wd, ws, wn));
+            skyGrad.addColorStop(0.8, mix3([244, 235, 194], [248, 207, 122], [30, 66, 52], wd, ws, wn, 0.94));
+            skyGrad.addColorStop(0.93, mix3([192, 224, 184], [216, 182, 116], [20, 54, 44], wd, ws, wn, 0.46));
+            skyGrad.addColorStop(1, mix3([192, 224, 184], [216, 182, 116], [20, 54, 44], wd, ws, wn, 0));
           } else if (curTheme === 'sakura') {
             skyGrad.addColorStop(0, mix3([244, 188, 206], [218, 128, 164], [36, 24, 54], wd, ws, wn));
             skyGrad.addColorStop(0.52, mix3([254, 218, 226], [250, 174, 168], [64, 38, 72], wd, ws, wn));
@@ -1729,6 +1826,37 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
               ctx.fill();
               ctx.restore();
             }
+          }
+          ctx.restore();
+        }
+
+        // Drifting golden ancient motes in Abyssal Ruins!
+        if (curTheme === 'ruins') {
+          ctx.save();
+          for (let i = 0; i < 18; i++) {
+            const mx = ((i * 0.059 + Math.sin(t * 0.35 + i * 1.4) * 0.025) % 1) * width;
+            const my = waterY + 18 + (((i * 0.077 - t * 0.018) % 1 + 1) % 1) * (height - waterY - 28);
+            const ma = 0.25 + 0.5 * Math.abs(Math.sin(t * 1.6 + i));
+            ctx.fillStyle = `rgba(253,224,71,${ma.toFixed(2)})`;
+            ctx.beginPath();
+            ctx.arc(mx, my, 1.4 + (i % 3) * 0.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // Soft glowing fireflies & sunlit pollen motes in Poni Mangrove!
+        if (curTheme === 'mangrove') {
+          ctx.save();
+          const fAlphaScale = 0.35 + ws * 0.45 + wn * 0.65;
+          for (let i = 0; i < 14; i++) {
+            const fx = ((i * 0.073 + Math.sin(t * 0.45 + i * 2.1) * 0.03) % 1) * width;
+            const fy = skyHeight * (0.3 + (i % 5) * 0.14) + Math.sin(t * 0.9 + i) * 10;
+            const pulse = 0.3 + 0.7 * Math.abs(Math.sin(t * 2.1 + i * 1.7));
+            ctx.fillStyle = `rgba(253,230,138,${(pulse * fAlphaScale).toFixed(2)})`;
+            ctx.beginPath();
+            ctx.arc(fx, fy, 1.8 + (i % 2) * 1.1, 0, Math.PI * 2);
+            ctx.fill();
           }
           ctx.restore();
         }

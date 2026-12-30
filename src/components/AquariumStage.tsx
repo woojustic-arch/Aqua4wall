@@ -242,6 +242,10 @@ function getThemeTintFilter(theme: AquariumTheme): string {
       return 'hue-rotate(12deg) brightness(1.04)';
     case 'sakura':
       return 'sepia(0.08) hue-rotate(-8deg)';
+    case 'ruins':
+      return 'sepia(0.08) saturate(0.95) brightness(0.98)';
+    case 'mangrove':
+      return 'sepia(0.12) hue-rotate(6deg) brightness(1.02)';
     default:
       return '';
   }

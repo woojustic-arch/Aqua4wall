@@ -38,6 +38,8 @@ const BACKDROP_BASES: Record<AquariumTheme, string | null> = {
   volcano: 'deep-volcano',
   aurora: 'aurora-ice',
   sakura: 'sakura-spring',
+  ruins: 'abyssal-ruins',
+  mangrove: 'poni-mangrove',
 };
 
 // Hand-tuned mouth offsets & iconic move names for the refill spouter squad!
@@ -394,12 +396,20 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
                   ? 'linear-gradient(to bottom, #0a0812 0%, #20121e 20%, #4a1e1c 42%, #0a1426 100%)'
                   : backdropTheme === 'sakura'
                   ? 'linear-gradient(to bottom, #241836 0%, #402648 18%, #2c3044 42%, #082032 100%)'
+                  : backdropTheme === 'ruins'
+                  ? 'linear-gradient(to bottom, #061822 0%, #0e3240 18%, #164852 42%, #061820 100%)'
+                  : backdropTheme === 'mangrove'
+                  ? 'linear-gradient(to bottom, #0a1a1c 0%, #143230 18%, #1e4234 42%, #081c1a 100%)'
                   : 'linear-gradient(to bottom, #040a1c 0%, #0a1a36 18%, #103056 42%, #061428 100%)'
                 : effectiveTime === 'sunset'
                 ? backdropTheme === 'volcano'
                   ? 'linear-gradient(to bottom, #3e1c30 0%, #a44034 18%, #ee7240 42%, #2a1820 100%)'
                   : backdropTheme === 'sakura'
                   ? 'linear-gradient(to bottom, #da80a4 0%, #faaea8 18%, #fed6c0 42%, #1e4038 100%)'
+                  : backdropTheme === 'ruins'
+                  ? 'linear-gradient(to bottom, #24485c 0%, #7a8868 18%, #d8b46e 42%, #104044 100%)'
+                  : backdropTheme === 'mangrove'
+                  ? 'linear-gradient(to bottom, #7a422e 0%, #d88446 18%, #f8cf7a 42%, #144a3c 100%)'
                   : 'linear-gradient(to bottom, #62347c 0%, #e86a5e 18%, #fdb870 42%, #1e3a5f 100%)'
                 : backdropTheme === 'volcano'
                 ? 'linear-gradient(to bottom, #26364e 0%, #5c5866 18%, #b68876 42%, #20303c 100%)'
@@ -407,6 +417,10 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
                 ? 'linear-gradient(to bottom, #0a2648 0%, #22608a 18%, #84d4e8 42%, #0f172a 100%)'
                 : backdropTheme === 'sakura'
                 ? 'linear-gradient(to bottom, #f4bcce 0%, #fedae2 18%, #f8f0ec 42%, #0f766e 100%)'
+                : backdropTheme === 'ruins'
+                ? 'linear-gradient(to bottom, #16788e 0%, #48b8c0 18%, #b8e8df 42%, #0e4a52 100%)'
+                : backdropTheme === 'mangrove'
+                ? 'linear-gradient(to bottom, #429892 0%, #98d4a8 18%, #f4ebc2 42%, #125848 100%)'
                 : backdropTheme === 'winds_waves'
                 ? 'linear-gradient(to bottom, #0ea5e9 0%, #38cefc 18%, #baf2ff 42%, #0369a1 100%)'
                 : 'linear-gradient(to bottom, #0894e0 0%, #5cd0f8 18%, #c0eefc 42%, #0c4a6e 100%)',
@@ -614,6 +628,118 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
                 style={{
                   transform: 'scaleX(-1)',
                   filter: 'drop-shadow(0 0 18px rgba(249,168,212,0.9))',
+                }}
+              />
+            </div>
+          </>
+        )}
+
+        {/* THEME EASTER EGG: 合眾海底遺跡 — Unown (#201) + Relicanth (#369) + Manaphy (#490) */}
+        {backdropTheme === 'ruins' && (
+          <>
+            <div
+              onPointerDown={() => handleDiscoverEasterEgg('未知圖騰', 201)}
+              className="aqua-deep-easter pointer-events-auto cursor-pointer absolute top-[32%] z-[1] w-[52px]"
+              style={{ animationDelay: '-18s' }}
+            >
+              <img
+                src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/201.gif"
+                alt="未知圖騰"
+                draggable={false}
+                className="aqua-pixelated w-full h-auto opacity-85"
+                style={{
+                  filter: 'brightness(0.9) drop-shadow(0 0 12px rgba(251,191,36,0.75))',
+                }}
+              />
+            </div>
+            <div
+              onPointerDown={() => handleDiscoverEasterEgg('古空棘魚', 369)}
+              className="aqua-deep-easter pointer-events-auto cursor-pointer absolute top-[62%] z-[1] w-[88px]"
+            >
+              <img
+                src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/369.gif"
+                alt="古空棘魚"
+                draggable={false}
+                className="aqua-pixelated w-full h-auto"
+                style={{
+                  transform: 'scaleX(-1)',
+                  filter: 'brightness(0.58) sepia(0.28) drop-shadow(0 0 14px rgba(56,189,248,0.4))',
+                }}
+              />
+            </div>
+            <div
+              onPointerDown={() => handleDiscoverEasterEgg('瑪納霏', 490)}
+              className="aqua-deep-easter pointer-events-auto cursor-pointer absolute top-[44%] z-[1] w-[56px]"
+              style={{ animationDelay: '-34s' }}
+            >
+              <img
+                src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/490.gif"
+                alt="瑪納霏"
+                draggable={false}
+                className="aqua-pixelated w-full h-auto opacity-90"
+                style={{
+                  transform: 'scaleX(-1)',
+                  filter: 'drop-shadow(0 0 16px rgba(56,189,248,0.85))',
+                }}
+              />
+            </div>
+          </>
+        )}
+
+        {/* THEME EASTER EGG: 波尼島紅樹林 — Sky Tapu Fini (#788) + Wishiwashi (#746) + Deep Wailord (#321) */}
+        {backdropTheme === 'mangrove' && (
+          <>
+            <div
+              onPointerDown={() => handleDiscoverEasterEgg('卡璞・鰭鰭', 788)}
+              className="aqua-sky-easter pointer-events-auto cursor-pointer absolute top-[3.8%] z-[1] w-[72px]"
+            >
+              <img
+                src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/788.gif"
+                alt="卡璞・鰭鰭"
+                draggable={false}
+                className="aqua-pixelated w-full h-auto"
+                style={{ filter: 'grayscale(0.45) brightness(0.96) contrast(0.9)' }}
+              />
+            </div>
+            <div
+              onPointerDown={() => handleDiscoverEasterEgg('弱丁魚', 746)}
+              className="aqua-deep-easter pointer-events-auto cursor-pointer absolute top-[46%] z-[1] flex items-center gap-1"
+              style={{ animationDelay: '-14s' }}
+            >
+              <img
+                src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/746.gif"
+                alt="弱丁魚"
+                draggable={false}
+                className="aqua-pixelated w-[34px] h-auto opacity-85"
+                style={{ transform: 'scaleX(-1)', filter: 'brightness(0.82)' }}
+              />
+              <img
+                src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/746.gif"
+                alt="弱丁魚"
+                draggable={false}
+                className="aqua-pixelated w-[28px] h-auto -mt-4 opacity-75"
+                style={{ transform: 'scaleX(-1)', filter: 'brightness(0.75)' }}
+              />
+              <img
+                src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/746.gif"
+                alt="弱丁魚"
+                draggable={false}
+                className="aqua-pixelated w-[30px] h-auto mt-3 opacity-80"
+                style={{ transform: 'scaleX(-1)', filter: 'brightness(0.78)' }}
+              />
+            </div>
+            <div
+              onPointerDown={() => handleDiscoverEasterEgg('吼鯨王', 321)}
+              className="aqua-deep-easter pointer-events-auto cursor-pointer absolute top-[56%] z-[1] w-[148px]"
+            >
+              <img
+                src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/321.gif"
+                alt="吼鯨王"
+                draggable={false}
+                className="aqua-pixelated w-full h-auto opacity-80"
+                style={{
+                  transform: 'scaleX(-1)',
+                  filter: 'brightness(0.45) saturate(0.85) drop-shadow(0 0 18px rgba(45,212,191,0.45))',
                 }}
               />
             </div>
