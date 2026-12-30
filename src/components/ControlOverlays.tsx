@@ -57,6 +57,7 @@ interface ControlOverlaysProps {
   onUpdateSettings: (patch: Partial<AquariumSettings>) => void;
   creatures: Creature[];
   onToggleCreature: (id: string, visible: boolean) => void;
+  onToggleAllPokemon: (visible: boolean) => void;
   onToggleShiny: (id: string, isShiny: boolean) => void;
   onUpdateCreature: (
     id: string,
@@ -85,6 +86,7 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
   onUpdateSettings,
   creatures,
   onToggleCreature,
+  onToggleAllPokemon,
   onToggleShiny,
   onUpdateCreature,
   onDeleteCreature,
@@ -244,32 +246,65 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
             </button>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 border-b border-white/10 p-4">
-            <button
-              type="button"
-              onClick={() => setQrOpen(true)}
-              className="flex items-center justify-center gap-1.5 rounded-xl bg-sky-500 px-3 py-2.5 text-sm font-bold text-white shadow-md transition hover:bg-sky-400 cursor-pointer"
-            >
-              <QrCode className="h-4 w-4" />
-              顯示 QR Code
-            </button>
-            <button
-              type="button"
-              onClick={onRestoreSamples}
-              className="flex items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20 cursor-pointer"
-            >
-              <RotateCcw className="h-4 w-4" />
-              重抽色違＆重設
-            </button>
+          <div className="space-y-2 border-b border-white/10 p-4">
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setQrOpen(true)}
+                className="flex items-center justify-center gap-1.5 rounded-xl bg-sky-500 px-3 py-2.5 text-sm font-bold text-white shadow-md transition hover:bg-sky-400 cursor-pointer"
+              >
+                <QrCode className="h-4 w-4" />
+                顯示 QR Code
+              </button>
+              <button
+                type="button"
+                onClick={onRestoreSamples}
+                className="flex items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20 cursor-pointer"
+              >
+                <RotateCcw className="h-4 w-4" />
+                重抽色違＆重設
+              </button>
+            </div>
+            {(() => {
+              const pokemonList = creatures.filter((c) => c.isSample);
+              const anyPokemonVisible = pokemonList.some((c) => c.visible);
+              return (
+                <button
+                  type="button"
+                  onClick={() => onToggleAllPokemon(!anyPokemonVisible)}
+                  className={`flex w-full items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition cursor-pointer ${
+                    anyPokemonVisible
+                      ? 'border-amber-300/40 bg-amber-400/15 text-amber-200 hover:bg-amber-400/25'
+                      : 'border-emerald-300/50 bg-emerald-500/25 text-emerald-100 hover:bg-emerald-500/35'
+                  }`}
+                >
+                  {anyPokemonVisible ? (
+                    <>
+                      <EyeOff className="h-3.5 w-3.5" />
+                      一鍵隱藏寶可夢（只看我畫的魚）
+                    </>
+                  ) : (
+                    <>
+                      <Eye className="h-3.5 w-3.5" />
+                      一鍵顯示全部寶可夢（{pokemonList.length} 隻）
+                    </>
+                  )}
+                </button>
+              );
+            })()}
           </div>
 
-          <div className="aqua-scroll flex-1 space-y-2 overflow-y-auto p-3.5">
+          <div className="aqua-scroll flex-1 space-y-4 overflow-y-auto p-3.5">
             {creatures.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-white/20 bg-white/5 p-6 text-center text-sm text-sky-100/75">
                 水族箱目前空空的喔！<br />點擊上方「顯示 QR Code」邀請大家一起畫魚吧。
               </div>
             ) : (
-              creatures.map((creature) => {
+              (() => {
+                const customFish = creatures.filter((c) => !c.isSample);
+                const pokemonList = creatures.filter((c) => c.isSample);
+
+                const renderCreatureRow = (creature: Creature) => {
                 const modeMeta = MOVEMENT_MODE_MAP[creature.movementMode];
                 const sizeMeta = SIZE_META[creature.size];
                 const sprites = getCreatureSpriteUrls(creature);
@@ -471,7 +506,44 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
                     </div>
                   </div>
                 );
-              })
+                };
+
+                return (
+                  <>
+                    {/* Section 1: Custom User-Drawn Fish */}
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between px-1">
+                        <span className="text-xs font-black tracking-wide text-amber-300">
+                          🎨 我畫的魚群（自訂）
+                        </span>
+                        <span className="rounded-full bg-amber-400/20 px-2 py-0.5 text-[10px] font-bold text-amber-200">
+                          {customFish.length} 隻
+                        </span>
+                      </div>
+                      {customFish.length === 0 ? (
+                        <div className="rounded-xl border border-dashed border-white/15 bg-white/5 px-3 py-3 text-center text-[11px] text-sky-100/65">
+                          還沒有上傳自訂魚喔，點上方「顯示 QR Code」開畫！
+                        </div>
+                      ) : (
+                        customFish.map(renderCreatureRow)
+                      )}
+                    </div>
+
+                    {/* Section 2: Built-in Pokémon */}
+                    <div className="space-y-2 pt-1">
+                      <div className="flex items-center justify-between px-1">
+                        <span className="text-xs font-black tracking-wide text-sky-300">
+                          🌊 寶可夢圖鑑（內建）
+                        </span>
+                        <span className="rounded-full bg-sky-400/20 px-2 py-0.5 text-[10px] font-bold text-sky-200">
+                          {pokemonList.filter((c) => c.visible).length} / {pokemonList.length} 隻顯示
+                        </span>
+                      </div>
+                      {pokemonList.map(renderCreatureRow)}
+                    </div>
+                  </>
+                );
+              })()
             )}
           </div>
 

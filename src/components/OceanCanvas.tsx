@@ -1012,24 +1012,27 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
           .map((imp) => ({ ...imp, age: imp.age + dt }))
           .filter((imp) => imp.age < 2.2);
 
-        // 1. SKY BAND (extends smoothly down to live waterY + generous blend zone during drains!)
-        const skyEnd = Math.max(skyHeight + 48, waterY + 42);
+        // 1. SKY BAND (extends smoothly down to live waterY with a generous fade — zero hard seam during drain!)
+        const skyEnd = Math.max(skyHeight + 64, waterY + 96);
         const skyGrad = ctx.createLinearGradient(0, 0, 0, skyEnd);
         if (curTheme === 'winds_waves') {
           skyGrad.addColorStop(0, mix3([14, 165, 233], [110, 56, 128], [4, 10, 28], wd, ws, wn));
-          skyGrad.addColorStop(0.56, mix3([56, 206, 252], [238, 108, 92], [9, 26, 54], wd, ws, wn));
-          skyGrad.addColorStop(0.86, mix3([186, 242, 255], [253, 186, 116], [16, 48, 86], wd, ws, wn));
-          skyGrad.addColorStop(1, mix3([224, 250, 255], [254, 210, 152], [18, 52, 92], wd, ws, wn, 0.2));
+          skyGrad.addColorStop(0.5, mix3([56, 206, 252], [238, 108, 92], [9, 26, 54], wd, ws, wn));
+          skyGrad.addColorStop(0.78, mix3([186, 242, 255], [253, 186, 116], [16, 48, 86], wd, ws, wn, 0.94));
+          skyGrad.addColorStop(0.92, mix3([224, 250, 255], [254, 210, 152], [18, 52, 92], wd, ws, wn, 0.48));
+          skyGrad.addColorStop(1, mix3([224, 250, 255], [254, 210, 152], [18, 52, 92], wd, ws, wn, 0));
         } else if (curTheme === 'abyss') {
           skyGrad.addColorStop(0, mix3([12, 34, 68], [52, 30, 68], [2, 6, 18], wd, ws, wn));
-          skyGrad.addColorStop(0.58, mix3([24, 72, 116], [134, 62, 82], [6, 18, 42], wd, ws, wn));
-          skyGrad.addColorStop(0.88, mix3([74, 138, 174], [218, 134, 108], [14, 38, 72], wd, ws, wn));
-          skyGrad.addColorStop(1, mix3([28, 78, 118], [120, 64, 82], [8, 22, 48], wd, ws, wn, 0.2));
+          skyGrad.addColorStop(0.52, mix3([24, 72, 116], [134, 62, 82], [6, 18, 42], wd, ws, wn));
+          skyGrad.addColorStop(0.8, mix3([74, 138, 174], [218, 134, 108], [14, 38, 72], wd, ws, wn, 0.94));
+          skyGrad.addColorStop(0.93, mix3([28, 78, 118], [120, 64, 82], [8, 22, 48], wd, ws, wn, 0.46));
+          skyGrad.addColorStop(1, mix3([28, 78, 118], [120, 64, 82], [8, 22, 48], wd, ws, wn, 0));
         } else {
           skyGrad.addColorStop(0, mix3([8, 148, 224], [98, 52, 124], [4, 10, 26], wd, ws, wn));
-          skyGrad.addColorStop(0.56, mix3([92, 208, 248], [232, 106, 94], [10, 24, 52], wd, ws, wn));
-          skyGrad.addColorStop(0.86, mix3([192, 238, 252], [253, 184, 112], [18, 46, 84], wd, ws, wn));
-          skyGrad.addColorStop(1, mix3([214, 244, 252], [253, 194, 138], [16, 46, 86], wd, ws, wn, 0.2));
+          skyGrad.addColorStop(0.5, mix3([92, 208, 248], [232, 106, 94], [10, 24, 52], wd, ws, wn));
+          skyGrad.addColorStop(0.78, mix3([192, 238, 252], [253, 184, 112], [18, 46, 84], wd, ws, wn, 0.94));
+          skyGrad.addColorStop(0.92, mix3([214, 244, 252], [253, 194, 138], [16, 46, 86], wd, ws, wn, 0.48));
+          skyGrad.addColorStop(1, mix3([214, 244, 252], [253, 194, 138], [16, 46, 86], wd, ws, wn, 0));
         }
         ctx.fillStyle = skyGrad;
         ctx.fillRect(0, 0, width, skyEnd);
@@ -1116,14 +1119,13 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
         // Soft distant horizon ridges following live waterline!
         drawDistantHorizon(waterY, pSkyX, wd, ws, wn);
 
-        // Exposed air haze during tank drain
-        if (waterY > skyHeight + 2) {
-          const exposedGrad = ctx.createLinearGradient(0, skyHeight, 0, waterY);
-          exposedGrad.addColorStop(0, mix3([186, 230, 253], [253, 186, 116], [15, 23, 42], wd, ws, wn, 0.35));
-          exposedGrad.addColorStop(1, mix3([224, 242, 254], [254, 215, 170], [30, 41, 59], wd, ws, wn, 0.12));
-          ctx.fillStyle = exposedGrad;
-          ctx.fillRect(0, skyHeight, width, waterY - skyHeight);
-        }
+        // Continuous soft mist band straddling live waterY so draining/refilling never shows a cut seam!
+        const mistGrad = ctx.createLinearGradient(0, Math.max(0, waterY - 88), 0, waterY + 54);
+        mistGrad.addColorStop(0, 'rgba(255,255,255,0)');
+        mistGrad.addColorStop(0.58, mix3([212, 244, 255], [254, 204, 152], [24, 56, 98], wd, ws, wn, 0.28));
+        mistGrad.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = mistGrad;
+        ctx.fillRect(0, Math.max(0, waterY - 88), width, 142);
 
         if (isDrainedWet || fullness < 0.18) {
           const wetAlpha = (1 - Math.min(1, fullness / 0.18)) * 0.35;

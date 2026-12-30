@@ -226,22 +226,6 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
   const dragStartRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const dragScaleRef = useRef<number>(1);
 
-  const camRef = useRef<{
-    activeId: string | null;
-    endAt: number;
-    nextAt: number;
-    scale: number;
-    tx: number;
-    ty: number;
-  }>({
-    activeId: null,
-    endAt: 0,
-    nextAt: Date.now() + 30_000,
-    scale: 1,
-    tx: 0,
-    ty: 0,
-  });
-
   const [bursts, setBursts] = useState<BurstParticle[]>([]);
   const [ripples, setRipples] = useState<RippleItem[]>([]);
   const [berries, setBerries] = useState<BerryItem[]>([]);
@@ -258,8 +242,6 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
   timeRef.current = timeOfDay;
 
   const markInteracted = useCallback(() => {
-    camRef.current.activeId = null;
-    camRef.current.nextAt = Date.now() + 30_000;
     onUserInteract();
   }, [onUserInteract]);
 
@@ -267,7 +249,7 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
     let cancelled = false;
     const uploads = creatures.filter((c) => !c.dexId && !pixelatedUploads[c.id]);
     for (const c of uploads) {
-      pixelateDataUrl(c.imageUrl, 52).then((pixUrl) => {
+      pixelateDataUrl(c.imageUrl, 128).then((pixUrl) => {
         if (!cancelled) {
           setPixelatedUploads((prev) => ({ ...prev, [c.id]: pixUrl }));
         }
@@ -674,35 +656,9 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
       const isNight = timeRef.current === 'night';
       const wallNow = Date.now();
 
-      const cam = camRef.current;
-      let targetScale = 1;
-      let targetTx = 0;
-      let targetTy = 0;
-      if (!selectedCreature && !findGameActive && liveWaterPct < 25 && wallNow > cam.nextAt && !cam.activeId) {
-        const actives = list.filter((c) => c.visible && activeIdsRef.current.has(c.id));
-        if (actives.length > 0) {
-          cam.activeId = actives[Math.floor(Math.random() * actives.length)].id;
-          cam.endAt = wallNow + 8_000;
-        }
-      }
-      if (cam.activeId) {
-        if (wallNow >= cam.endAt || liveWaterPct > 25) {
-          cam.activeId = null;
-          cam.nextAt = wallNow + 30_000;
-        } else {
-          const focusSt = physicsRef.current.get(cam.activeId);
-          if (focusSt && focusSt.inActivePool && focusSt.enterDelay <= 0) {
-            targetScale = 1.42;
-            targetTx = Math.max(-18, Math.min(18, (50 - focusSt.x) * 0.65));
-            targetTy = Math.max(-14, Math.min(14, (52 - focusSt.y) * 0.65));
-          }
-        }
-      }
-      cam.scale += (targetScale - cam.scale) * Math.min(1, dt * 0.8);
-      cam.tx += (targetTx - cam.tx) * Math.min(1, dt * 0.8);
-      cam.ty += (targetTy - cam.ty) * Math.min(1, dt * 0.8);
+      // Keep stage locked 1:1 to live waterline (removed disorienting Ken Burns pan/zoom that pulled creatures into sky)
       if (cameraWrapRef.current) {
-        cameraWrapRef.current.style.transform = `scale(${cam.scale.toFixed(4)}) translate(${cam.tx.toFixed(2)}%, ${cam.ty.toFixed(2)}%)`;
+        cameraWrapRef.current.style.transform = 'none';
       }
 
       let berriesChanged = false;

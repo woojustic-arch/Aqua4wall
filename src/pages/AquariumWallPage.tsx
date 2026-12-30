@@ -181,6 +181,12 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
     await toggleCreatureVisibility(id, visible);
   };
 
+  const handleToggleAllPokemon = async (visible: boolean) => {
+    const targets = creatures.filter((c) => c.isSample);
+    setCreatures((prev) => prev.map((c) => (c.isSample ? { ...c, visible } : c)));
+    await Promise.all(targets.map((c) => toggleCreatureVisibility(c.id, visible)));
+  };
+
   const handleToggleShiny = async (id: string, isShiny: boolean) => {
     setCreatures((prev) => prev.map((c) => (c.id === id ? { ...c, isShiny } : c)));
     await updateCreature(id, { isShiny });
@@ -254,15 +260,15 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
             : 'h-full w-full'
         }`}
       >
-        {/* HIGH-RES RESPONSIVE WEBP BACKDROP (feathered top mask + gentle wave bobbing + drain sync!) */}
+        {/* HIGH-RES RESPONSIVE WEBP BACKDROP (ultra-smooth feathered top mask + gentle wave bobbing + drain sync!) */}
         <div
           ref={backdropRef}
           className="pointer-events-none absolute inset-x-0 bottom-[-2%] z-0 h-[87%] w-full will-change-transform"
           style={{
             WebkitMaskImage:
-              'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.45) 6%, rgba(0,0,0,0.92) 15%, black 22%, black 100%)',
+              'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.2) 6%, rgba(0,0,0,0.58) 14%, rgba(0,0,0,0.9) 24%, black 32%, black 100%)',
             maskImage:
-              'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.45) 6%, rgba(0,0,0,0.92) 15%, black 22%, black 100%)',
+              'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.2) 6%, rgba(0,0,0,0.58) 14%, rgba(0,0,0,0.9) 24%, black 32%, black 100%)',
           }}
         >
           <img
@@ -275,28 +281,35 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
           />
         </div>
 
-        {/* REAL OFFICIAL KYOGRE ARTWORK SILHOUETTE in Abyssal Trench (eye glows every 20s!) */}
+        {/* MYSTERIOUS ANIMATED PIXEL KYOGRE swimming far across the Abyssal Trench periodically */}
         {backdropTheme === 'abyss' && (
-          <div className="aqua-kyogre-glide pointer-events-none absolute left-1/2 top-[52%] z-[1] w-[44vw] max-w-[560px] min-w-[260px]">
+          <div className="aqua-kyogre-glide pointer-events-none absolute top-[54%] z-[1] w-[22vw] max-w-[270px] min-w-[140px]">
             <div className="relative w-full">
               <img
-                src="/backgrounds/kyogre.png"
+                src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/382.gif"
                 alt="蓋歐卡剪影"
                 draggable={false}
-                className="w-full h-auto opacity-85"
+                onError={(e) => {
+                  const img = e.currentTarget;
+                  if (img.dataset.fb) return;
+                  img.dataset.fb = '1';
+                  img.src =
+                    'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/382.gif';
+                }}
+                className="aqua-pixelated w-full h-auto"
                 style={{
                   filter:
-                    'brightness(0.08) contrast(1.4) drop-shadow(0 0 28px rgba(14, 165, 233, 0.25))',
+                    'brightness(0.14) saturate(1.4) drop-shadow(0 0 24px rgba(14, 165, 233, 0.35))',
                 }}
               />
-              {/* Softly glowing eye aligned precisely to Kyogre's official artwork eye (26.2%, 55.6%) */}
+              {/* Softly glowing eye as it passes in the distance */}
               <div
-                className="aqua-kyogre-eye pointer-events-none absolute h-7 w-7 rounded-full"
+                className="aqua-kyogre-eye pointer-events-none absolute h-4 w-4 rounded-full"
                 style={{
-                  left: '26.2%',
-                  top: '55.6%',
+                  left: '34%',
+                  top: '56%',
                   background:
-                    'radial-gradient(circle, rgba(254,240,138,0.98) 0%, rgba(251,146,60,0.72) 38%, rgba(56,189,248,0.18) 70%, transparent 100%)',
+                    'radial-gradient(circle, rgba(254,240,138,0.98) 0%, rgba(251,146,60,0.72) 40%, rgba(56,189,248,0.2) 72%, transparent 100%)',
                 }}
               />
             </div>
@@ -375,6 +388,7 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
         onUpdateSettings={handleUpdateSettings}
         creatures={creatures}
         onToggleCreature={handleToggleCreature}
+        onToggleAllPokemon={handleToggleAllPokemon}
         onToggleShiny={handleToggleShiny}
         onUpdateCreature={handleUpdateCreature}
         onDeleteCreature={handleDeleteCreature}

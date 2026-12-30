@@ -272,38 +272,51 @@
   filter: blur(2.8px);
 }
 
-/* Mysterious Kyogre silhouette gliding deep in the abyssal trench */
-@keyframes aqua-kyogre-glide {
-  0%, 100% {
-    transform: translate(-50%, -50%) translateX(-26px) translateY(0px);
+/* Mysterious Kyogre swimming far across the abyssal trench periodically (hidden most of the time!) */
+@keyframes aqua-kyogre-pass {
+  0%, 58% {
+    transform: translate3d(125vw, 0px, 0);
+    opacity: 0;
   }
-  50% {
-    transform: translate(-50%, -50%) translateX(26px) translateY(-16px);
+  63% {
+    opacity: 0.58;
+  }
+  72% {
+    transform: translate3d(52vw, -12px, 0);
+    opacity: 0.62;
+  }
+  84% {
+    transform: translate3d(10vw, 8px, 0);
+    opacity: 0.56;
+  }
+  94% {
+    opacity: 0.42;
+  }
+  100% {
+    transform: translate3d(-45vw, -6px, 0);
+    opacity: 0;
   }
 }
 
 .aqua-kyogre-glide {
-  animation: aqua-kyogre-glide 16s ease-in-out infinite;
+  left: 0;
+  animation: aqua-kyogre-pass 42s linear infinite;
 }
 
-/* Kyogre's piercing eye wakes softly for ~3s every 20 seconds! */
+/* Kyogre's piercing eye glows subtly as it crosses the deep trench */
 @keyframes aqua-kyogre-eye {
-  0%, 72%, 100% {
+  0%, 66%, 92%, 100% {
     opacity: 0;
     transform: translate(-50%, -50%) scale(0.75);
   }
-  80% {
-    opacity: 0.95;
-    transform: translate(-50%, -50%) scale(1.15);
-  }
-  88% {
-    opacity: 0.85;
-    transform: translate(-50%, -50%) scale(1.05);
+  74%, 84% {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(1.1);
   }
 }
 
 .aqua-kyogre-eye {
-  animation: aqua-kyogre-eye 20s ease-in-out infinite;
+  animation: aqua-kyogre-eye 42s ease-in-out infinite;
 }
 
 /* Custom sleek range slider */

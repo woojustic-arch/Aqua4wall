@@ -87,13 +87,8 @@ export const DirtyTankOverlay: React.FC<DirtyTankOverlayProps> = ({ active, onRe
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-lime-500/25 text-lime-300">
           <Droplets className="h-5 w-5 animate-pulse" />
         </div>
-        <div className="min-w-0">
-          <div className="font-display text-sm font-black tracking-wide text-lime-200 whitespace-nowrap">
-            需要訓練家換水！
-          </div>
-          <div className="text-[11px] text-slate-300 whitespace-nowrap">
-            偵測到水族箱有新版本，請重新整理
-          </div>
+        <div className="font-display text-sm font-black tracking-wide text-lime-200 whitespace-nowrap">
+          需要訓練家換水！
         </div>
         <button
           type="button"
