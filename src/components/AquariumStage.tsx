@@ -93,6 +93,7 @@ interface AquariumStageProps {
   onUserInteract: () => void;
   onTriggerSplash: (xPx: number, intensity?: number) => void;
   onTriggerGlassShake: () => void;
+  onSpawnBubble: (xPct: number, yPct: number, count?: number, sizeScale?: number) => void;
 }
 
 function getZoneBounds(mode: Creature['movementMode']): { minY: number; maxY: number } {
@@ -128,17 +129,10 @@ function initPhysics(
 ): PhysicsState {
   const bounds = getZoneBounds(creature.movementMode);
   const depth = isNewArrival ? 0.8 + Math.random() * 0.18 : Math.random();
-  const canDive =
-    creature.movementMode === 'swimmer' ||
-    creature.movementMode === 'serpent' ||
-    creature.movementMode === 'ray' ||
-    isNewArrival;
-
+  // Only newly uploaded drawings splash-dive from the sky; normal creatures always stay underwater!
   const enterMode: PhysicsState['enterMode'] = !isActive
     ? 'exit'
     : isNewArrival
-    ? 'dive'
-    : canDive && Math.random() < 0.36
     ? 'dive'
     : 'side';
 
@@ -213,6 +207,7 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
   onUserInteract,
   onTriggerSplash,
   onTriggerGlassShake,
+  onSpawnBubble,
 }) => {
   const stageRef = useRef<HTMLDivElement>(null);
   const cameraWrapRef = useRef<HTMLDivElement>(null);
@@ -381,18 +376,12 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
         map.set(c.id, initPhysics(c, isNew, isActive ? stagger++ : 0, isActive));
       } else if (isActive && !existing.inActivePool) {
         existing.inActivePool = true;
-        existing.enterMode = Math.random() < 0.35 ? 'dive' : 'side';
+        existing.enterMode = 'side';
         existing.enterDelay = stagger++ * 0.1;
-        if (existing.enterMode === 'dive') {
-          existing.x = 18 + Math.random() * 64;
-          existing.y = -14;
-          existing.vy = 18;
-          existing.diving = true;
-          existing.wasAboveWater = true;
-        } else {
-          existing.dir = Math.random() > 0.5 ? 1 : -1;
-          existing.x = existing.dir === 1 ? -12 : 112;
-        }
+        existing.diving = false;
+        existing.wasAboveWater = false;
+        existing.dir = Math.random() > 0.5 ? 1 : -1;
+        existing.x = existing.dir === 1 ? -12 : 112;
       } else if (!isActive && existing.inActivePool) {
         existing.inActivePool = false;
         existing.enterMode = 'exit';
@@ -416,15 +405,18 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
     for (const c of creaturesRef.current) {
       const st = physicsRef.current.get(c.id);
       if (!st || !st.inActivePool) continue;
-      st.enterDelay = idx * 0.1;
+      const bounds = getZoneBounds(c.movementMode);
+      st.enterDelay = idx * 0.08;
       idx++;
-      st.enterMode = 'dive';
-      st.diving = true;
-      st.wasAboveWater = true;
-      st.x = 10 + Math.random() * 80;
-      st.y = -10;
-      st.vy = 14 + Math.random() * 8;
-      st.vx = (Math.random() - 0.5) * 4;
+      // After tank drain/refill, creatures smoothly swim back in UNDERWATER from the sides!
+      st.enterMode = 'side';
+      st.diving = false;
+      st.wasAboveWater = false;
+      st.dir = idx % 2 === 0 ? 1 : -1;
+      st.x = st.dir === 1 ? -12 : 112;
+      st.y = Math.max(WATERLINE_PCT + 14, bounds.minY + Math.random() * (bounds.maxY - bounds.minY));
+      st.vx = st.dir * (8 + Math.random() * 4);
+      st.vy = 0;
     }
   }, [transitionTrigger]);
 
@@ -454,19 +446,11 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
       if (stIn) {
         stIn.inActivePool = true;
         stIn.enterDelay = 0.2;
-        if (Math.random() < 0.35 && inCandidate.movementMode === 'swimmer') {
-          stIn.enterMode = 'dive';
-          stIn.diving = true;
-          stIn.wasAboveWater = true;
-          stIn.x = 20 + Math.random() * 60;
-          stIn.y = -14;
-          stIn.vy = 18;
-        } else {
-          stIn.enterMode = 'side';
-          stIn.diving = false;
-          stIn.dir = Math.random() > 0.5 ? 1 : -1;
-          stIn.x = stIn.dir === 1 ? -12 : 112;
-        }
+        stIn.enterMode = 'side';
+        stIn.diving = false;
+        stIn.wasAboveWater = false;
+        stIn.dir = Math.random() > 0.5 ? 1 : -1;
+        stIn.x = stIn.dir === 1 ? -12 : 112;
       }
     }, 18_000);
     return () => window.clearInterval(timer);
@@ -1087,14 +1071,35 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
             }
           }
 
-          if (!st.diving && !st.isDragging && st.y < liveWaterPct + 4) {
-            st.y = Math.min(92, liveWaterPct + 4);
+          if (!st.diving && !st.isDragging) {
+            const estScale = sizeMeta.scale * depthScale * growth.multiplier;
+            const halfHeightPct = stageRect
+              ? Math.max(4.5, ((94 * estScale) / 2 / stageRect.height) * 100)
+              : 7.5;
+            const minSafeY = Math.min(90, liveWaterPct + halfHeightPct + 2.2);
+            if (st.y < minSafeY) st.y = minSafeY;
           }
 
+          // Continuous creature-following bubbles emitted from live mouth/body position!
           st.trailTimer -= dt;
-          if (st.trailTimer <= 0 && stageRect && st.startleTimer > 0 && creature.movementMode !== 'coral') {
-            st.trailTimer = 0.25;
-            spawnBurstAtPx((st.x / 100) * stageRect.width, (st.y / 100) * stageRect.height, 2);
+          if (st.trailTimer <= 0 && st.x > 2 && st.x < 98) {
+            if (st.startleTimer > 0) {
+              st.trailTimer = 0.18;
+              onSpawnBubble(st.x + st.dir * 2.2, st.y - 1.2, 2, 0.9);
+            } else if (creature.movementMode !== 'coral') {
+              st.trailTimer = 1.1 + Math.random() * 2.1;
+              if (st.y > liveWaterPct + 6) {
+                onSpawnBubble(
+                  st.x + st.dir * 2.4,
+                  st.y - 1.5,
+                  Math.random() < 0.35 ? 2 : 1,
+                  0.65 + depth * 0.45
+                );
+              }
+            } else {
+              st.trailTimer = 3.2 + Math.random() * 2.5;
+              onSpawnBubble(st.x, st.y - 2, 1, 0.6);
+            }
           }
         }
 
@@ -1155,7 +1160,7 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
 
     rafId = requestAnimationFrame(step);
     return () => cancelAnimationFrame(rafId);
-  }, [onTriggerSplash, parallaxRef, spawnBurstAtPx, selectedCreature, findGameActive, waterLevelPctRef]);
+  }, [onTriggerSplash, onSpawnBubble, parallaxRef, spawnBurstAtPx, selectedCreature, findGameActive, waterLevelPctRef]);
 
   const selectedGrowth = selectedCreature ? getGrowthProgress(selectedCreature) : null;
 

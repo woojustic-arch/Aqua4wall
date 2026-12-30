@@ -1,16 +1,26 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
-import { AquariumTheme, TimeOfDay, WATERLINE_RATIO } from '../types/aquarium';
+import {
+  AquariumTheme,
+  SURFACE_OCEAN_ITEMS,
+  SURFACE_POKEBALLS,
+  SurfaceItemMeta,
+  TimeOfDay,
+  WATERLINE_RATIO,
+} from '../types/aquarium';
 
 export interface OceanCanvasHandle {
   triggerSplash: (xPx: number, intensity?: number) => void;
   startTankTransition: (nextTheme: AquariumTheme) => void;
+  spawnBubble: (xPct: number, yPct: number, count?: number, sizeScale?: number) => void;
 }
 
 interface OceanCanvasProps {
   theme: AquariumTheme;
   timeOfDay: TimeOfDay;
+  floatingPropCount: number;
   parallaxRef: React.MutableRefObject<{ x: number; y: number }>;
   waterLevelPctRef: React.MutableRefObject<number>;
+  backdropRef?: React.RefObject<HTMLDivElement | null>;
   onSwapBackdropTheme: (nextTheme: AquariumTheme) => void;
   onTransitionComplete: () => void;
   foregroundOnly?: boolean;
@@ -32,23 +42,59 @@ interface WaveImpulse {
 }
 
 interface Bubble {
-  x: number;
-  y: number;
+  x: number; // 0..1 viewport width
+  y: number; // 0..1 viewport height
   r: number;
   speed: number;
   swayAmp: number;
   swayPhase: number;
-  tier: 'far' | 'mid' | 'giant';
-  fromVent: boolean;
+  alpha: number;
+  tier: 'mid' | 'giant';
 }
 
-interface SurfaceProp {
-  kind: 'island' | 'rock' | 'bottle' | 'buoy' | 'pokebobber';
+interface CloudPuff {
+  ox: number; // -0.5..0.5 fraction of width
+  oy: number; // px offset from cloud base
+  rx: number; // fraction of width
+  ry: number; // px
+}
+
+interface Cloud {
+  x: number;
+  y: number;
+  w: number;
+  speed: number;
+  kind: 'cumulus' | 'stratocumulus' | 'cirrus';
+  puffs: CloudPuff[];
+  layer: 'far' | 'near';
+}
+
+interface Seabird {
+  x: number;
+  y: number;
+  speed: number;
+  dir: 1 | -1;
+  wingPhase: number;
+  scale: number;
+}
+
+interface SurfaceLandmass {
+  kind: 'island' | 'rock';
+  x: number;
+  scale: number;
+  hasPalm?: boolean;
+  hasLighthouse?: boolean;
+  palmLean?: number;
+  rockSeed: number;
+}
+
+interface FloatingProp {
+  id: string;
+  item: SurfaceItemMeta;
   x: number;
   scale: number;
   driftSpeed: number;
   phase: number;
-  hasPalm?: boolean;
 }
 
 interface FishSchool {
@@ -101,34 +147,140 @@ function mix3(
   return alpha >= 1 ? `rgb(${r},${g},${b})` : `rgba(${r},${g},${b},${alpha.toFixed(3)})`;
 }
 
-function generateRandomSurfaceProps(): SurfaceProp[] {
-  const props: SurfaceProp[] = [];
-  const islandCount = Math.random() > 0.4 ? 2 : 1;
-  for (let i = 0; i < islandCount; i++) {
-    props.push({
-      kind: i === 0 ? 'island' : 'rock',
-      x: i === 0 ? 0.14 + Math.random() * 0.22 : 0.48 + Math.random() * 0.24,
-      scale: 0.78 + Math.random() * 0.4,
-      driftSpeed: 0,
-      phase: Math.random() * Math.PI * 2,
-      hasPalm: Math.random() > 0.25,
+function shuffle<T>(arr: T[]): T[] {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function buildDiverseClouds(layer: 'far' | 'near', count: number): Cloud[] {
+  const clouds: Cloud[] = [];
+  for (let i = 0; i < count; i++) {
+    const roll = Math.random();
+    const kind: Cloud['kind'] =
+      layer === 'far'
+        ? roll < 0.45
+          ? 'cirrus'
+          : roll < 0.78
+          ? 'stratocumulus'
+          : 'cumulus'
+        : roll < 0.65
+        ? 'cumulus'
+        : 'stratocumulus';
+
+    const puffs: CloudPuff[] = [];
+    if (kind === 'cumulus') {
+      const n = 4 + Math.floor(Math.random() * 4);
+      const peakIdx = Math.floor(Math.random() * n);
+      for (let p = 0; p < n; p++) {
+        const t = n === 1 ? 0 : p / (n - 1) - 0.5;
+        const distFromPeak = Math.abs(p - peakIdx) / n;
+        const hFactor = Math.max(0.38, 1 - distFromPeak * 1.45);
+        puffs.push({
+          ox: t * (0.72 + Math.random() * 0.14),
+          oy: -hFactor * (11 + Math.random() * 7),
+          rx: 0.16 + Math.random() * 0.14,
+          ry: 9 + hFactor * (11 + Math.random() * 7),
+        });
+      }
+    } else if (kind === 'stratocumulus') {
+      const n = 3 + Math.floor(Math.random() * 3);
+      for (let p = 0; p < n; p++) {
+        const t = p / (n - 1) - 0.5;
+        puffs.push({
+          ox: t * 0.76 + (Math.random() - 0.5) * 0.08,
+          oy: (Math.random() - 0.5) * 5 - 3,
+          rx: 0.22 + Math.random() * 0.16,
+          ry: 6 + Math.random() * 6,
+        });
+      }
+    } else {
+      // wispy cirrus streaks
+      const n = 3 + Math.floor(Math.random() * 2);
+      for (let p = 0; p < n; p++) {
+        puffs.push({
+          ox: (p - n / 2) * 0.26 + (Math.random() - 0.5) * 0.1,
+          oy: (Math.random() - 0.5) * 9,
+          rx: 0.28 + Math.random() * 0.2,
+          ry: 2.2 + Math.random() * 2.5,
+        });
+      }
+    }
+
+    clouds.push({
+      x: (i / count + Math.random() * 0.12) % 1.2 - 0.1,
+      y: layer === 'far' ? 0.022 + Math.random() * 0.055 : 0.05 + Math.random() * 0.055,
+      w: kind === 'cirrus' ? 140 + Math.random() * 120 : 92 + Math.random() * 118,
+      speed: layer === 'far' ? 0.0018 + Math.random() * 0.0018 : 0.004 + Math.random() * 0.0032,
+      kind,
+      puffs,
+      layer,
     });
   }
-  props.push({
-    kind: 'bottle',
-    x: 0.2 + Math.random() * 0.6,
-    scale: 0.92 + Math.random() * 0.2,
-    driftSpeed: (Math.random() > 0.5 ? 1 : -1) * (0.0045 + Math.random() * 0.004),
+  return clouds;
+}
+
+function generateSurfaceLandmasses(): SurfaceLandmass[] {
+  return [
+    {
+      kind: 'island',
+      x: 0.17 + Math.random() * 0.12,
+      scale: 0.86 + Math.random() * 0.24,
+      hasPalm: true,
+      hasLighthouse: Math.random() > 0.45,
+      palmLean: (Math.random() > 0.5 ? 1 : -1) * (10 + Math.random() * 10),
+      rockSeed: Math.random() * 100,
+    },
+    {
+      kind: 'rock',
+      x: 0.56 + Math.random() * 0.16,
+      scale: 0.8 + Math.random() * 0.28,
+      rockSeed: Math.random() * 100,
+    },
+    {
+      kind: 'rock',
+      x: 0.82 + Math.random() * 0.09,
+      scale: 0.55 + Math.random() * 0.24,
+      rockSeed: Math.random() * 100,
+    },
+  ];
+}
+
+function pickSurfaceItems(targetCount: number): SurfaceItemMeta[] {
+  if (targetCount <= 0) return [];
+  const balls = shuffle(SURFACE_POKEBALLS);
+  const items = shuffle(SURFACE_OCEAN_ITEMS);
+  const result: SurfaceItemMeta[] = [];
+
+  // Guarantee varied Poké Balls (up to 3 when count >= 3, or fill all if <= 3)
+  const guaranteedBalls = Math.min(3, targetCount);
+  for (let i = 0; i < guaranteedBalls; i++) {
+    result.push(balls[i % balls.length]);
+  }
+
+  // Remaining slots mix varied official ocean items + extra distinct Poké Balls
+  const extras = shuffle([...items, ...balls.slice(3)]);
+  let idx = 0;
+  while (result.length < targetCount) {
+    result.push(extras[idx % extras.length]);
+    idx++;
+  }
+  return shuffle(result);
+}
+
+function createFloatingProp(item: SurfaceItemMeta, index: number, total: number): FloatingProp {
+  const spread = total <= 1 ? 0.5 : 0.08 + (index / (total - 1)) * 0.84;
+  return {
+    id: `prop-${item.id}-${index}-${Math.random().toString(36).slice(2, 6)}`,
+    item,
+    x: Math.max(0.05, Math.min(0.95, spread + (Math.random() - 0.5) * 0.08)),
+    scale: item.kind === 'ball' ? 0.96 + Math.random() * 0.2 : 0.92 + Math.random() * 0.24,
+    driftSpeed: (Math.random() > 0.5 ? 1 : -1) * (0.0028 + Math.random() * 0.0038),
     phase: Math.random() * Math.PI * 2,
-  });
-  props.push({
-    kind: Math.random() > 0.35 ? 'pokebobber' : 'buoy',
-    x: 0.18 + Math.random() * 0.64,
-    scale: 0.85 + Math.random() * 0.24,
-    driftSpeed: (Math.random() > 0.5 ? 1 : -1) * (0.003 + Math.random() * 0.0035),
-    phase: Math.random() * Math.PI * 2,
-  });
-  return props;
+  };
 }
 
 export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
@@ -136,8 +288,10 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
     {
       theme,
       timeOfDay,
+      floatingPropCount,
       parallaxRef,
       waterLevelPctRef,
+      backdropRef,
       onSwapBackdropTheme,
       onTransitionComplete,
       foregroundOnly = false,
@@ -147,16 +301,21 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const themeRef = useRef(theme);
     const timeRef = useRef(timeOfDay);
+    const propCountRef = useRef(floatingPropCount);
     const swapCbRef = useRef(onSwapBackdropTheme);
     const doneCbRef = useRef(onTransitionComplete);
 
     themeRef.current = theme;
     timeRef.current = timeOfDay;
+    propCountRef.current = floatingPropCount;
     swapCbRef.current = onSwapBackdropTheme;
     doneCbRef.current = onTransitionComplete;
 
     const splashesRef = useRef<SplashDroplet[]>([]);
     const waveImpulsesRef = useRef<WaveImpulse[]>([]);
+    const bubblesRef = useRef<Bubble[]>([]);
+    const propsRef = useRef<FloatingProp[]>([]);
+    const spriteCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
 
     const transRef = useRef<{
       active: boolean;
@@ -169,6 +328,43 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
       swapped: false,
       nextTheme: theme,
     });
+
+    // Preload official PokeAPI item pixel sprites once
+    useEffect(() => {
+      if (foregroundOnly) return;
+      const all = [...SURFACE_POKEBALLS, ...SURFACE_OCEAN_ITEMS];
+      for (const item of all) {
+        if (spriteCacheRef.current.has(item.id)) continue;
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.src = item.imageUrl;
+        spriteCacheRef.current.set(item.id, img);
+      }
+    }, [foregroundOnly]);
+
+    // Dynamically adjust floating prop pool whenever user changes the slider
+    useEffect(() => {
+      if (foregroundOnly) return;
+      const target = Math.max(0, Math.min(12, Math.round(floatingPropCount)));
+      const current = propsRef.current;
+      if (target === current.length) return;
+      if (target < current.length) {
+        propsRef.current = current.slice(0, target);
+      } else {
+        const picked = pickSurfaceItems(target);
+        const next = [...current];
+        const existingIds = new Set(current.map((p) => p.item.id));
+        const unused = picked.filter((i) => !existingIds.has(i.id));
+        const pool = unused.length > 0 ? unused : picked;
+        let idx = 0;
+        while (next.length < target) {
+          const item = pool[idx % pool.length];
+          next.push(createFloatingProp(item, next.length, target));
+          idx++;
+        }
+        propsRef.current = next;
+      }
+    }, [floatingPropCount, foregroundOnly]);
 
     useImperativeHandle(ref, () => ({
       triggerSplash(xPx: number, intensity = 1) {
@@ -203,6 +399,21 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
           nextTheme,
         };
       },
+      spawnBubble(xPct: number, yPct: number, count = 1, sizeScale = 1) {
+        if (bubblesRef.current.length > 90) return;
+        for (let i = 0; i < count; i++) {
+          bubblesRef.current.push({
+            x: xPct / 100 + (Math.random() - 0.5) * 0.012,
+            y: yPct / 100 + (Math.random() - 0.5) * 0.01,
+            r: (2.2 + Math.random() * 3.8) * sizeScale,
+            speed: 0.055 + Math.random() * 0.045,
+            swayAmp: 0.004 + Math.random() * 0.005,
+            swayPhase: Math.random() * Math.PI * 2,
+            alpha: 0.58 + Math.random() * 0.32,
+            tier: 'mid',
+          });
+        }
+      },
     }));
 
     useEffect(() => {
@@ -211,58 +422,47 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
 
-      const surfaceProps = generateRandomSurfaceProps();
-      const farClouds = Array.from({ length: 5 }, (_, i) => ({
-        x: (i * 0.22 + Math.random() * 0.06) % 1.15,
-        y: 0.025 + Math.random() * 0.045,
-        w: 110 + Math.random() * 90,
-        speed: 0.0022 + Math.random() * 0.002,
-      }));
-      const nearClouds = Array.from({ length: 4 }, (_, i) => ({
-        x: (i * 0.27 + Math.random() * 0.08) % 1.15,
-        y: 0.06 + Math.random() * 0.045,
-        w: 85 + Math.random() * 75,
-        speed: 0.005 + Math.random() * 0.0035,
+      const landmasses = generateSurfaceLandmasses();
+      if (!foregroundOnly && propsRef.current.length === 0 && propCountRef.current > 0) {
+        const picked = pickSurfaceItems(propCountRef.current);
+        propsRef.current = picked.map((item, i) => createFloatingProp(item, i, picked.length));
+      }
+
+      const farClouds = buildDiverseClouds('far', 5);
+      const nearClouds = buildDiverseClouds('near', 4);
+
+      const seabirds: Seabird[] = Array.from({ length: 4 }, (_, i) => ({
+        x: Math.random(),
+        y: 0.03 + i * 0.022 + Math.random() * 0.015,
+        speed: 0.018 + Math.random() * 0.014,
+        dir: i % 2 === 0 ? 1 : -1,
+        wingPhase: Math.random() * Math.PI * 2,
+        scale: 0.65 + Math.random() * 0.4,
       }));
 
-      const stars = Array.from({ length: 44 }, () => ({
+      const stars = Array.from({ length: 52 }, () => ({
         x: Math.random(),
-        y: Math.random() * (WATERLINE_RATIO - 0.025),
+        y: Math.random() * (WATERLINE_RATIO - 0.022),
         r: 0.8 + Math.random() * 1.8,
         phase: Math.random() * Math.PI * 2,
       }));
 
-      const vents = [0.22 + Math.random() * 0.06, 0.74 + Math.random() * 0.08];
-      const bubbles: Bubble[] = Array.from({ length: 44 }, (_, i) => {
-        const tier: Bubble['tier'] = i < 14 ? 'far' : i < 40 ? 'mid' : 'giant';
-        const fromVent = tier === 'mid' && i < 26;
-        const ventX = vents[i % vents.length];
-        return {
-          x: fromVent ? ventX + (Math.random() - 0.5) * 0.03 : Math.random(),
-          y: WATERLINE_RATIO + Math.random() * (1 - WATERLINE_RATIO),
-          r:
-            tier === 'far'
-              ? 1.2 + Math.random() * 1.5
-              : tier === 'giant'
-              ? 18 + Math.random() * 18
-              : 2.6 + Math.random() * 4.2,
-          speed:
-            tier === 'far'
-              ? 0.012 + Math.random() * 0.012
-              : tier === 'giant'
-              ? 0.048 + Math.random() * 0.026
-              : 0.042 + Math.random() * 0.03,
-          swayAmp: tier === 'giant' ? 0.015 : 0.005 + Math.random() * 0.006,
-          swayPhase: Math.random() * Math.PI * 2,
-          tier,
-          fromVent,
-        };
-      });
+      // Foreground giant ambient soft bubbles only (creature bubbles come from AquariumStage!)
+      const giantBubbles: Bubble[] = Array.from({ length: 5 }, () => ({
+        x: Math.random(),
+        y: WATERLINE_RATIO + Math.random() * (1 - WATERLINE_RATIO),
+        r: 16 + Math.random() * 16,
+        speed: 0.044 + Math.random() * 0.022,
+        swayAmp: 0.015,
+        swayPhase: Math.random() * Math.PI * 2,
+        alpha: 0.28,
+        tier: 'giant',
+      }));
 
-      const motes = Array.from({ length: 48 }, () => ({
+      const motes = Array.from({ length: 44 }, () => ({
         x: Math.random(),
         y: WATERLINE_RATIO + 0.03 + Math.random() * (0.95 - WATERLINE_RATIO),
-        r: 0.9 + Math.random() * 2.1,
+        r: 0.9 + Math.random() * 2.0,
         speedX: (Math.random() - 0.5) * 0.006,
         speedY: -0.002 + Math.random() * 0.004,
         phase: Math.random() * Math.PI * 2,
@@ -281,7 +481,7 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
         const dir: 1 | -1 = idx % 2 === 0 ? 1 : -1;
         return {
           x: Math.random(),
-          y: WATERLINE_RATIO + 0.16 + idx * 0.2,
+          y: WATERLINE_RATIO + 0.18 + idx * 0.2,
           speed: 0.012 + Math.random() * 0.008,
           dir,
           members: Array.from({ length: 5 }, () => ({
@@ -397,6 +597,298 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
         ctx.restore();
       };
 
+      const drawCloud = (c: Cloud, t: number, pSkyX: number, pSkyY: number, wd: number, ws: number, wn: number) => {
+        const cx = c.x * width + pSkyX * (c.layer === 'near' ? 1.3 : 0.7);
+        const cy = c.y * height + pSkyY + Math.sin(t * 0.25 + c.y * 20) * 1.8;
+
+        const baseAlpha = c.kind === 'cirrus' ? 0.36 : c.layer === 'near' ? 0.86 : 0.58;
+        const alpha = (wd + ws * 0.95 + wn * 0.2) * baseAlpha;
+        if (alpha <= 0.03) return;
+
+        const topCol = mix3([255, 255, 255], [255, 232, 198], [148, 163, 184], wd, ws, wn);
+        const midCol = mix3([232, 246, 255], [253, 168, 128], [100, 116, 139], wd, ws, wn);
+        const botCol = mix3([182, 222, 248], [218, 92, 112], [51, 65, 85], wd, ws, wn);
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+
+        // Soft shaded underside
+        const grad = ctx.createLinearGradient(cx, cy - 28, cx, cy + 12);
+        grad.addColorStop(0, topCol);
+        grad.addColorStop(0.58, midCol);
+        grad.addColorStop(1, botCol);
+        ctx.fillStyle = grad;
+
+        for (const p of c.puffs) {
+          ctx.beginPath();
+          ctx.ellipse(cx + p.ox * c.w, cy + p.oy, p.rx * c.w, p.ry, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Sunlit top rim highlight for cumulus clouds
+        if (c.kind === 'cumulus' && wd + ws > 0.2) {
+          ctx.globalAlpha = alpha * 0.65;
+          ctx.fillStyle = mix3([255, 255, 255], [255, 244, 214], [203, 213, 225], wd, ws, wn);
+          for (const p of c.puffs) {
+            ctx.beginPath();
+            ctx.ellipse(
+              cx + p.ox * c.w - 1,
+              cy + p.oy - p.ry * 0.28,
+              p.rx * c.w * 0.72,
+              p.ry * 0.52,
+              0,
+              0,
+              Math.PI * 2
+            );
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+      };
+
+      const drawDistantHorizon = (waterY: number, pSkyX: number, wd: number, ws: number, wn: number) => {
+        // Distant misty mountain / island silhouette resting softly along the live waterline
+        ctx.save();
+        const farCol = mix3([122, 194, 226], [192, 118, 128], [16, 36, 68], wd, ws, wn, 0.42);
+        ctx.fillStyle = farCol;
+        ctx.beginPath();
+        ctx.moveTo(-40, waterY + 8);
+        ctx.quadraticCurveTo(width * 0.08 + pSkyX * 0.3, waterY - 26, width * 0.19 + pSkyX * 0.3, waterY - 6);
+        ctx.quadraticCurveTo(width * 0.31 + pSkyX * 0.3, waterY - 34, width * 0.42 + pSkyX * 0.3, waterY - 4);
+        ctx.lineTo(width * 0.48 + pSkyX * 0.3, waterY + 8);
+        ctx.closePath();
+        ctx.fill();
+
+        const farCol2 = mix3([92, 168, 206], [156, 86, 108], [12, 28, 56], wd, ws, wn, 0.48);
+        ctx.fillStyle = farCol2;
+        ctx.beginPath();
+        ctx.moveTo(width * 0.62 + pSkyX * 0.35, waterY + 8);
+        ctx.quadraticCurveTo(width * 0.74 + pSkyX * 0.35, waterY - 24, width * 0.85 + pSkyX * 0.35, waterY - 12);
+        ctx.quadraticCurveTo(width * 0.94 + pSkyX * 0.35, waterY - 30, width + 40, waterY - 6);
+        ctx.lineTo(width + 40, waterY + 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      };
+
+      const drawLandmass = (
+        lm: SurfaceLandmass,
+        waterY: number,
+        t: number,
+        pSkyX: number,
+        wd: number,
+        ws: number,
+        wn: number,
+        fullness: number
+      ) => {
+        const px = lm.x * width + pSkyX;
+        const localWaveY = getWaveY(px, waterY, t, 0.7 + fullness * 0.3);
+        const sc = lm.scale;
+        const halfW = (lm.kind === 'island' ? 76 : 46) * sc;
+
+        // 1. SUBMERGED BLURRED & FADING BASE (eliminates flat horizontal cut!)
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(px - halfW * 1.4, localWaveY - 2, halfW * 2.8, 92 * sc);
+        ctx.clip();
+
+        const subDepth = (lm.kind === 'island' ? 68 : 54) * sc;
+        const bands = 10;
+        for (let b = 0; b < bands; b++) {
+          const frac = b / bands;
+          const yBand = localWaveY + frac * subDepth;
+          const bandH = subDepth / bands + 3;
+          const rippleShift = Math.sin(t * 2.1 + b * 0.85 + lm.rockSeed) * (2.5 + frac * 5.5);
+          const alpha = (1 - frac) * (1 - frac) * 0.42;
+          const col =
+            lm.kind === 'island'
+              ? mix3([16, 88, 108], [62, 48, 72], [8, 22, 44], wd, ws, wn, alpha)
+              : mix3([24, 72, 98], [58, 42, 66], [10, 20, 40], wd, ws, wn, alpha);
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.ellipse(
+            px + rippleShift,
+            yBand + 2,
+            halfW * (0.98 - frac * 0.16),
+            bandH * 1.45,
+            0,
+            0,
+            Math.PI * 2
+          );
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // 2. ABOVE-WATER DETAILED ILLUSTRATION
+        ctx.save();
+        ctx.translate(px, localWaveY + 2);
+        ctx.scale(sc, sc);
+
+        if (lm.kind === 'island') {
+          // Layered grassy hillside
+          const hillGrad = ctx.createLinearGradient(-45, -30, 35, 0);
+          hillGrad.addColorStop(0, mix3([34, 152, 118], [132, 76, 88], [18, 48, 66], wd, ws, wn));
+          hillGrad.addColorStop(1, mix3([15, 98, 92], [72, 42, 64], [10, 28, 46], wd, ws, wn));
+          ctx.fillStyle = hillGrad;
+          ctx.beginPath();
+          ctx.moveTo(-58, 2);
+          ctx.bezierCurveTo(-48, -28, -8, -32, 14, -22);
+          ctx.bezierCurveTo(36, -14, 52, -12, 60, 2);
+          ctx.closePath();
+          ctx.fill();
+
+          // Warm sunlit grass crest highlight
+          ctx.fillStyle = mix3([74, 212, 158], [218, 128, 96], [28, 72, 92], wd, ws, wn, 0.72);
+          ctx.beginPath();
+          ctx.ellipse(-14, -18, 28, 7, -0.1, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Soft curved sandy beach
+          const sandGrad = ctx.createLinearGradient(0, -8, 0, 5);
+          sandGrad.addColorStop(0, mix3([254, 236, 158], [254, 188, 128], [68, 84, 108], wd, ws, wn));
+          sandGrad.addColorStop(1, mix3([214, 184, 118], [176, 108, 88], [38, 52, 72], wd, ws, wn));
+          ctx.fillStyle = sandGrad;
+          ctx.beginPath();
+          ctx.ellipse(0, 1, 68, 9.5, 0, Math.PI, 0);
+          ctx.ellipse(0, 1, 68, 4.5, 0, 0, Math.PI);
+          ctx.fill();
+
+          // Small coastal boulder accents
+          ctx.fillStyle = mix3([92, 114, 128], [98, 66, 78], [24, 34, 52], wd, ws, wn);
+          ctx.beginPath();
+          ctx.ellipse(42, -1, 10, 6.5, 0.15, 0, Math.PI * 2);
+          ctx.ellipse(50, 0, 6, 4.5, -0.1, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Optional charming lighthouse on the left knoll
+          if (lm.hasLighthouse) {
+            ctx.save();
+            ctx.translate(-28, -18);
+            // Tower body
+            ctx.fillStyle = mix3([248, 250, 252], [254, 224, 198], [148, 163, 184], wd, ws, wn);
+            ctx.beginPath();
+            ctx.moveTo(-4.5, 0);
+            ctx.lineTo(-3, -24);
+            ctx.lineTo(3, -24);
+            ctx.lineTo(4.5, 0);
+            ctx.closePath();
+            ctx.fill();
+            // Red stripes
+            ctx.fillStyle = mix3([225, 29, 72], [190, 48, 72], [127, 29, 45], wd, ws, wn);
+            ctx.fillRect(-4.1, -9, 8.2, 4.2);
+            ctx.fillRect(-3.4, -19, 6.8, 3.8);
+            // Lantern room + roof
+            ctx.fillStyle = wn > 0.3 ? '#fef08a' : '#fef9c3';
+            ctx.fillRect(-2.6, -28.5, 5.2, 4.5);
+            ctx.fillStyle = mix3([185, 28, 28], [127, 29, 45], [76, 18, 32], wd, ws, wn);
+            ctx.beginPath();
+            ctx.moveTo(-4.2, -28.5);
+            ctx.lineTo(0, -34);
+            ctx.lineTo(4.2, -28.5);
+            ctx.closePath();
+            ctx.fill();
+            // Night/sunset lighthouse sweeping beam!
+            if (wn + ws * 0.6 > 0.25) {
+              const sweep = Math.sin(t * 0.9) * 0.4;
+              ctx.save();
+              ctx.translate(0, -26.5);
+              ctx.rotate(sweep);
+              const bg = ctx.createLinearGradient(0, 0, 72, 0);
+              bg.addColorStop(0, `rgba(254,240,138,${Math.min(0.65, wn * 0.62 + ws * 0.28)})`);
+              bg.addColorStop(1, 'rgba(254,240,138,0)');
+              ctx.fillStyle = bg;
+              ctx.beginPath();
+              ctx.moveTo(0, -2);
+              ctx.lineTo(72, -16);
+              ctx.lineTo(72, 16);
+              ctx.lineTo(0, 2);
+              ctx.closePath();
+              ctx.fill();
+              ctx.restore();
+            }
+            ctx.restore();
+          }
+
+          // Graceful curving palm tree with layered fronds
+          if (lm.hasPalm) {
+            const lean = lm.palmLean ?? 14;
+            const sway = Math.sin(t * 1.1 + lm.rockSeed) * 2.5;
+            const tx = 14 + lean + sway;
+            const ty = -46;
+
+            ctx.strokeStyle = mix3([118, 66, 36], [84, 38, 42], [22, 28, 44], wd, ws, wn);
+            ctx.lineWidth = 5;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(8, -16);
+            ctx.quadraticCurveTo(10 + lean * 0.45, -34, tx, ty);
+            ctx.stroke();
+
+            // Fronds
+            const frondAngles = [-2.55, -1.9, -1.15, -0.45, 0.22, 0.8];
+            frondAngles.forEach((ang, idx) => {
+              const flutter = Math.sin(t * 1.8 + idx) * 0.08;
+              ctx.save();
+              ctx.translate(tx, ty);
+              ctx.rotate(ang + flutter);
+              ctx.fillStyle =
+                idx % 2 === 0
+                  ? mix3([22, 163, 74], [116, 86, 58], [16, 78, 72], wd, ws, wn)
+                  : mix3([34, 197, 94], [168, 118, 64], [22, 96, 86], wd, ws, wn);
+              ctx.beginPath();
+              ctx.moveTo(0, 0);
+              ctx.quadraticCurveTo(11, -6.5, 24, 1.5);
+              ctx.quadraticCurveTo(12, 1.2, 0, 0);
+              ctx.fill();
+              ctx.restore();
+            });
+          }
+        } else {
+          // Detailed weathered sea-stack rock with lit & shadow facets + moss cap
+          const rockGrad = ctx.createLinearGradient(-34, -36, 34, 4);
+          rockGrad.addColorStop(0, mix3([114, 134, 152], [136, 86, 98], [32, 46, 68], wd, ws, wn));
+          rockGrad.addColorStop(0.55, mix3([74, 92, 112], [92, 58, 74], [20, 32, 48], wd, ws, wn));
+          rockGrad.addColorStop(1, mix3([48, 64, 82], [62, 38, 56], [12, 20, 34], wd, ws, wn));
+          ctx.fillStyle = rockGrad;
+          ctx.beginPath();
+          ctx.moveTo(-40, 2);
+          ctx.quadraticCurveTo(-30, -24, -10, -34);
+          ctx.lineTo(4, -38);
+          ctx.quadraticCurveTo(22, -26, 32, -10);
+          ctx.lineTo(40, 2);
+          ctx.closePath();
+          ctx.fill();
+
+          // Highlight facet
+          ctx.fillStyle = mix3([168, 196, 214], [228, 152, 138], [64, 88, 118], wd, ws, wn, 0.35);
+          ctx.beginPath();
+          ctx.moveTo(-26, -4);
+          ctx.quadraticCurveTo(-18, -22, -4, -32);
+          ctx.lineTo(-2, -4);
+          ctx.closePath();
+          ctx.fill();
+
+          // Coastal moss cap
+          ctx.fillStyle = mix3([22, 148, 112], [116, 78, 74], [14, 58, 64], wd, ws, wn, 0.8);
+          ctx.beginPath();
+          ctx.ellipse(-4, -31, 13, 5.5, -0.15, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // 3. Soft white sea-foam collar wrapping along the live waterline
+        ctx.save();
+        const foamGrad = ctx.createRadialGradient(px, localWaveY + 1, halfW * 0.25, px, localWaveY + 1, halfW * 1.12);
+        foamGrad.addColorStop(0, mix3([255, 255, 255], [254, 224, 186], [206, 232, 255], wd, ws, wn, 0.62));
+        foamGrad.addColorStop(0.65, mix3([224, 246, 255], [254, 200, 156], [164, 204, 240], wd, ws, wn, 0.28));
+        foamGrad.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = foamGrad;
+        ctx.beginPath();
+        ctx.ellipse(px, localWaveY + 1.5, halfW * 1.12, 8 * sc, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      };
+
       const render = (now: number) => {
         const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
         last = now;
@@ -454,6 +946,14 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
         const skyHeight = height * WATERLINE_RATIO;
         const fullness = Math.max(0, Math.min(1, (92 - waterLevelPctRef.current) / (92 - WATERLINE_RATIO * 100)));
 
+        // Sync underwater backdrop image with live water level & gentle wave bobbing!
+        if (!foregroundOnly && backdropRef?.current) {
+          const levelShiftPct = Math.max(0, waterLevelPctRef.current - WATERLINE_RATIO * 100);
+          const waveBobPx = Math.sin(t * 0.95) * 3.5;
+          const waveDriftPx = Math.sin(t * 0.42) * 5;
+          backdropRef.current.style.transform = `translate3d(${waveDriftPx.toFixed(1)}px, calc(${levelShiftPct.toFixed(2)}% + ${waveBobPx.toFixed(1)}px), 0) scale(1.03)`;
+        }
+
         const driftX = Math.sin(t * 0.16) * 0.08;
         smoothPx += (parallaxRef.current.x + driftX - smoothPx) * Math.min(1, dt * 2.5);
         smoothPy += (parallaxRef.current.y - smoothPy) * Math.min(1, dt * 2.5);
@@ -480,8 +980,7 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
           }
           ctx.restore();
 
-          for (const b of bubbles) {
-            if (b.tier !== 'giant') continue;
+          for (const b of giantBubbles) {
             b.y -= b.speed * dt;
             if (b.y < waterLevelPctRef.current / 100 - 0.08) {
               b.y = 1.1 + Math.random() * 0.3;
@@ -513,23 +1012,27 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
           .map((imp) => ({ ...imp, age: imp.age + dt }))
           .filter((imp) => imp.age < 2.2);
 
-        // 1. SKY BAND (cohesively matched to each underwater theme!)
-        const skyGrad = ctx.createLinearGradient(0, 0, 0, skyHeight + 24);
+        // 1. SKY BAND (extends smoothly down to live waterY + generous blend zone during drains!)
+        const skyEnd = Math.max(skyHeight + 48, waterY + 42);
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, skyEnd);
         if (curTheme === 'winds_waves') {
           skyGrad.addColorStop(0, mix3([14, 165, 233], [110, 56, 128], [4, 10, 28], wd, ws, wn));
-          skyGrad.addColorStop(0.6, mix3([56, 206, 252], [238, 108, 92], [9, 26, 54], wd, ws, wn));
-          skyGrad.addColorStop(1, mix3([224, 250, 255], [253, 186, 116], [16, 48, 86], wd, ws, wn));
+          skyGrad.addColorStop(0.56, mix3([56, 206, 252], [238, 108, 92], [9, 26, 54], wd, ws, wn));
+          skyGrad.addColorStop(0.86, mix3([186, 242, 255], [253, 186, 116], [16, 48, 86], wd, ws, wn));
+          skyGrad.addColorStop(1, mix3([224, 250, 255], [254, 210, 152], [18, 52, 92], wd, ws, wn, 0.2));
         } else if (curTheme === 'abyss') {
           skyGrad.addColorStop(0, mix3([12, 34, 68], [52, 30, 68], [2, 6, 18], wd, ws, wn));
-          skyGrad.addColorStop(0.62, mix3([24, 72, 116], [134, 62, 82], [6, 18, 42], wd, ws, wn));
-          skyGrad.addColorStop(1, mix3([84, 148, 182], [218, 134, 108], [14, 38, 72], wd, ws, wn));
+          skyGrad.addColorStop(0.58, mix3([24, 72, 116], [134, 62, 82], [6, 18, 42], wd, ws, wn));
+          skyGrad.addColorStop(0.88, mix3([74, 138, 174], [218, 134, 108], [14, 38, 72], wd, ws, wn));
+          skyGrad.addColorStop(1, mix3([28, 78, 118], [120, 64, 82], [8, 22, 48], wd, ws, wn, 0.2));
         } else {
           skyGrad.addColorStop(0, mix3([8, 148, 224], [98, 52, 124], [4, 10, 26], wd, ws, wn));
-          skyGrad.addColorStop(0.58, mix3([92, 208, 248], [232, 106, 94], [10, 24, 52], wd, ws, wn));
-          skyGrad.addColorStop(1, mix3([214, 244, 252], [253, 184, 112], [18, 46, 84], wd, ws, wn));
+          skyGrad.addColorStop(0.56, mix3([92, 208, 248], [232, 106, 94], [10, 24, 52], wd, ws, wn));
+          skyGrad.addColorStop(0.86, mix3([192, 238, 252], [253, 184, 112], [18, 46, 84], wd, ws, wn));
+          skyGrad.addColorStop(1, mix3([214, 244, 252], [253, 194, 138], [16, 46, 86], wd, ws, wn, 0.2));
         }
         ctx.fillStyle = skyGrad;
-        ctx.fillRect(0, 0, width, skyHeight + 24);
+        ctx.fillRect(0, 0, width, skyEnd);
 
         const starVis = Math.min(1, wn + ws * 0.2);
         if (starVis > 0.04) {
@@ -542,134 +1045,82 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
           }
         }
 
-        // Single clean Sun Orb (NO extra pale disc at Sunset!)
+        // Single clean Sun Orb (or Moon) + remember X for water shimmer reflection
+        let orbX = width * 0.28 + pSkyX;
         if (wd + ws > 0.04) {
-          const sx = width * lerp(0.28, 0.5, ws) + pSkyX;
-          const sy = skyHeight * lerp(0.36, 0.8, ws) + pSkyY;
+          orbX = width * lerp(0.28, 0.5, ws) + pSkyX;
+          const sy = Math.min(waterY - 12, skyHeight * lerp(0.36, 0.8, ws)) + pSkyY;
           const haloR = lerp(120, 175, ws);
-          const sunGlow = ctx.createRadialGradient(sx, sy, 4, sx, sy, haloR);
+          const sunGlow = ctx.createRadialGradient(orbX, sy, 4, orbX, sy, haloR);
           sunGlow.addColorStop(0, mix3([255, 252, 238], [255, 224, 150], [255, 255, 255], wd, ws, 0, (wd + ws) * 0.96));
           sunGlow.addColorStop(0.22, mix3([254, 240, 138], [251, 146, 60], [255, 255, 255], wd, ws, 0, (wd + ws) * 0.58));
           sunGlow.addColorStop(0.55, mix3([186, 230, 253], [244, 63, 94], [0, 0, 0], wd, ws, 0, wd * 0.16 + ws * 0.28));
           sunGlow.addColorStop(1, 'rgba(254,240,138,0)');
           ctx.fillStyle = sunGlow;
           ctx.beginPath();
-          ctx.arc(sx, sy, haloR, 0, Math.PI * 2);
+          ctx.arc(orbX, sy, haloR, 0, Math.PI * 2);
           ctx.fill();
         }
         if (wn > 0.04) {
-          const mx = width * 0.22 + pSkyX;
+          orbX = width * 0.22 + pSkyX;
           const my = skyHeight * 0.42 + pSkyY;
-          const moonGlow = ctx.createRadialGradient(mx, my, 6, mx, my, 62);
+          const moonGlow = ctx.createRadialGradient(orbX, my, 6, orbX, my, 62);
           moonGlow.addColorStop(0, `rgba(241,245,255,${wn * 0.9})`);
           moonGlow.addColorStop(0.35, `rgba(186,230,253,${wn * 0.28})`);
           moonGlow.addColorStop(1, 'rgba(186,230,253,0)');
           ctx.fillStyle = moonGlow;
           ctx.beginPath();
-          ctx.arc(mx, my, 62, 0, Math.PI * 2);
+          ctx.arc(orbX, my, 62, 0, Math.PI * 2);
           ctx.fill();
           ctx.fillStyle = `rgba(248,250,255,${wn})`;
           ctx.beginPath();
-          ctx.arc(mx, my, 15, 0, Math.PI * 2);
+          ctx.arc(orbX, my, 15, 0, Math.PI * 2);
           ctx.fill();
         }
 
-        // Two-layer sky clouds
-        if (wd + ws > 0.05) {
-          const drawCloudLayer = (
-            list: typeof farClouds,
-            alphaScale: number,
-            topCol: string,
-            botCol: string
-          ) => {
-            for (const c of list) {
-              c.x += c.speed * dt;
-              if (c.x > 1.15) c.x = -0.15;
-              const cx = c.x * width + pSkyX * (alphaScale > 0.6 ? 1.4 : 0.7);
-              const cy = c.y * height + pSkyY;
-              const cg = ctx.createLinearGradient(cx, cy - 16, cx, cy + 16);
-              cg.addColorStop(0, topCol);
-              cg.addColorStop(1, botCol);
-              ctx.save();
-              ctx.globalAlpha = (wd + ws) * alphaScale;
-              ctx.fillStyle = cg;
-              ctx.beginPath();
-              ctx.ellipse(cx, cy, c.w * 0.44, 13, 0, 0, Math.PI * 2);
-              ctx.ellipse(cx - c.w * 0.22, cy + 4, c.w * 0.28, 10, 0, 0, Math.PI * 2);
-              ctx.ellipse(cx + c.w * 0.24, cy + 4, c.w * 0.3, 10, 0, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.restore();
-            }
-          };
-
-          drawCloudLayer(
-            farClouds,
-            0.46,
-            mix3([255, 255, 255], [254, 215, 170], [148, 163, 184], wd, ws, wn),
-            mix3([186, 230, 253], [244, 114, 116], [71, 85, 105], wd, ws, wn)
-          );
-          drawCloudLayer(
-            nearClouds,
-            0.78,
-            mix3([255, 255, 255], [255, 237, 213], [203, 213, 225], wd, ws, wn),
-            mix3([214, 240, 255], [251, 146, 102], [100, 116, 139], wd, ws, wn)
-          );
+        // Diverse procedural two-layer clouds
+        for (const c of farClouds) {
+          c.x += c.speed * dt;
+          if (c.x > 1.18) c.x = -0.18;
+          drawCloud(c, t, pSkyX, pSkyY, wd, ws, wn);
+        }
+        for (const c of nearClouds) {
+          c.x += c.speed * dt;
+          if (c.x > 1.18) c.x = -0.18;
+          drawCloud(c, t, pSkyX, pSkyY, wd, ws, wn);
         }
 
-        // Surface Islands & Rocks
-        for (const p of surfaceProps) {
-          if (p.kind !== 'island' && p.kind !== 'rock') continue;
-          const px = p.x * width + pSkyX;
-          const py = skyHeight + 4 + pSkyY;
-          const sc = p.scale;
-
-          if (p.kind === 'island') {
-            ctx.save();
-            ctx.translate(px, py);
-            ctx.scale(sc, sc);
-            ctx.fillStyle = mix3([15, 118, 110], [88, 52, 68], [22, 34, 52], wd, ws, wn);
+        // Soaring seabirds / Wingull silhouettes (day & sunset)
+        if (wd + ws > 0.15) {
+          ctx.save();
+          ctx.strokeStyle = mix3([30, 58, 92], [88, 38, 62], [148, 163, 184], wd, ws, wn, (wd + ws) * 0.55);
+          ctx.lineWidth = 1.8;
+          ctx.lineCap = 'round';
+          for (const bird of seabirds) {
+            bird.x += bird.speed * bird.dir * dt;
+            if (bird.x > 1.08) bird.x = -0.08;
+            if (bird.x < -0.08) bird.x = 1.08;
+            const bx = bird.x * width + pSkyX;
+            const by = bird.y * height + Math.sin(t * 1.4 + bird.wingPhase) * 4;
+            const flap = Math.sin(t * 6.5 + bird.wingPhase) * 4.5 * bird.scale;
+            const span = 8.5 * bird.scale;
             ctx.beginPath();
-            ctx.ellipse(0, 2, 54, 20, 0, Math.PI, 0);
-            ctx.fill();
-            ctx.fillStyle = mix3([253, 230, 138], [251, 176, 128], [51, 65, 85], wd, ws, wn);
-            ctx.beginPath();
-            ctx.ellipse(0, 2, 62, 7, 0, Math.PI, 0);
-            ctx.fill();
-            if (p.hasPalm) {
-              ctx.strokeStyle = mix3([120, 53, 15], [68, 30, 38], [15, 23, 42], wd, ws, wn);
-              ctx.lineWidth = 4;
-              ctx.beginPath();
-              ctx.moveTo(-6, -12);
-              ctx.quadraticCurveTo(4, -34, 14, -42);
-              ctx.stroke();
-              ctx.fillStyle = mix3([22, 163, 74], [82, 68, 54], [15, 76, 70], wd, ws, wn);
-              [-2.2, -1.3, -0.4, 0.5, 1.4].forEach((ang) => {
-                ctx.beginPath();
-                ctx.ellipse(14 + Math.cos(ang) * 14, -42 + Math.sin(ang) * 8, 14, 4, ang, 0, Math.PI * 2);
-                ctx.fill();
-              });
-            }
-            ctx.restore();
-          } else {
-            ctx.save();
-            ctx.translate(px, py);
-            ctx.scale(sc, sc);
-            ctx.fillStyle = mix3([71, 85, 105], [96, 62, 76], [22, 32, 48], wd, ws, wn);
-            ctx.beginPath();
-            ctx.moveTo(-36, 4);
-            ctx.quadraticCurveTo(-22, -30, 0, -34);
-            ctx.quadraticCurveTo(22, -26, 36, 4);
-            ctx.closePath();
-            ctx.fill();
-            ctx.restore();
+            ctx.moveTo(bx - span, by - flap);
+            ctx.quadraticCurveTo(bx - span * 0.45, by - 4 * bird.scale, bx, by);
+            ctx.quadraticCurveTo(bx + span * 0.45, by - 4 * bird.scale, bx + span, by - flap);
+            ctx.stroke();
           }
+          ctx.restore();
         }
+
+        // Soft distant horizon ridges following live waterline!
+        drawDistantHorizon(waterY, pSkyX, wd, ws, wn);
 
         // Exposed air haze during tank drain
         if (waterY > skyHeight + 2) {
           const exposedGrad = ctx.createLinearGradient(0, skyHeight, 0, waterY);
-          exposedGrad.addColorStop(0, mix3([186, 230, 253], [253, 186, 116], [15, 23, 42], wd, ws, wn, 0.42));
-          exposedGrad.addColorStop(1, mix3([224, 242, 254], [254, 215, 170], [30, 41, 59], wd, ws, wn, 0.14));
+          exposedGrad.addColorStop(0, mix3([186, 230, 253], [253, 186, 116], [15, 23, 42], wd, ws, wn, 0.35));
+          exposedGrad.addColorStop(1, mix3([224, 242, 254], [254, 215, 170], [30, 41, 59], wd, ws, wn, 0.12));
           ctx.fillStyle = exposedGrad;
           ctx.fillRect(0, skyHeight, width, waterY - skyHeight);
         }
@@ -714,11 +1165,19 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
         ctx.closePath();
         ctx.clip();
 
+        // Smooth top refraction mist band so sky melts into the ocean backdrop!
+        const surfaceBlend = ctx.createLinearGradient(0, waterY - 6, 0, waterY + 68);
+        surfaceBlend.addColorStop(0, mix3([224, 250, 255], [254, 206, 152], [38, 72, 118], wd, ws, wn, 0.52));
+        surfaceBlend.addColorStop(0.35, mix3([125, 211, 252], [251, 146, 60], [18, 42, 82], wd, ws, wn, 0.22));
+        surfaceBlend.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = surfaceBlend;
+        ctx.fillRect(0, waterY - 6, width, 74);
+
         if (ws > 0.01) {
           const sunsetGlaze = ctx.createLinearGradient(0, waterY, 0, height);
-          sunsetGlaze.addColorStop(0, `rgba(251,146,60,${ws * 0.38})`);
-          sunsetGlaze.addColorStop(0.45, `rgba(244,63,94,${ws * 0.18})`);
-          sunsetGlaze.addColorStop(1, `rgba(49,46,129,${ws * 0.34})`);
+          sunsetGlaze.addColorStop(0, `rgba(251,146,60,${ws * 0.36})`);
+          sunsetGlaze.addColorStop(0.45, `rgba(244,63,94,${ws * 0.16})`);
+          sunsetGlaze.addColorStop(1, `rgba(49,46,129,${ws * 0.32})`);
           ctx.fillStyle = sunsetGlaze;
           ctx.fillRect(0, waterY - 10, width, height - waterY + 10);
         }
@@ -730,6 +1189,20 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
           ctx.fillStyle = nightGlaze;
           ctx.fillRect(0, waterY - 10, width, height - waterY + 10);
         }
+
+        // Shimmering Sun / Moon reflection column right below orb
+        const reflCol = mix3([255, 252, 230], [254, 198, 128], [214, 234, 255], wd, ws, wn);
+        for (let r = 0; r < 8; r++) {
+          const ry = waterY + 8 + r * 9;
+          const rw = (22 + r * 11) * (0.8 + 0.2 * Math.sin(t * 2.4 + r));
+          const rx = orbX + Math.sin(t * 2.1 + r * 1.1) * (4 + r * 2);
+          ctx.fillStyle = reflCol;
+          ctx.globalAlpha = (1 - r / 8) * lerp(0.28, 0.2, wn) * fullness;
+          ctx.beginPath();
+          ctx.ellipse(rx, ry, rw, 2.2, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
 
         // Distant ambient schooling fish silhouettes
         ctx.fillStyle = mix3([8, 47, 73], [68, 42, 72], [125, 211, 252], wd, ws, wn, lerp(0.14, 0.1, wn) * fullness);
@@ -757,7 +1230,7 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
           }
         }
 
-        // Soft Feathered ±2° God Rays (6s breathing cycle, Night = 20% of Day cool moonlight!)
+        // Soft Feathered ±2° God Rays (6s breathing cycle, Night = 20% of Day cool moonlight)
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
         const breath6s = 0.65 + 0.35 * Math.sin((t * Math.PI * 2) / 6);
@@ -793,7 +1266,7 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
           ctx.restore();
         }
 
-        // Dynamic Cellular Caustics bright webbing patches drifting across seabed!
+        // Dynamic Cellular Caustics bright webbing patches drifting across seabed
         const cAlpha = (wd * 0.22 + ws * 0.18 + wn * 0.06) * breath6s * fullness;
         for (const cp of causticPatches) {
           const px = ((cp.cx + Math.sin(t * cp.speed * 0.6 + cp.phase) * 0.045) % 1) * width + pMidX;
@@ -819,7 +1292,7 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
         }
         ctx.restore();
 
-        // Marine snow motes
+        // Subtle marine snow motes
         for (const m of motes) {
           m.x += m.speedX * dt;
           m.y += m.speedY * dt;
@@ -834,28 +1307,25 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
           ctx.fill();
         }
 
-        // Rising ambient & vent bubbles
-        for (const b of bubbles) {
-          if (b.tier === 'giant') continue;
+        // Creature-following rising bubbles (no fixed vents!)
+        bubblesRef.current = bubblesRef.current.filter((b) => {
           b.y -= b.speed * dt;
-          if (b.y < waterLevelPctRef.current / 100) {
-            b.y = b.fromVent ? 0.9 : 0.93 + Math.random() * 0.04;
-            b.x = b.fromVent
-              ? vents[Math.floor(Math.random() * vents.length)] + (Math.random() - 0.5) * 0.03
-              : Math.random();
-          }
-          const px = b.tier === 'far' ? pFarX : pMidX;
-          const bx = (b.x + Math.sin(t * 2.1 + b.swayPhase) * b.swayAmp) * width + px;
+          if (b.y < waterLevelPctRef.current / 100) return false;
+          const bx = (b.x + Math.sin(t * 3.1 + b.swayPhase) * b.swayAmp) * width + pMidX * 0.5;
           const by = b.y * height;
-          ctx.strokeStyle =
-            b.tier === 'far'
-              ? `rgba(224,242,254,${0.3 * fullness})`
-              : mix3([255, 255, 255], [254, 215, 170], [186, 230, 253], wd, ws, wn, 0.62 * fullness);
-          ctx.lineWidth = b.tier === 'far' ? 0.9 : 1.3;
+          ctx.save();
+          ctx.strokeStyle = mix3([255, 255, 255], [254, 215, 170], [186, 230, 253], wd, ws, wn, b.alpha * fullness);
+          ctx.lineWidth = 1.3;
           ctx.beginPath();
           ctx.arc(bx, by, b.r, 0, Math.PI * 2);
           ctx.stroke();
-        }
+          ctx.fillStyle = `rgba(255,255,255,${b.alpha * 0.38 * fullness})`;
+          ctx.beginPath();
+          ctx.arc(bx - b.r * 0.3, by - b.r * 0.3, Math.max(0.7, b.r * 0.28), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+          return true;
+        });
 
         // Subtle atmospheric corner vignette
         const vig = ctx.createRadialGradient(
@@ -871,11 +1341,17 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
         ctx.fillStyle = vig;
         ctx.fillRect(0, waterY, width, height - waterY);
 
-        ctx.restore();
+        ctx.restore(); // end underwater clip
+
+        // Surface Islands & Rocks now RIDE LIVE `waterY` and softly blur/fade underwater!
+        for (const lm of landmasses) {
+          drawLandmass(lm, waterY, t, pSkyX, wd, ws, wn, fullness);
+        }
 
         // Crisp foam wave crest along live waterline
-        ctx.strokeStyle = mix3([255, 255, 255], [254, 215, 170], [210, 234, 255], wd, ws, wn, lerp(0.9, 0.6, wn));
-        ctx.lineWidth = 3.5;
+        ctx.save();
+        ctx.strokeStyle = mix3([255, 255, 255], [254, 215, 170], [210, 234, 255], wd, ws, wn, lerp(0.92, 0.62, wn));
+        ctx.lineWidth = 3.2;
         ctx.beginPath();
         for (let x = 0; x <= width + step; x += step) {
           const wy = getWaveY(x, waterY, t, 0.7 + fullness * 0.3);
@@ -883,62 +1359,47 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
           else ctx.lineTo(x, wy);
         }
         ctx.stroke();
+        ctx.restore();
 
-        // Floating surface props ride live waterline
-        for (const p of surfaceProps) {
-          if (p.kind === 'island' || p.kind === 'rock') continue;
+        // Official PokeAPI Floating Poké Balls & Ocean Items riding the live wave!
+        for (const p of propsRef.current) {
           p.x += p.driftSpeed * dt;
           if (p.x > 0.96) p.driftSpeed = -Math.abs(p.driftSpeed);
           if (p.x < 0.04) p.driftSpeed = Math.abs(p.driftSpeed);
           const px = p.x * width + pSkyX;
           const py = getWaveY(px, waterY, t, 0.7 + fullness * 0.3);
-          const tilt = Math.sin(t * 2.1 + p.phase) * 0.2;
+          const tilt = Math.sin(t * 2.1 + p.phase) * 0.22;
+          const size = (p.item.kind === 'ball' ? 30 : 28) * p.scale;
 
+          const img = spriteCacheRef.current.get(p.item.id);
           ctx.save();
-          ctx.translate(px, py - 2);
+          ctx.translate(px, py + 1);
+
+          // Tiny white bobbing ripple right under each floating item
+          ctx.strokeStyle = `rgba(255,255,255,${0.32 + 0.16 * Math.sin(t * 3 + p.phase)})`;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.ellipse(0, 2, size * 0.42, 3.2, 0, 0, Math.PI * 2);
+          ctx.stroke();
+
           ctx.rotate(tilt);
-          ctx.scale(p.scale, p.scale);
-          if (p.kind === 'bottle') {
-            ctx.fillStyle = 'rgba(167,243,208,0.75)';
-            ctx.strokeStyle = 'rgba(15,118,110,0.9)';
-            ctx.lineWidth = 1.6;
-            ctx.beginPath();
-            ctx.roundRect(-7, -14, 14, 20, 4);
-            ctx.fill();
-            ctx.stroke();
-            ctx.fillRect(-3.5, -21, 7, 7);
-            ctx.fillStyle = '#d97706';
-            ctx.fillRect(-3.5, -25, 7, 5);
-            ctx.fillStyle = '#fef3c7';
-            ctx.fillRect(-3.5, -10, 7, 11);
-          } else if (p.kind === 'pokebobber') {
-            ctx.beginPath();
-            ctx.arc(0, -2, 11, Math.PI, 0);
-            ctx.fillStyle = '#ef4444';
-            ctx.fill();
-            ctx.beginPath();
-            ctx.arc(0, -2, 11, 0, Math.PI);
-            ctx.fillStyle = '#f8fafc';
-            ctx.fill();
-            ctx.strokeStyle = '#0f172a';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.arc(0, -2, 11, 0, Math.PI * 2);
-            ctx.moveTo(-11, -2);
-            ctx.lineTo(11, -2);
-            ctx.stroke();
-            ctx.fillStyle = '#f8fafc';
-            ctx.beginPath();
-            ctx.arc(0, -2, 3.8, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
+          if (img && img.complete && img.naturalWidth > 0) {
+            ctx.imageSmoothingEnabled = false;
+            // Submerged faint reflection
+            ctx.save();
+            ctx.globalAlpha = 0.22;
+            ctx.scale(1, -0.55);
+            ctx.drawImage(img, -size / 2, -size * 0.35, size, size);
+            ctx.restore();
+
+            // Crisp floating pixel sprite seated slightly into the wave
+            ctx.drawImage(img, -size / 2, -size * 0.72, size, size);
           } else {
-            ctx.fillStyle = '#f43f5e';
+            // Simple crisp fallback dot while sprite loads
+            ctx.fillStyle = p.item.kind === 'ball' ? '#ef4444' : '#38bdf8';
             ctx.beginPath();
-            ctx.arc(0, -4, 9, 0, Math.PI * 2);
+            ctx.arc(0, -size * 0.28, size * 0.26, 0, Math.PI * 2);
             ctx.fill();
-            ctx.fillStyle = '#fef2f2';
-            ctx.fillRect(-9, -6, 18, 4);
           }
           ctx.restore();
         }
@@ -965,7 +1426,7 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
         cancelAnimationFrame(rafId);
         ro.disconnect();
       };
-    }, [foregroundOnly, parallaxRef, waterLevelPctRef]);
+    }, [foregroundOnly, parallaxRef, waterLevelPctRef, backdropRef]);
 
     return (
       <canvas

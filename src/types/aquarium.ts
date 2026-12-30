@@ -48,7 +48,8 @@ export interface AquariumSettings {
   theme: AquariumTheme;
   orientation: ScreenOrientation;
   showCreatures: boolean;
-  maxVisibleCreatures: number; // 4..16, default 10
+  maxVisibleCreatures: number; // 4..30, default 14
+  floatingPropCount: number; // 0..12, default 6
 }
 
 export interface MovementModeMeta {
@@ -67,6 +68,116 @@ export interface BerryMeta {
 }
 
 export const WATERLINE_RATIO = 0.17; // Top 17% is open sky above the water surface
+
+export interface SurfaceItemMeta {
+  id: string;
+  name: string;
+  kind: 'ball' | 'item';
+  imageUrl: string;
+}
+
+/** Official PokeAPI pixel item sprites for floating surface Poké Balls & ocean treasures */
+export const SURFACE_POKEBALLS: SurfaceItemMeta[] = [
+  {
+    id: 'poke-ball',
+    name: '精靈球',
+    kind: 'ball',
+    imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png',
+  },
+  {
+    id: 'great-ball',
+    name: '超級球',
+    kind: 'ball',
+    imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/great-ball.png',
+  },
+  {
+    id: 'ultra-ball',
+    name: '高級球',
+    kind: 'ball',
+    imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/ultra-ball.png',
+  },
+  {
+    id: 'dive-ball',
+    name: '潛水球',
+    kind: 'ball',
+    imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/dive-ball.png',
+  },
+  {
+    id: 'net-ball',
+    name: '捕網球',
+    kind: 'ball',
+    imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/net-ball.png',
+  },
+  {
+    id: 'lure-ball',
+    name: '誘餌球',
+    kind: 'ball',
+    imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/lure-ball.png',
+  },
+  {
+    id: 'premier-ball',
+    name: '紀念球',
+    kind: 'ball',
+    imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/premier-ball.png',
+  },
+];
+
+export const SURFACE_OCEAN_ITEMS: SurfaceItemMeta[] = [
+  {
+    id: 'mystic-water',
+    name: '神秘水滴',
+    kind: 'item',
+    imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/mystic-water.png',
+  },
+  {
+    id: 'pearl',
+    name: '珍珠',
+    kind: 'item',
+    imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/pearl.png',
+  },
+  {
+    id: 'big-pearl',
+    name: '大珍珠',
+    kind: 'item',
+    imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/big-pearl.png',
+  },
+  {
+    id: 'heart-scale',
+    name: '心之鱗片',
+    kind: 'item',
+    imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/heart-scale.png',
+  },
+  {
+    id: 'shell-bell',
+    name: '貝殼之鈴',
+    kind: 'item',
+    imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/shell-bell.png',
+  },
+  {
+    id: 'shoal-shell',
+    name: '淺灘貝殼',
+    kind: 'item',
+    imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/shoal-shell.png',
+  },
+  {
+    id: 'water-stone',
+    name: '水之石',
+    kind: 'item',
+    imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/water-stone.png',
+  },
+  {
+    id: 'star-piece',
+    name: '星星碎片',
+    kind: 'item',
+    imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/star-piece.png',
+  },
+  {
+    id: 'prism-scale',
+    name: '美麗鱗片',
+    kind: 'item',
+    imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/prism-scale.png',
+  },
+];
 
 export const POKEMON_BERRIES: BerryMeta[] = [
   {
@@ -261,7 +372,8 @@ export const DEFAULT_SETTINGS: AquariumSettings = {
   theme: 'dave_pixel',
   orientation: 'landscape',
   showCreatures: true,
-  maxVisibleCreatures: 10,
+  maxVisibleCreatures: 14,
+  floatingPropCount: 6,
 };
 
 export function resolveTimeOfDay(mode: TimeMode): TimeOfDay {

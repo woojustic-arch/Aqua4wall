@@ -86,11 +86,11 @@ interface Gen1WaterPreset {
 }
 
 /**
- * Curated 16 pure aquatic Gen 1 Water-type Pokémon whose Gen 5 animated pixel sprites
+ * Curated 24 pure aquatic Gen 1 + Gen 2 Water-type Pokémon whose Gen 5 animated pixel sprites
  * look genuinely alive swimming, floating, gliding, or creeping underwater.
  * (All stiff 4-limbed / standing sprites removed per user review!)
  */
-const AQUATIC_GEN1_POKEMON: Gen1WaterPreset[] = [
+const AQUATIC_PRESET_POKEMON: Gen1WaterPreset[] = [
   {
     dexId: 60,
     name: '蚊香蝌蚪',
@@ -235,19 +235,92 @@ const AQUATIC_GEN1_POKEMON: Gen1WaterPreset[] = [
     size: 'S',
     facingDirection: 'left',
   },
+  // ── Gen 2 pure aquatic Water-type Pokémon ──
+  {
+    dexId: 170,
+    name: '燈籠魚',
+    types: ['水', '電'],
+    trivia: '頭頂兩根觸角能發出微弱電流與柔光，在漆黑深海裡彼此打招呼！',
+    movementMode: 'swimmer',
+    size: 'S',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 171,
+    name: '電燈怪',
+    types: ['水', '電'],
+    trivia: '被稱為「深海之星」，發光部位的光芒甚至能穿透 5000 公尺深的海水。',
+    movementMode: 'swimmer',
+    size: 'M',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 211,
+    name: '千針魚',
+    types: ['水', '毒'],
+    trivia: '受驚時會大口吸進海水把身體吹成圓滾滾的刺球，模樣十分可愛！',
+    movementMode: 'swimmer',
+    size: 'S',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 222,
+    name: '太陽珊瑚',
+    types: ['水', '岩石'],
+    trivia: '喜歡溫暖清澈的海域，頭頂粉紅色的珊瑚枝會隨著季節自然生長。',
+    movementMode: 'bottom_crawler',
+    size: 'S',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 223,
+    name: '鐵炮魚',
+    types: ['水'],
+    trivia: '能從嘴巴噴出高速水柱，甚至會用吸盤魚鰭偷偷搭巨翅飛魚的順風車！',
+    movementMode: 'swimmer',
+    size: 'S',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 224,
+    name: '章魚桶',
+    types: ['水'],
+    trivia: '喜歡鑽進岩縫裡休息，遇到敵人會噴出濃密墨汁迅速溜走。',
+    movementMode: 'shrimp',
+    size: 'M',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 226,
+    name: '巨翅飛魚',
+    types: ['水', '飛行'],
+    trivia: '優雅地展開寬大魚鰭滑翔於海域中，個性溫和，常有鐵炮魚相伴。',
+    movementMode: 'ray',
+    size: 'L',
+    facingDirection: 'left',
+  },
+  {
+    dexId: 230,
+    name: '刺龍王',
+    types: ['水', '龍'],
+    trivia: '平時棲息在極深的海溝裡，打呵欠就會引發海底漩渦的傳說龍魚！',
+    movementMode: 'seahorse',
+    size: 'L',
+    facingDirection: 'left',
+  },
 ];
 
 export function createSampleCreatures(): Creature[] {
   const now = new Date().toISOString();
-  const shinyCount = Math.random() > 0.45 ? 3 : 2;
-  const indices = Array.from({ length: AQUATIC_GEN1_POKEMON.length }, (_, i) => i);
+  const shinyCount = Math.random() > 0.45 ? 4 : 3;
+  const indices = Array.from({ length: AQUATIC_PRESET_POKEMON.length }, (_, i) => i);
   for (let i = indices.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [indices[i], indices[j]] = [indices[j], indices[i]];
   }
   const shinySet = new Set(indices.slice(0, shinyCount));
 
-  return AQUATIC_GEN1_POKEMON.map((p, idx) => ({
+  return AQUATIC_PRESET_POKEMON.map((p, idx) => ({
     id: `sample-pkmn-${p.dexId}`,
     dexId: p.dexId,
     isShiny: shinySet.has(idx),

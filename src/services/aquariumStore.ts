@@ -96,12 +96,21 @@ function readLocalCreatures(): Creature[] {
       localStorage.setItem(STORAGE_KEY_CREATURES, JSON.stringify(samples));
       return samples;
     }
-    return parsed.map((c) => ({
+    const parsedList: Creature[] = parsed.map((c) => ({
       ...(c as Creature),
-      facingDirection: c.facingDirection === 'left' ? 'left' : 'right',
+      facingDirection: (c.facingDirection === 'left' ? 'left' : 'right') as FacingDirection,
       visible: c.visible ?? true,
       isShiny: Boolean(c.isShiny),
     }));
+    // Automatically append any newly added built-in presets (e.g., Gen 2) without losing user uploads
+    const existingIds = new Set(parsedList.map((c) => c.id));
+    const missingPresets = createSampleCreatures().filter((p) => !existingIds.has(p.id));
+    if (missingPresets.length > 0) {
+      const merged = [...parsedList, ...missingPresets];
+      localStorage.setItem(STORAGE_KEY_CREATURES, JSON.stringify(merged));
+      return merged;
+    }
+    return parsedList;
   } catch {
     return createSampleCreatures();
   }
@@ -129,8 +138,12 @@ export function loadSettings(): AquariumSettings {
         : DEFAULT_SETTINGS.timeMode;
     const maxVisible =
       typeof parsed.maxVisibleCreatures === 'number'
-        ? Math.max(4, Math.min(20, Math.round(parsed.maxVisibleCreatures)))
+        ? Math.max(4, Math.min(30, Math.round(parsed.maxVisibleCreatures)))
         : DEFAULT_SETTINGS.maxVisibleCreatures;
+    const floatingPropCount =
+      typeof parsed.floatingPropCount === 'number'
+        ? Math.max(0, Math.min(12, Math.round(parsed.floatingPropCount)))
+        : DEFAULT_SETTINGS.floatingPropCount;
     return {
       soundEnabled: parsed.soundEnabled ?? DEFAULT_SETTINGS.soundEnabled,
       timeMode,
@@ -138,6 +151,7 @@ export function loadSettings(): AquariumSettings {
       orientation: parsed.orientation === 'portrait' ? 'portrait' : 'landscape',
       showCreatures: parsed.showCreatures ?? DEFAULT_SETTINGS.showCreatures,
       maxVisibleCreatures: maxVisible,
+      floatingPropCount,
     };
   } catch {
     return { ...DEFAULT_SETTINGS };

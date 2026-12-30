@@ -679,7 +679,7 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
               <input
                 type="range"
                 min={4}
-                max={20}
+                max={30}
                 value={settings.maxVisibleCreatures}
                 onChange={(e) =>
                   onUpdateSettings({ maxVisibleCreatures: Number(e.target.value) })
@@ -688,6 +688,31 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
               />
               <p className="mt-1 text-[11px] text-sky-100/65">
                 超過上限的寶可夢會游到畫面外休息，並定時輪替登場！
+              </p>
+            </section>
+
+            {/* Floating Surface Props Count Slider */}
+            <section>
+              <div className="mb-1.5 flex items-center justify-between">
+                <h3 className="text-xs font-bold tracking-wider text-sky-200/80 uppercase">
+                  水面隨機漂浮物數量
+                </h3>
+                <span className="rounded-full bg-amber-400/25 px-2 py-0.5 text-xs font-black text-amber-200">
+                  {settings.floatingPropCount} 個
+                </span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={12}
+                value={settings.floatingPropCount}
+                onChange={(e) =>
+                  onUpdateSettings({ floatingPropCount: Number(e.target.value) })
+                }
+                className="aqua-slider w-full"
+              />
+              <p className="mt-1 text-[11px] text-sky-100/65">
+                隨機混搭多種精靈球（超級球、高級球、潛水球等）與官方水系小道具！
               </p>
             </section>
 

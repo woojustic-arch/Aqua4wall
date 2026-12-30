@@ -41,6 +41,7 @@ interface AquariumWallPageProps {
 export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUpload }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const shakeWrapRef = useRef<HTMLDivElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
   const oceanRef = useRef<OceanCanvasHandle>(null);
   const idleTimerRef = useRef<number | null>(null);
   const parallaxRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -213,6 +214,13 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
     oceanRef.current?.triggerSplash(xPx, intensity);
   }, []);
 
+  const handleSpawnBubble = useCallback(
+    (xPct: number, yPct: number, count = 1, sizeScale = 1) => {
+      oceanRef.current?.spawnBubble(xPct, yPct, count, sizeScale);
+    },
+    []
+  );
+
   const handleTriggerGlassShake = useCallback(() => {
     const el = shakeWrapRef.current;
     if (!el) return;
@@ -246,15 +254,26 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
             : 'h-full w-full'
         }`}
       >
-        {/* HIGH-RES RESPONSIVE WEBP BACKDROP (1600w / 2560w / 3840w via srcset!) */}
-        <img
-          src={`/backgrounds/${baseName}-1600.webp`}
-          srcSet={`/backgrounds/${baseName}-1600.webp 1600w, /backgrounds/${baseName}-2560.webp 2560w, /backgrounds/${baseName}-3840.webp 3840w`}
-          sizes="100vw"
-          alt="深海背景"
-          draggable={false}
-          className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-[84%] w-full object-cover object-center transition-opacity duration-500"
-        />
+        {/* HIGH-RES RESPONSIVE WEBP BACKDROP (feathered top mask + gentle wave bobbing + drain sync!) */}
+        <div
+          ref={backdropRef}
+          className="pointer-events-none absolute inset-x-0 bottom-[-2%] z-0 h-[87%] w-full will-change-transform"
+          style={{
+            WebkitMaskImage:
+              'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.45) 6%, rgba(0,0,0,0.92) 15%, black 22%, black 100%)',
+            maskImage:
+              'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.45) 6%, rgba(0,0,0,0.92) 15%, black 22%, black 100%)',
+          }}
+        >
+          <img
+            src={`/backgrounds/${baseName}-1600.webp`}
+            srcSet={`/backgrounds/${baseName}-1600.webp 1600w, /backgrounds/${baseName}-2560.webp 2560w, /backgrounds/${baseName}-3840.webp 3840w`}
+            sizes="100vw"
+            alt="深海背景"
+            draggable={false}
+            className="h-full w-full object-cover object-center transition-opacity duration-500"
+          />
+        </div>
 
         {/* REAL OFFICIAL KYOGRE ARTWORK SILHOUETTE in Abyssal Trench (eye glows every 20s!) */}
         {backdropTheme === 'abyss' && (
@@ -284,13 +303,15 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
           </div>
         )}
 
-        {/* LAYERS 1–3: Sky, 2-Layer Clouds, Sun/Moon, Drain/Refill Waterline, Soft Rays & Dynamic Caustics */}
+        {/* LAYERS 1–3: Sky, Diverse Clouds, Horizon, Sun/Moon, Drain/Refill Waterline, Soft Rays & Caustics */}
         <OceanCanvas
           ref={oceanRef}
           theme={backdropTheme}
           timeOfDay={effectiveTime}
+          floatingPropCount={settings.floatingPropCount}
           parallaxRef={parallaxRef}
           waterLevelPctRef={waterLevelPctRef}
+          backdropRef={backdropRef}
           onSwapBackdropTheme={handleSwapBackdropTheme}
           onTransitionComplete={handleTransitionComplete}
         />
@@ -313,12 +334,14 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
           onUserInteract={resetIdleTimer}
           onTriggerSplash={handleTriggerSplash}
           onTriggerGlassShake={handleTriggerGlassShake}
+          onSpawnBubble={handleSpawnBubble}
         />
 
         {/* LAYER 5: Foreground Soft-Blur Organic Kelp & Giant Bubbles (IN FRONT of creatures!) */}
         <OceanCanvas
           theme={backdropTheme}
           timeOfDay={effectiveTime}
+          floatingPropCount={0}
           parallaxRef={parallaxRef}
           waterLevelPctRef={waterLevelPctRef}
           onSwapBackdropTheme={handleSwapBackdropTheme}
