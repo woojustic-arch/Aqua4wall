@@ -1650,13 +1650,18 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
           ctx.restore();
         }
 
+        // Consistent per-theme wave amplitude used by clip, crest, whitecaps & floating props!
+        const isLagoon = curTheme === 'winds_waves';
+        const isReef = curTheme === 'dave_pixel';
+        const waveAmp = (0.7 + fullness * 0.3) * (isLagoon ? 2.35 : isReef ? 1.75 : 1.0);
+
         // UNDERWATER EFFECTS CLIPPED TO LIVE WATERLINE
         ctx.save();
         ctx.beginPath();
         ctx.moveTo(0, height);
         const step = Math.max(12, Math.floor(width / 80));
         for (let x = 0; x <= width + step; x += step) {
-          ctx.lineTo(x, getWaveY(x, waterY, t, 0.7 + fullness * 0.3));
+          ctx.lineTo(x, getWaveY(x, waterY, t, waveAmp));
         }
         ctx.lineTo(width, height);
         ctx.closePath();
@@ -1889,23 +1894,18 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
           drawLandmass(lm, waterY, t, pSkyX, wd, ws, wn, fullness);
         }
 
-        // Lively theme-specific layered waves along live waterline!
-        const isLagoon = curTheme === 'winds_waves';
-        const isReef = curTheme === 'dave_pixel';
-        const waveAmp = (0.7 + fullness * 0.3) * (isLagoon ? 1.42 : isReef ? 1.2 : 1.0);
-
         // Secondary translucent turquoise swell ribbon behind crest (Lagoon & Reef!)
         if (isLagoon || isReef) {
           ctx.save();
-          ctx.strokeStyle = mix3([125, 224, 248], [254, 198, 146], [100, 172, 228], wd, ws, wn, isLagoon ? 0.56 : 0.36);
-          ctx.lineWidth = isLagoon ? 5.2 : 3.6;
+          ctx.strokeStyle = mix3([125, 224, 248], [254, 198, 146], [100, 172, 228], wd, ws, wn, isLagoon ? 0.62 : 0.42);
+          ctx.lineWidth = isLagoon ? 7.5 : 4.8;
           ctx.beginPath();
           for (let x = 0; x <= width + step; x += step) {
             const wy =
               waterY -
-              (isLagoon ? 4 : 2.5) +
-              (Math.sin(x * 0.014 - t * 1.85) * (isLagoon ? 6.4 : 4.2) +
-                Math.sin(x * 0.03 + t * 1.2) * (isLagoon ? 2.8 : 1.6)) *
+              (isLagoon ? 7 : 4) +
+              (Math.sin(x * 0.013 - t * 1.85) * (isLagoon ? 14 : 9) +
+                Math.sin(x * 0.028 + t * 1.2) * (isLagoon ? 6 : 3.5)) *
                 (0.7 + fullness * 0.3);
             if (x === 0) ctx.moveTo(x, wy);
             else ctx.lineTo(x, wy);
@@ -1916,8 +1916,8 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
 
         // Crisp foam wave crest along live waterline
         ctx.save();
-        ctx.strokeStyle = mix3([255, 255, 255], [254, 215, 170], [210, 234, 255], wd, ws, wn, lerp(0.92, 0.62, wn));
-        ctx.lineWidth = isLagoon ? 4.2 : 3.2;
+        ctx.strokeStyle = mix3([255, 255, 255], [254, 215, 170], [210, 234, 255], wd, ws, wn, lerp(0.94, 0.66, wn));
+        ctx.lineWidth = isLagoon ? 5.2 : 3.8;
         ctx.beginPath();
         for (let x = 0; x <= width + step; x += step) {
           const wy = getWaveY(x, waterY, t, waveAmp);
@@ -1928,68 +1928,79 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
 
         // Animated rolling whitecaps (Lagoon) & sunlit sparkle flecks (Reef)!
         if (isLagoon || isReef) {
-          const capCount = isLagoon ? 8 : 10;
+          const capCount = isLagoon ? 9 : 11;
           for (let i = 0; i < capCount; i++) {
             const cx = (((i / capCount) + t * (isLagoon ? 0.045 : 0.025)) % 1.08 - 0.04) * width;
             const cy = getWaveY(cx, waterY, t, waveAmp);
             const pulse = 0.5 + 0.5 * Math.sin(t * 3.2 + i * 1.7);
             if (isLagoon) {
-              ctx.strokeStyle = mix3([255, 255, 255], [254, 224, 188], [210, 234, 255], wd, ws, wn, 0.65 * pulse + 0.25);
-              ctx.lineWidth = 2.6;
+              ctx.strokeStyle = mix3([255, 255, 255], [254, 224, 188], [210, 234, 255], wd, ws, wn, 0.72 * pulse + 0.28);
+              ctx.lineWidth = 3.2;
               ctx.lineCap = 'round';
               ctx.beginPath();
-              ctx.arc(cx, cy - 2.5, 8 + pulse * 6, Math.PI * 1.08, Math.PI * 1.88);
+              ctx.arc(cx, cy - 4, 11 + pulse * 8, Math.PI * 1.08, Math.PI * 1.88);
               ctx.stroke();
             } else {
-              ctx.fillStyle = mix3([255, 255, 255], [254, 240, 180], [214, 234, 255], wd, ws, wn, 0.55 * pulse + 0.15);
+              ctx.fillStyle = mix3([255, 255, 255], [254, 240, 180], [214, 234, 255], wd, ws, wn, 0.62 * pulse + 0.18);
               ctx.beginPath();
-              ctx.ellipse(cx, cy + 1, 5 + pulse * 7, 1.8, 0, 0, Math.PI * 2);
+              ctx.ellipse(cx, cy + 1, 6 + pulse * 8, 2.2, 0, 0, Math.PI * 2);
               ctx.fill();
             }
           }
         }
         ctx.restore();
 
-        // Official PokeAPI Floating Poké Balls & Ocean Items riding the live wave!
+        // Official PokeAPI Floating Poké Balls & Ocean Items realistically HALF-SUBMERGED inside live waves!
         for (const p of propsRef.current) {
           p.x += p.driftSpeed * dt;
           if (p.x > 0.96) p.driftSpeed = -Math.abs(p.driftSpeed);
           if (p.x < 0.04) p.driftSpeed = Math.abs(p.driftSpeed);
           const px = p.x * width + pSkyX;
-          const py = getWaveY(px, waterY, t, 0.7 + fullness * 0.3);
-          const tilt = Math.sin(t * 2.1 + p.phase) * 0.22;
-          const size = (p.item.kind === 'ball' ? 30 : 28) * p.scale;
+          const py = getWaveY(px, waterY, t, waveAmp);
+          const tilt = Math.sin(t * 2.1 + p.phase) * 0.24;
+          const size = (p.item.kind === 'ball' ? 32 : 30) * p.scale;
 
           const img = spriteCacheRef.current.get(p.item.id);
           ctx.save();
-          ctx.translate(px, py + 1);
+          ctx.translate(px, py + 2);
 
-          // Tiny white bobbing ripple right under each floating item
-          ctx.strokeStyle = `rgba(255,255,255,${0.32 + 0.16 * Math.sin(t * 3 + p.phase)})`;
-          ctx.lineWidth = 1.4;
-          ctx.beginPath();
-          ctx.ellipse(0, 2, size * 0.42, 3.2, 0, 0, Math.PI * 2);
-          ctx.stroke();
-
-          ctx.rotate(tilt);
           if (img && img.complete && img.naturalWidth > 0) {
             ctx.imageSmoothingEnabled = false;
-            // Submerged faint reflection
+            // Faint underwater reflection below waterline
             ctx.save();
-            ctx.globalAlpha = 0.22;
-            ctx.scale(1, -0.55);
-            ctx.drawImage(img, -size / 2, -size * 0.35, size, size);
+            ctx.globalAlpha = 0.2;
+            ctx.scale(1, -0.45);
+            ctx.drawImage(img, -size / 2, -size * 0.5, size, size);
             ctx.restore();
 
-            // Crisp floating pixel sprite seated slightly into the wave
-            ctx.drawImage(img, -size / 2, -size * 0.72, size, size);
+            // Upper body sitting naturally ABOVE wave, lower part softly submerged!
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(-size, -size, size * 2, size * 1.12);
+            ctx.clip();
+            ctx.rotate(tilt);
+            ctx.drawImage(img, -size / 2, -size * 0.48, size, size);
+            ctx.restore();
           } else {
-            // Simple crisp fallback dot while sprite loads
             ctx.fillStyle = p.item.kind === 'ball' ? '#ef4444' : '#38bdf8';
             ctx.beginPath();
-            ctx.arc(0, -size * 0.28, size * 0.26, 0, Math.PI * 2);
+            ctx.arc(0, -size * 0.08, size * 0.26, 0, Math.PI * 2);
             ctx.fill();
           }
+
+          // Translucent wave glaze right across the submerged bottom edge so it feels IN the water!
+          ctx.fillStyle = mix3([56, 189, 248], [251, 146, 60], [18, 48, 86], wd, ws, wn, 0.34);
+          ctx.beginPath();
+          ctx.ellipse(0, 3.5, size * 0.44, 4.2, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Crisp white waterline ring hugging the waist of the floating item
+          ctx.strokeStyle = `rgba(255,255,255,${0.55 + 0.2 * Math.sin(t * 3 + p.phase)})`;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.ellipse(0, 1.5, size * 0.46, 3.2, 0, 0, Math.PI);
+          ctx.stroke();
+
           ctx.restore();
         }
 
