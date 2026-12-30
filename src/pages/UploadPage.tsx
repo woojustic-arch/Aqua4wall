@@ -46,6 +46,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({ onBackToWall }) => {
   const [chromaMode, setChromaMode] = useState<ChromaKeyMode>('auto-white');
   const [tolerance, setTolerance] = useState<number>(36);
   const [softness, setSoftness] = useState<number>(18);
+  const [autoColorize, setAutoColorize] = useState<boolean>(true);
   const [showTuner, setShowTuner] = useState<boolean>(true);
 
   const [name, setName] = useState<string>('');
@@ -56,16 +57,17 @@ export const UploadPage: React.FC<UploadPageProps> = ({ onBackToWall }) => {
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string>('');
 
-  // Re-apply local chroma key smoothly when user drags slider
+  // Re-apply local chroma key smoothly when user drags slider or toggles auto-color
   useEffect(() => {
     if (step !== 'customize' || !sourceCanvasRef.current) return;
     const out = applyChromaKey(sourceCanvasRef.current, {
       mode: chromaMode,
       tolerance,
       softness,
+      autoColorize,
     });
     setPreviewUrl(out);
-  }, [chromaMode, tolerance, softness, step]);
+  }, [chromaMode, tolerance, softness, autoColorize, step]);
 
   const handleFileSelected = async (file: File | undefined) => {
     if (!file) return;
@@ -79,6 +81,10 @@ export const UploadPage: React.FC<UploadPageProps> = ({ onBackToWall }) => {
       setRawDataUrl(resizedDataUrl);
 
       const aiRes = await requestAiRemoveBg(resizedDataUrl);
+      // Store the AI-processed canvas so the tuner adjusts the AI result instead of wiping it!
+      if (aiRes.sourceCanvas) {
+        sourceCanvasRef.current = aiRes.sourceCanvas;
+      }
       setPreviewUrl(aiRes.imageDataUrl);
       setChromaMode(aiRes.mode);
       setTolerance(aiRes.mode === 'green' ? 48 : 36);
@@ -95,6 +101,9 @@ export const UploadPage: React.FC<UploadPageProps> = ({ onBackToWall }) => {
     if (!rawDataUrl) return;
     setStep('processing');
     const aiRes = await requestAiRemoveBg(rawDataUrl);
+    if (aiRes.sourceCanvas) {
+      sourceCanvasRef.current = aiRes.sourceCanvas;
+    }
     setPreviewUrl(aiRes.imageDataUrl);
     setChromaMode(aiRes.mode);
     setStatusMessage(aiRes.message);
@@ -152,7 +161,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({ onBackToWall }) => {
           </button>
           <div className="flex items-center gap-1.5 font-display text-lg font-black tracking-wide text-sky-100 drop-shadow">
             <span>💎</span>
-            <span>AquaWall 深海圖鑑</span>
+            <span>親子水族館</span>
           </div>
         </header>
 
@@ -342,6 +351,21 @@ export const UploadPage: React.FC<UploadPageProps> = ({ onBackToWall }) => {
                       </button>
                     ))}
                   </div>
+
+                  {chromaMode === 'auto-white' && (
+                    <button
+                      type="button"
+                      onClick={() => setAutoColorize((v) => !v)}
+                      className={`flex w-full items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-bold transition cursor-pointer ${
+                        autoColorize
+                          ? 'border-amber-300 bg-amber-100 text-amber-800'
+                          : 'border-slate-200 bg-white text-slate-600'
+                      }`}
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      {autoColorize ? '已開啟「自動補色潤飾」（保護線稿不變透明）' : '開啟「自動補色潤飾」'}
+                    </button>
+                  )}
 
                   {chromaMode !== 'original' && (
                     <>

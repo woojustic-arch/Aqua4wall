@@ -52,8 +52,10 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${env.GEMINI_API_KEY}`;
 
     const prompt =
-      'Extract only the hand-drawn sea creature or animal from this photo. ' +
-      'Preserve the child-friendly hand-drawn colors, outlines, and cute details exactly. ' +
+      'Extract and lovingly illustrate the hand-drawn sea creature or animal from this photo so it looks adorable, clear, and vibrant inside a pixel-style aquarium. ' +
+      'Keep the original silhouette, personality, eyes, and cute features recognizable. ' +
+      'IMPORTANT: If the drawing is mostly black/pencil outlines, uncolored, or has empty white space inside the body, tastefully FILL the interior with harmonious, cheerful, child-friendly colors (soft ocean/tropical gradients, cute rosy cheeks, gentle belly shading, and bright highlights) and clean up wobbly smudges so it looks charming and never turns hollow or invisible. ' +
+      'Keep dark outer outlines crisp and clear. ' +
       'Remove all paper texture, shadows, table surface, hands, and background clutter completely. ' +
       'Place the isolated creature centered on a completely flat, solid pure neon green background (#00FF00) with no shadows or gradients.';
 

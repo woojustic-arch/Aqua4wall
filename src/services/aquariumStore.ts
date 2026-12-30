@@ -173,15 +173,37 @@ function getBroadcastChannel(): BroadcastChannel | null {
   return new BroadcastChannel(BROADCAST_CHANNEL_NAME);
 }
 
+function broadcastRemoteChange(event: {
+  type: 'added' | 'updated' | 'deleted' | 'reload';
+  creature?: Creature;
+  id?: string;
+}) {
+  if (!supabaseClient) return;
+  try {
+    const ch = supabaseClient.channel('aquawall-live-broadcast');
+    ch.subscribe((status) => {
+      if (status === 'SUBSCRIBED') {
+        ch.send({ type: 'broadcast', event: 'sync', payload: event }).finally(() => {
+          setTimeout(() => supabaseClient?.removeChannel(ch), 600);
+        });
+      }
+    });
+  } catch {
+    // ignore
+  }
+}
+
 function notifyLocalChange(event: {
   type: 'added' | 'updated' | 'deleted' | 'reload';
   creature?: Creature;
   id?: string;
 }) {
   const ch = getBroadcastChannel();
-  if (!ch) return;
-  ch.postMessage(event);
-  ch.close();
+  if (ch) {
+    ch.postMessage(event);
+    ch.close();
+  }
+  broadcastRemoteChange(event);
 }
 
 export async function fetchCreatures(randomizeShinies = false): Promise<Creature[]> {
@@ -476,8 +498,25 @@ export function subscribeToCreatures(callbacks: {
       )
       .subscribe();
 
+    // Redundant cross-device Broadcast channel (works even if Postgres replication isn't enabled!)
+    const bcast = supabaseClient
+      .channel('aquawall-live-broadcast')
+      .on('broadcast', { event: 'sync' }, (payload) => {
+        const msg = payload.payload as {
+          type: 'added' | 'updated' | 'deleted' | 'reload';
+          creature?: Creature;
+          id?: string;
+        };
+        if (msg.type === 'added' && msg.creature) callbacks.onAdd(msg.creature);
+        else if (msg.type === 'updated' && msg.creature) callbacks.onUpdate(msg.creature);
+        else if (msg.type === 'deleted' && msg.id) callbacks.onDelete(msg.id);
+        else if (msg.type === 'reload') callbacks.onReload();
+      })
+      .subscribe();
+
     cleanups.push(() => {
       supabaseClient?.removeChannel(sub);
+      supabaseClient?.removeChannel(bcast);
     });
   }
 

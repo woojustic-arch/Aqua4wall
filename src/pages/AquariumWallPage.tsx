@@ -19,6 +19,7 @@ import {
 import {
   deleteCreature,
   fetchCreatures,
+  isSupabaseConfigured,
   loadSettings,
   restoreSampleCreatures,
   saveSettings,
@@ -123,9 +124,28 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
       },
     });
 
+    // Gentle cross-device fallback polling (guarantees new phone uploads ALWAYS dive in on all screens!)
+    const pollId = isSupabaseConfigured
+      ? window.setInterval(() => {
+          fetchCreatures(false).then((remoteList) => {
+            if (!mounted) return;
+            setCreatures((prev) => {
+              const prevIds = new Set(prev.map((c) => c.id));
+              const newUploads = remoteList.filter((c) => !c.isSample && !prevIds.has(c.id));
+              if (newUploads.length > 0) {
+                setNewlyAddedId(newUploads[newUploads.length - 1].id);
+                return [...prev, ...newUploads];
+              }
+              return prev;
+            });
+          });
+        }, 10_000)
+      : null;
+
     return () => {
       mounted = false;
       unsub();
+      if (pollId) window.clearInterval(pollId);
     };
   }, []);
 
