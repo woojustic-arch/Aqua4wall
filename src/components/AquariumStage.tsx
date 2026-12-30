@@ -137,7 +137,7 @@ function initPhysics(
     ? 'dive'
     : 'side';
 
-  const dir: 1 | -1 = Math.random() > 0.5 ? 1 : -1;
+  let dir: 1 | -1 = Math.random() > 0.5 ? 1 : -1;
   const targetStartY = bounds.minY + Math.random() * (bounds.maxY - bounds.minY);
 
   let x = dir === 1 ? -12 : 112;
@@ -160,7 +160,9 @@ function initPhysics(
     x = dir === 1 ? -14 - Math.random() * 10 : 114 + Math.random() * 10;
     vx = dir * (4.5 + Math.random() * 4.5);
   } else {
-    x = -18;
+    // Inactive reserve Pokémon: park safely off-screen and invisible until rotated in!
+    x = -120;
+    dir = -1;
     enterDelay = 0;
   }
 
@@ -717,8 +719,19 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
         const el = domRef.current.get(creature.id);
         if (!st || !el) continue;
 
+        if (!st.inActivePool && (st.x < -12 || st.x > 112)) {
+          el.style.opacity = '0';
+          continue;
+        }
+
         if (st.enterDelay > 0) {
           st.enterDelay -= dt;
+          el.style.opacity = '0';
+          continue;
+        }
+
+        // Never draw creatures hanging in dry air while the tank is drained!
+        if (!st.isDragging && liveWaterPct > 42) {
           el.style.opacity = '0';
           continue;
         }
@@ -754,7 +767,7 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
           tiltDeg = Math.sin(st.phase * 5) * 10;
         } else if (st.enterMode === 'exit') {
           st.x += st.dir * 12 * dt;
-          if (st.x < -16 || st.x > 116) {
+          if (st.x < -12 || st.x > 112) {
             el.style.opacity = '0';
             continue;
           }

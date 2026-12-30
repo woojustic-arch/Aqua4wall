@@ -74,8 +74,9 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
   const { hasUpdate, reloadPage } = useVersionCheck();
   const isTankDirty = hasUpdate || previewDirty;
 
-  // Trigger dramatic 2.5s tank drain & refill on initial load!
+  // Trigger dramatic 2.5s tank drain & refill on initial load (keep creatures hidden until water fills!)
   useEffect(() => {
+    setIsTransitioning(true);
     const t = window.setTimeout(() => {
       oceanRef.current?.startTankTransition(settings.theme);
     }, 120);
