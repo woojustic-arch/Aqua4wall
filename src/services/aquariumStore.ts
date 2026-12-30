@@ -219,17 +219,15 @@ export async function fetchCreatures(randomizeShinies = false): Promise<Creature
     ? randomizePresetShiniesOnLoad(createSampleCreatures())
     : readLocalCreatures().filter((c) => c.isSample);
 
-  // Re-apply user's persisted generation switches across reloads!
+  // Re-apply user's persisted generation switches as the single source of truth for preset visibility!
   const disabledGens = new Set(loadSettings().disabledGenerations);
   const applyGenPrefs = (list: Creature[]) =>
-    disabledGens.size === 0
-      ? list
-      : list.map((c) => {
-          if (!c.isSample || !c.dexId) return c;
-          const gen =
-            c.dexId <= 151 ? 1 : c.dexId <= 251 ? 2 : c.dexId <= 386 ? 3 : c.dexId <= 493 ? 4 : c.dexId <= 649 ? 5 : c.dexId <= 721 ? 6 : c.dexId <= 809 ? 7 : c.dexId <= 905 ? 8 : 9;
-          return disabledGens.has(gen) ? { ...c, visible: false } : c;
-        });
+    list.map((c) => {
+      if (!c.isSample || !c.dexId) return c;
+      const gen =
+        c.dexId <= 151 ? 1 : c.dexId <= 251 ? 2 : c.dexId <= 386 ? 3 : c.dexId <= 493 ? 4 : c.dexId <= 649 ? 5 : c.dexId <= 721 ? 6 : c.dexId <= 809 ? 7 : c.dexId <= 905 ? 8 : 9;
+      return { ...c, visible: !disabledGens.has(gen) };
+    });
 
   if (supabaseClient) {
     try {

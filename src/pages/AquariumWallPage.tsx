@@ -233,26 +233,28 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
     await toggleCreatureVisibility(id, visible);
   };
 
-  const handleToggleAllPokemon = async (visible: boolean) => {
-    const targets = creatures.filter((c) => c.isSample);
-    setCreatures((prev) => prev.map((c) => (c.isSample ? { ...c, visible } : c)));
+  const handleToggleAllPokemon = (visible: boolean) => {
     const nextDisabled = visible ? [] : [1, 2, 3, 4, 5, 6, 7, 8, 9];
-    handleUpdateSettings({ disabledGenerations: nextDisabled });
-    await Promise.all(targets.map((c) => toggleCreatureVisibility(c.id, visible)));
+    setCreatures((prev) => prev.map((c) => (c.isSample ? { ...c, visible } : c)));
+    const nextSettings = { ...loadSettings(), disabledGenerations: nextDisabled };
+    saveSettings(nextSettings);
+    setSettings(nextSettings);
   };
 
-  const handleToggleGeneration = async (gen: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9, visible: boolean) => {
-    const targets = creatures.filter((c) => c.isSample && getPokemonGeneration(c.dexId) === gen);
+  const handleToggleGeneration = (gen: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9, visible: boolean) => {
+    // Synchronously read & write localStorage so rapid taps NEVER lose state to stale closures!
+    const live = loadSettings();
+    const currentSet = new Set(live.disabledGenerations);
+    if (visible) currentSet.delete(gen);
+    else currentSet.add(gen);
+    const nextSettings = { ...live, disabledGenerations: Array.from(currentSet) };
+    saveSettings(nextSettings);
+    setSettings(nextSettings);
     setCreatures((prev) =>
       prev.map((c) =>
         c.isSample && getPokemonGeneration(c.dexId) === gen ? { ...c, visible } : c
       )
     );
-    const currentSet = new Set(settings.disabledGenerations);
-    if (visible) currentSet.delete(gen);
-    else currentSet.add(gen);
-    handleUpdateSettings({ disabledGenerations: Array.from(currentSet) });
-    await Promise.all(targets.map((c) => toggleCreatureVisibility(c.id, visible)));
   };
 
   const handleToggleShiny = async (id: string, isShiny: boolean) => {
@@ -281,6 +283,9 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
 
   const handleRestoreSamples = () => {
     const samples = restoreSampleCreatures();
+    const nextSettings = { ...loadSettings(), disabledGenerations: [] };
+    saveSettings(nextSettings);
+    setSettings(nextSettings);
     setCreatures(samples);
   };
 
