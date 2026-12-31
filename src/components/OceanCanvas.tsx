@@ -1225,62 +1225,89 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
             ctx.save();
             ctx.translate(cx, cy);
             ctx.scale(scale, scale);
-            ctx.lineCap = 'round';
-            ctx.lineJoin = 'round';
-            const traceBranches = () => {
-              ctx.beginPath();
-              ctx.moveTo(0, 0);
-              ctx.lineTo(0, -52);
-              ctx.moveTo(0, -24);
-              ctx.quadraticCurveTo(-24, -40, -34, -74);
-              ctx.moveTo(-18, -44);
-              ctx.lineTo(-10, -78);
-              ctx.moveTo(0, -34);
-              ctx.quadraticCurveTo(22, -52, 34, -84);
-              ctx.moveTo(16, -54);
-              ctx.lineTo(6, -90);
-            };
-            // Grounded ambient occlusion shadow under coral base
-            ctx.fillStyle = 'rgba(2, 18, 32, 0.34)';
+            // Soft grounded occlusion mound under coral
+            ctx.fillStyle = 'rgba(4, 20, 32, 0.36)';
             ctx.beginPath();
-            ctx.ellipse(0, 3, 24, 7, 0, 0, Math.PI * 2);
+            ctx.ellipse(0, 4, 30, 9, 0, 0, Math.PI * 2);
             ctx.fill();
-            // Dark back-edge depth pass
-            ctx.strokeStyle = 'rgba(6, 20, 34, 0.35)';
-            ctx.lineWidth = 13;
-            traceBranches();
-            ctx.stroke();
-            // Painterly body pass
-            ctx.strokeStyle = col;
-            ctx.lineWidth = 10;
-            traceBranches();
-            ctx.stroke();
-            // Sunlit upper-left rim highlight for semi-realistic illustration depth
-            ctx.translate(-1.5, -1.5);
-            ctx.strokeStyle = 'rgba(255, 248, 232, 0.32)';
-            ctx.lineWidth = 3.2;
-            traceBranches();
-            ctx.stroke();
+
+            // Organic tapered staghorn lobes (non-geometric curved silhouettes)
+            const drawLobe = (x0: number, y0: number, cpx: number, cpy: number, x1: number, y1: number, wBase: number, wTip: number) => {
+              const ang = Math.atan2(y1 - cpy, x1 - cpx);
+              const nx = -Math.sin(ang);
+              const ny = Math.cos(ang);
+              const grad = ctx.createLinearGradient(x0, y0, x1, y1);
+              grad.addColorStop(0, 'rgba(10, 26, 38, 0.62)');
+              grad.addColorStop(0.45, col);
+              grad.addColorStop(1, 'rgba(255, 236, 224, 0.72)');
+              ctx.fillStyle = grad;
+              ctx.beginPath();
+              ctx.moveTo(x0 - wBase * 0.5, y0);
+              ctx.quadraticCurveTo(cpx - wBase * 0.38, cpy, x1 + nx * wTip, y1 + ny * wTip);
+              ctx.quadraticCurveTo(x1 + Math.cos(ang) * wTip * 1.4, y1 + Math.sin(ang) * wTip * 1.4, x1 - nx * wTip, y1 - ny * wTip);
+              ctx.quadraticCurveTo(cpx + wBase * 0.44, cpy, x0 + wBase * 0.5, y0);
+              ctx.closePath();
+              ctx.fill();
+            };
+
+            drawLobe(-4, 2, -26, -34, -36, -68, 16, 4.5);
+            drawLobe(-12, -22, -24, -48, -14, -78, 11, 3.8);
+            drawLobe(0, 2, -4, -32, 2, -74, 18, 5);
+            drawLobe(4, 2, 24, -36, 36, -78, 16, 4.6);
+            drawLobe(14, -30, 24, -56, 12, -88, 10, 3.5);
+            drawLobe(-6, -12, -42, -22, -46, -46, 11, 3.2);
+            drawLobe(8, -16, 42, -26, 44, -52, 11, 3.2);
+
+            // Subtle polyp texture speckles for painted natural finish
+            ctx.fillStyle = 'rgba(255, 248, 240, 0.28)';
+            const dots: Array<[number, number, number]> = [
+              [-28, -54, 1.8], [-18, -62, 1.5], [2, -56, 2], [22, -60, 1.7],
+              [14, -74, 1.4], [-38, -36, 1.5], [34, -40, 1.6], [-4, -36, 1.8],
+            ];
+            for (const [dx, dy, dr] of dots) {
+              ctx.beginPath();
+              ctx.arc(dx, dy, dr, 0, Math.PI * 2);
+              ctx.fill();
+            }
             ctx.restore();
           };
 
           const drawSeaGrassCluster = (x: number, count: number, hMax: number, col: string, speed: number) => {
             ctx.save();
             for (let i = 0; i < count; i++) {
-              const bx = x + (i - count / 2) * 14 + pFgX * 0.45;
-              const h = hMax * (0.62 + ((i * 37) % 10) * 0.04);
-              const sway = Math.sin(t * speed + i * 0.85) * (18 + (i % 3) * 8);
-              const g = ctx.createLinearGradient(bx, baseRockY, bx + sway, baseRockY - h);
-              g.addColorStop(0, 'rgba(6, 32, 38, 0.86)');
-              g.addColorStop(0.55, col);
-              g.addColorStop(1, 'rgba(167, 243, 208, 0.58)');
+              const bx = x + (i - count / 2) * 15 + pFgX * 0.45;
+              const h = hMax * (0.58 + ((i * 37) % 10) * 0.045);
+              const wBase = 7 + (i % 3) * 2.5;
+              const sway1 = Math.sin(t * speed + i * 0.85) * (12 + (i % 3) * 5);
+              const sway2 = Math.sin(t * speed + i * 0.85 + 0.9) * (20 + (i % 3) * 8);
+              const g = ctx.createLinearGradient(bx, baseRockY, bx + sway2, baseRockY - h);
+              g.addColorStop(0, 'rgba(6, 28, 34, 0.88)');
+              g.addColorStop(0.48, col);
+              g.addColorStop(1, 'rgba(180, 245, 214, 0.52)');
               ctx.fillStyle = g;
+              // Organic ruffled kelp ribbon with natural S-curve wave
               ctx.beginPath();
-              ctx.moveTo(bx - 5, baseRockY);
-              ctx.quadraticCurveTo(bx + sway * 0.45, baseRockY - h * 0.55, bx + sway, baseRockY - h);
-              ctx.quadraticCurveTo(bx + sway * 0.45 + 7, baseRockY - h * 0.5, bx + 5, baseRockY);
+              ctx.moveTo(bx - wBase, baseRockY);
+              ctx.bezierCurveTo(
+                bx - wBase * 0.9 + sway1, baseRockY - h * 0.34,
+                bx + wBase * 0.2 + sway2 * 0.65, baseRockY - h * 0.68,
+                bx + sway2, baseRockY - h
+              );
+              ctx.bezierCurveTo(
+                bx + wBase * 1.1 + sway2 * 0.72, baseRockY - h * 0.64,
+                bx + wBase * 0.8 + sway1, baseRockY - h * 0.3,
+                bx + wBase, baseRockY
+              );
               ctx.closePath();
               ctx.fill();
+
+              // Delicate central vein highlight
+              ctx.strokeStyle = 'rgba(209, 250, 229, 0.22)';
+              ctx.lineWidth = 1.1;
+              ctx.beginPath();
+              ctx.moveTo(bx, baseRockY);
+              ctx.quadraticCurveTo(bx + sway1, baseRockY - h * 0.5, bx + sway2, baseRockY - h * 0.95);
+              ctx.stroke();
             }
             ctx.restore();
           };

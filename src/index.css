@@ -308,15 +308,31 @@
   animation: aqua-kyogre-pass 78s linear infinite;
 }
 
-/* Kyogre's piercing eye glows subtly as it crosses the deep trench */
+/* Kyogre's eye stays OFF while entering, then softly breathes ONLY near the center of the screen! */
 @keyframes aqua-kyogre-eye {
-  0%, 58%, 92%, 100% {
+  0%, 64%, 88%, 100% {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(0.75);
+    transform: translate(-50%, -50%) scale(0.7);
   }
-  68%, 82% {
+  69% {
     opacity: 0.92;
-    transform: translate(-50%, -50%) scale(1.18);
+    transform: translate(-50%, -50%) scale(1.16);
+  }
+  73% {
+    opacity: 0.28;
+    transform: translate(-50%, -50%) scale(0.88);
+  }
+  77% {
+    opacity: 0.96;
+    transform: translate(-50%, -50%) scale(1.22);
+  }
+  81% {
+    opacity: 0.32;
+    transform: translate(-50%, -50%) scale(0.9);
+  }
+  84% {
+    opacity: 0.85;
+    transform: translate(-50%, -50%) scale(1.12);
   }
 }
 
@@ -324,25 +340,39 @@
   animation: aqua-kyogre-eye 78s ease-in-out infinite;
 }
 
-/* Mysterious Groudon / Heatran silhouette emerging far along the volcanic seabed periodically */
+/* Towering Groudon / Heatran wading along the distant volcanic horizon with subtle heavy footsteps! */
 @keyframes aqua-volcano-titan-pass {
-  0%, 54% {
-    transform: translate3d(-38vw, 6px, 0);
+  0%, 48% {
+    transform: translate3d(-48vw, 6px, 0);
     opacity: 0;
   }
-  60% {
-    opacity: 0.62;
+  54% {
+    opacity: 1;
   }
-  74% {
-    transform: translate3d(38vw, 0px, 0);
-    opacity: 0.68;
+  60% {
+    transform: translate3d(-12vw, -4px, 0);
+  }
+  64% {
+    transform: translate3d(2vw, 3px, 0);
+  }
+  68% {
+    transform: translate3d(14vw, -3px, 0);
+  }
+  72% {
+    transform: translate3d(26vw, 4px, 0);
+  }
+  76% {
+    transform: translate3d(38vw, -3px, 0);
+  }
+  80% {
+    transform: translate3d(52vw, 3px, 0);
   }
   88% {
-    transform: translate3d(98vw, 4px, 0);
-    opacity: 0.44;
+    transform: translate3d(88vw, -2px, 0);
+    opacity: 1;
   }
-  95%, 100% {
-    transform: translate3d(120vw, 8px, 0);
+  96%, 100% {
+    transform: translate3d(122vw, 6px, 0);
     opacity: 0;
   }
 }
