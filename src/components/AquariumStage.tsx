@@ -166,10 +166,10 @@ function initPhysics(
     enterDelay = isNewArrival ? 0 : 0.25 + staggerIndex * 0.35 + Math.random() * 0.8;
     diving = true;
   } else if (enterMode === 'side') {
-    // Organic scattered entry on initial load / refresh (no marching platoon!)
-    enterDelay = Math.min(6.0, 0.2 + staggerIndex * (0.22 + Math.random() * 0.35) + Math.random() * 0.6);
-    x = dir === 1 ? -14 - Math.random() * 10 : 114 + Math.random() * 10;
-    vx = dir * (4.5 + Math.random() * 4.5);
+    // Scatter quickly within 2 seconds so the tank never feels empty after load/refill
+    enterDelay = Math.min(1.65, 0.08 + staggerIndex * 0.14 + Math.random() * 0.25);
+    x = dir === 1 ? -10 - Math.random() * 6 : 110 + Math.random() * 6;
+    vx = dir * (9 + Math.random() * 4.5);
   } else {
     // Inactive reserve Pokémon: park safely off-screen and invisible until rotated in!
     x = -120;
@@ -432,7 +432,7 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
       } else if (isActive && !existing.inActivePool) {
         existing.inActivePool = true;
         existing.enterMode = 'side';
-        existing.enterDelay = Math.min(5.0, 0.2 + stagger++ * (0.28 + Math.random() * 0.35) + Math.random() * 0.5);
+        existing.enterDelay = Math.min(1.5, 0.08 + stagger++ * 0.16 + Math.random() * 0.2);
         existing.diving = false;
         existing.wasAboveWater = false;
         existing.dir = Math.random() > 0.5 ? 1 : -1;
@@ -471,7 +471,7 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
     activeEntries.forEach(({ c, st }) => {
       const bounds = getZoneBounds(c.movementMode);
       cumDelay += 0.18 + Math.random() * 0.55;
-      st.enterDelay = Math.min(5.2, cumDelay);
+      st.enterDelay = Math.min(1.75, cumDelay * 0.32);
       st.enterMode = 'side';
       st.diving = false;
       st.wasAboveWater = false;
@@ -546,22 +546,22 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
     const relX = ((clientX - rect.left) / rect.width) * 100;
     const relY = Math.min(WATERLINE_PCT - 2, Math.max(4, ((clientY - rect.top) / rect.height) * 100));
 
-    const count = Math.random() > 0.45 ? 2 : 1;
+    const count = 3;
     const items: BerryItem[] = Array.from({ length: count }, (_, i) => {
       const berry = POKEMON_BERRIES[Math.floor(Math.random() * POKEMON_BERRIES.length)];
       return {
         id: `berry-${Date.now()}-${i}-${Math.random()}`,
         berry,
-        x: Math.max(8, Math.min(92, relX + (i === 0 ? -2.5 : 3.5))),
-        y: relY - i * 2.5,
-        vy: 11 + Math.random() * 4,
+        x: Math.max(6, Math.min(94, relX + (i - 1) * 2.6)),
+        y: relY - i * 1.4,
+        vy: 6.5 + Math.random() * 2.2,
         phase: Math.random() * Math.PI * 2,
         restTimer: 5.0,
         eaten: false,
       };
     });
 
-    berriesRef.current = [...berriesRef.current.slice(-12), ...items];
+    berriesRef.current = [...berriesRef.current.slice(-15), ...items];
     setBerries([...berriesRef.current]);
     aquaAudio.playFoodDrop();
   }, []);
@@ -833,8 +833,8 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
             b.vy = 5.5;
           }
         } else if (b.y < 89) {
-          b.y += 5.4 * dt;
-          b.x += Math.sin(b.phase) * 1.4 * dt;
+          b.y += 3.4 * dt;
+          b.x += Math.sin(b.phase) * 1.1 * dt;
         } else {
           b.y = 89;
           b.restTimer -= dt;
@@ -980,16 +980,41 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
                 st.y = Math.max(liveWaterPct + 3, Math.min(90, st.y));
               }
               tiltDeg = Math.max(-18, Math.min(18, (dy / len) * 20));
-              if (bestDist < 5.0 && stageRect) {
+              const isBottomDweller =
+                creature.movementMode === 'bottom_crawler' ||
+                creature.movementMode === 'starfish';
+              const eatRadius = isBottomDweller ? 12.0 : 6.0;
+              if (bestDist < eatRadius && stageRect) {
                 nearest.eaten = true;
                 berriesRef.current = berriesRef.current.filter((b) => !b.eaten);
                 setBerries([...berriesRef.current]);
                 st.berriesEaten += 1;
+                const px = (st.x / 100) * stageRect.width;
+                const py = (st.y / 100) * stageRect.height;
                 if (st.berriesEaten >= 2) {
                   st.fullUntil = wallNow + 22_000;
+                  // Spawn floating ❤️ heart and gently swim away satisfied!
+                  const heart = document.createElement('div');
+                  heart.textContent = '❤️';
+                  heart.style.position = 'absolute';
+                  heart.style.left = `${px}px`;
+                  heart.style.top = `${py - 28}px`;
+                  heart.style.fontSize = '20px';
+                  heart.style.pointerEvents = 'none';
+                  heart.style.zIndex = '40';
+                  heart.style.transform = 'translate(-50%, -50%) scale(0.9)';
+                  heart.style.transition = 'transform 1.1s ease-out, opacity 1.1s ease-out';
+                  stageRef.current?.appendChild(heart);
+                  requestAnimationFrame(() => {
+                    heart.style.transform = 'translate(-50%, -140%) scale(1.25)';
+                    heart.style.opacity = '0';
+                  });
+                  window.setTimeout(() => heart.remove(), 1150);
+                  st.dir = (st.x < 50 ? 1 : -1) as 1 | -1;
+                  st.vx = st.dir * 10;
                 }
                 st.labelTimer = 2.2;
-                spawnBurstAtPx((st.x / 100) * stageRect.width, (st.y / 100) * stageRect.height, 5);
+                spawnBurstAtPx(px, py, 5);
                 aquaAudio.playEatFood();
               }
             }
@@ -1645,10 +1670,15 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
                 </div>
                 <button
                   type="button"
+                  aria-label="關閉圖鑑卡"
+                  onPointerDown={(e) => {
+                    e.stopPropagation();
+                    setSelectedCreature(null);
+                  }}
                   onClick={() => setSelectedCreature(null)}
-                  className="rounded-full p-1 text-white/60 hover:bg-white/15 hover:text-white cursor-pointer"
+                  className="-mr-2 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white/70 transition hover:bg-white/15 hover:text-white cursor-pointer"
                 >
-                  <X className="h-4 w-4" />
+                  <X className="h-5 w-5" />
                 </button>
               </div>
 

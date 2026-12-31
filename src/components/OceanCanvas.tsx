@@ -425,12 +425,12 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
         };
       },
       spawnBubble(xPct: number, yPct: number, count = 1, sizeScale = 1) {
-        if (bubblesRef.current.length > 90) return;
+        if (bubblesRef.current.length > 42) return;
         for (let i = 0; i < count; i++) {
           bubblesRef.current.push({
             x: xPct / 100 + (Math.random() - 0.5) * 0.012,
             y: yPct / 100 + (Math.random() - 0.5) * 0.01,
-            r: (2.2 + Math.random() * 3.8) * sizeScale,
+            r: (1.4 + Math.random() * 2.4) * sizeScale,
             speed: 0.055 + Math.random() * 0.045,
             swayAmp: 0.004 + Math.random() * 0.005,
             swayPhase: Math.random() * Math.PI * 2,
@@ -495,8 +495,8 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
       let shootingStar: { x: number; y: number; vx: number; vy: number; age: number; maxAge: number } | null = null;
       let nextStarIn = 5 + Math.random() * 10;
 
-      // Foreground giant ambient soft bubbles only (creature bubbles come from AquariumStage!)
-      const giantBubbles: Bubble[] = Array.from({ length: 5 }, () => ({
+      // Reduced ambient foreground bubbles so they stay subtle & never distract from fish!
+      const giantBubbles: Bubble[] = Array.from({ length: 3 }, () => ({
         x: Math.random(),
         y: WATERLINE_RATIO + Math.random() * (1 - WATERLINE_RATIO),
         r: 16 + Math.random() * 16,
@@ -1186,15 +1186,14 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
         smoothPx += (parallaxRef.current.x + driftX - smoothPx) * Math.min(1, dt * 2.5);
         smoothPy += (parallaxRef.current.y - smoothPy) * Math.min(1, dt * 2.5);
 
-        const maxShift = Math.min(28, width * 0.02);
-        const pSkyX = -smoothPx * maxShift * 0.05;
-        const pSkyY = -smoothPy * maxShift * 0.03;
-        const pFarX = -smoothPx * maxShift * 0.15;
-        const pFarY = -smoothPy * maxShift * 0.08;
-        const pMidX = -smoothPx * maxShift * 0.3;
-        const pMidY = -smoothPy * maxShift * 0.14;
-        const pFgX = -smoothPx * maxShift * 0.6;
-        const pFgY = -smoothPy * maxShift * 0.25;
+        const pSkyX = -smoothPx * 4;
+        const pSkyY = -smoothPy * 2;
+        const pFarX = -smoothPx * 4;
+        const pFarY = -smoothPy * 2;
+        const pMidX = -smoothPx * 10;
+        const pMidY = -smoothPy * 5;
+        const pFgX = -smoothPx * 18;
+        const pFgY = -smoothPy * 8;
 
         if (foregroundOnly) {
           ctx.clearRect(0, 0, width, height);
@@ -1741,10 +1740,10 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
           const sy = Math.min(waterY - 12, skyHeight * lerp(0.36, 0.8, ws)) + pSkyY;
           const haloR = lerp(120, 175, ws);
           const sunGlow = ctx.createRadialGradient(orbX, sy, 4, orbX, sy, haloR);
-          sunGlow.addColorStop(0, mix3([255, 252, 238], [255, 224, 150], [255, 255, 255], wd, ws, 0, (wd + ws) * 0.96));
-          sunGlow.addColorStop(0.22, mix3([254, 240, 138], [251, 146, 60], [255, 255, 255], wd, ws, 0, (wd + ws) * 0.58));
-          sunGlow.addColorStop(0.55, mix3([186, 230, 253], [244, 63, 94], [0, 0, 0], wd, ws, 0, wd * 0.16 + ws * 0.28));
-          sunGlow.addColorStop(1, 'rgba(254,240,138,0)');
+          sunGlow.addColorStop(0, mix3([255, 250, 232], [255, 224, 150], [255, 255, 255], wd, ws, 0, (wd + ws) * 0.96));
+          sunGlow.addColorStop(0.24, mix3([254, 232, 168], [251, 160, 82], [255, 255, 255], wd, ws, 0, (wd + ws) * 0.56));
+          sunGlow.addColorStop(0.58, mix3([253, 214, 156], [244, 114, 96], [0, 0, 0], wd, ws, 0, wd * 0.18 + ws * 0.28));
+          sunGlow.addColorStop(1, 'rgba(255,220,150,0)');
           ctx.fillStyle = sunGlow;
           ctx.beginPath();
           ctx.arc(orbX, sy, haloR, 0, Math.PI * 2);
@@ -2205,59 +2204,59 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
           }
         }
 
-        // Soft Feathered ±2° God Rays (6s breathing cycle, Night = 20% of Day cool moonlight)
+        // Soft Feathered ±2° God Rays (vertical fade + warm gold/pale blue tint, no harsh trapezoids!)
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
-        const breath6s = 0.65 + 0.35 * Math.sin((t * Math.PI * 2) / 6);
-        const dayRayStrength = 0.24;
+        const breath6s = 0.68 + 0.32 * Math.sin((t * Math.PI * 2) / 6);
+        const dayRayStrength = 0.18;
         const nightRayStrength = dayRayStrength * 0.2;
-        const rayAlpha = (wd * dayRayStrength + ws * 0.26 + wn * nightRayStrength) * breath6s * fullness;
+        const rayAlpha = (wd * dayRayStrength + ws * 0.2 + wn * nightRayStrength) * breath6s * fullness;
 
         for (let i = 0; i < 6; i++) {
           const rx = width * (0.09 + i * 0.165) + pMidX;
-          const rw = 82 + (i % 3) * 44;
-          const swayRad = ((Math.sin(t * 0.55 + i * 1.1) * 2) * Math.PI) / 180;
+          const rw = 76 + (i % 3) * 40;
+          const rayH = height * 0.72;
+          const swayRad = ((Math.sin(t * 0.5 + i * 1.1) * 2) * Math.PI) / 180;
 
           ctx.save();
-          ctx.translate(rx, waterY - 12);
+          ctx.translate(rx, waterY - 8);
           ctx.rotate(swayRad);
 
-          const hGrad = ctx.createLinearGradient(-rw, 0, rw, 0);
-          const colStr = mix3([255, 255, 255], [255, 210, 130], [226, 238, 255], wd, ws, wn, rayAlpha);
-          hGrad.addColorStop(0, 'rgba(255,255,255,0)');
-          hGrad.addColorStop(0.28, colStr);
-          hGrad.addColorStop(0.5, colStr);
-          hGrad.addColorStop(0.72, colStr);
-          hGrad.addColorStop(1, 'rgba(255,255,255,0)');
+          const vGrad = ctx.createLinearGradient(0, 0, 0, rayH);
+          const topCol = mix3([255, 248, 224], [255, 214, 150], [210, 230, 255], wd, ws, wn, rayAlpha);
+          const midCol = mix3([214, 246, 255], [255, 198, 134], [190, 218, 252], wd, ws, wn, rayAlpha * 0.42);
+          vGrad.addColorStop(0, topCol);
+          vGrad.addColorStop(0.55, midCol);
+          vGrad.addColorStop(1, 'rgba(255,255,255,0)');
 
-          ctx.fillStyle = hGrad;
+          ctx.fillStyle = vGrad;
           ctx.beginPath();
-          ctx.moveTo(-rw * 0.55, 0);
-          ctx.lineTo(rw * 0.55, 0);
-          ctx.lineTo(rw * 1.65 + 40, height * 0.88);
-          ctx.lineTo(-rw * 1.15 + 20, height * 0.88);
+          ctx.moveTo(-rw * 0.5, 0);
+          ctx.lineTo(rw * 0.5, 0);
+          ctx.lineTo(rw * 1.45 + 32, rayH);
+          ctx.lineTo(-rw * 0.95 + 16, rayH);
           ctx.closePath();
           ctx.fill();
           ctx.restore();
         }
 
-        // Dynamic Cellular Caustics bright webbing patches drifting across seabed
-        const cAlpha = (wd * 0.22 + ws * 0.18 + wn * 0.06) * breath6s * fullness;
+        // Dynamic Cellular Caustics shimmering strictly along the SEABED & lower reef (no floating mid-water rings!)
+        const cAlpha = (wd * 0.18 + ws * 0.14 + wn * 0.05) * breath6s * fullness;
         for (const cp of causticPatches) {
-          const px = ((cp.cx + Math.sin(t * cp.speed * 0.6 + cp.phase) * 0.045) % 1) * width + pMidX;
-          const py = (cp.cy + Math.cos(t * cp.speed * 0.5 + cp.phase) * 0.025) * height + pMidY;
-          const pulse = 0.55 + 0.45 * Math.sin(t * cp.speed * 1.4 + cp.phase);
-          const rx = cp.rx * width * (0.85 + pulse * 0.3);
-          const ry = cp.ry * height * (0.85 + pulse * 0.3);
+          const px = ((cp.cx + Math.sin(t * cp.speed * 0.48 + cp.phase) * 0.04) % 1) * width + pMidX;
+          const baseBandY = 0.78 + (cp.cy % 0.18);
+          const py = (baseBandY + Math.cos(t * cp.speed * 0.4 + cp.phase) * 0.015) * height + pMidY * 0.4;
+          const pulse = 0.58 + 0.42 * Math.sin(t * cp.speed * 1.2 + cp.phase);
+          const rx = cp.rx * width * (0.7 + pulse * 0.25);
+          const ry = Math.max(8, cp.ry * height * 0.42 * (0.75 + pulse * 0.25));
 
           ctx.save();
           ctx.translate(px, py);
           ctx.scale(1, ry / Math.max(1, rx));
-          const cg = ctx.createRadialGradient(0, 0, rx * 0.05, 0, 0, rx);
-          const cCol = mix3([236, 254, 255], [254, 226, 170], [210, 234, 255], wd, ws, wn, cAlpha * pulse);
-          cg.addColorStop(0, 'rgba(255,255,255,0)');
-          cg.addColorStop(0.55, cCol);
-          cg.addColorStop(0.82, cCol);
+          const cg = ctx.createRadialGradient(0, 0, rx * 0.08, 0, 0, rx);
+          const cCol = mix3([232, 252, 255], [254, 224, 168], [202, 228, 255], wd, ws, wn, cAlpha * pulse);
+          cg.addColorStop(0, cCol);
+          cg.addColorStop(0.65, 'rgba(255,255,255,0)');
           cg.addColorStop(1, 'rgba(255,255,255,0)');
           ctx.fillStyle = cg;
           ctx.beginPath();

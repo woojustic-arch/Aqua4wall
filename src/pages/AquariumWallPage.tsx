@@ -198,7 +198,7 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
     if (idleTimerRef.current) window.clearTimeout(idleTimerRef.current);
     idleTimerRef.current = window.setTimeout(() => {
       setUiVisible(false);
-    }, 5000);
+    }, 6000);
   }, []);
 
   useEffect(() => {
@@ -892,12 +892,12 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
           const spMeta = WATER_SPOUTER_CONFIG[spouterDex] ?? WATER_SPOUTER_CONFIG[7];
           return (
             <>
-              {/* Iconic Move Speech Bubble (rendered OUTSIDE clip & below iOS Dynamic Island safe area!) */}
+              {/* Iconic Move Speech Bubble placed BELOW the spouter Pokémon so it never covers the sprite! */}
               <div
-                className={`pointer-events-none fixed right-3 sm:right-[164px] z-[40] rounded-2xl border-2 border-sky-300 bg-slate-950/88 px-3 py-1.5 text-xs font-black text-white shadow-xl backdrop-blur-md transition-all duration-300 ${
+                className={`pointer-events-none fixed right-3 z-[40] rounded-2xl border-2 border-sky-300/90 bg-slate-950/88 px-3 py-1.5 text-xs font-black text-white shadow-xl backdrop-blur-md transition-all duration-300 ${
                   spouterVisible ? 'translate-y-0 opacity-100 scale-100' : '-translate-y-2 opacity-0 scale-90'
                 }`}
-                style={{ top: 'calc(env(safe-area-inset-top, 0px) + 58px)' }}
+                style={{ top: 'calc(17.5% + 10px)' }}
               >
                 <span className="text-amber-300">{spMeta.name}</span> 使出「
                 <span className="text-sky-300">{spMeta.move}</span>」！
