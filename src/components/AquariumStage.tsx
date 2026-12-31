@@ -791,6 +791,12 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
   useEffect(() => {
     let rafId = 0;
     let lastTime = performance.now();
+    // Cache stage rect via ResizeObserver so rAF NEVER forces synchronous layout reflow!
+    let cachedRect: DOMRectReadOnly | null = stageRef.current?.getBoundingClientRect() ?? null;
+    const ro = new ResizeObserver((entries) => {
+      if (entries[0]) cachedRect = entries[0].contentRect;
+    });
+    if (stageRef.current) ro.observe(stageRef.current);
 
     const step = (now: number) => {
       // Pause physics & DOM updates while tab/app is hidden in background!
@@ -799,7 +805,8 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
         rafId = requestAnimationFrame(step);
         return;
       }
-      if (powerSaveRef.current && now - lastTime < 32) {
+      // Always lock to 30fps globally to keep phones cool & battery-friendly!
+      if (now - lastTime < 32) {
         rafId = requestAnimationFrame(step);
         return;
       }
@@ -808,7 +815,7 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
 
       const list = creaturesRef.current;
       const stageUiVisible = uiVisibleRef.current;
-      const stageRect = stageRef.current?.getBoundingClientRect();
+      const stageRect = cachedRect;
       const maxShift = stageRect ? Math.min(30, stageRect.width * 0.022) : 20;
       const curPx = parallaxRef.current.x;
       const curPy = parallaxRef.current.y;
@@ -1354,6 +1361,7 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
         if (labelEl) {
           const shouldShow = st.isDragging || st.labelTimer > 0 || (stageUiVisible && st.startleTimer > 0);
           labelEl.style.opacity = shouldShow ? '1' : '0';
+          labelEl.style.visibility = shouldShow ? 'visible' : 'hidden';
           labelEl.style.transform = shouldShow
             ? 'translate(-50%, -4px) scale(1)'
             : 'translate(-50%, 6px) scale(0.9)';
@@ -1373,7 +1381,10 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
     };
 
     rafId = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(rafId);
+    return () => {
+      cancelAnimationFrame(rafId);
+      ro.disconnect();
+    };
   }, [onTriggerSplash, onSpawnBubble, parallaxRef, spawnBurstAtPx, selectedCreature, findGameActive, waterLevelPctRef]);
 
   const selectedGrowth = selectedCreature ? getGrowthProgress(selectedCreature) : null;
@@ -1453,8 +1464,8 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
                       }}
                       className={`aqua-pixelated max-h-full max-w-full object-contain ${
                         creature.isShiny
-                          ? 'drop-shadow-[0_0_12px_rgba(250,204,21,0.95)]'
-                          : 'drop-shadow-[0_8px_12px_rgba(2,18,40,0.45)]'
+                          ? 'drop-shadow-[0_0_8px_rgba(250,204,21,0.85)]'
+                          : ''
                       }`}
                     />
                   </div>
@@ -1476,8 +1487,8 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
                       if (node) labelRef.current.set(creature.id, node);
                       else labelRef.current.delete(creature.id);
                     }}
-                    className="pointer-events-none absolute -top-7 left-1/2 z-30 whitespace-nowrap rounded-full border border-white/45 bg-slate-950/80 px-2.5 py-0.5 text-[11px] font-bold text-white shadow-lg backdrop-blur-md transition-all duration-200"
-                    style={{ opacity: 0 }}
+                    className="pointer-events-none absolute -top-7 left-1/2 z-30 whitespace-nowrap rounded-full border border-white/45 bg-slate-950/88 px-2.5 py-0.5 text-[11px] font-bold text-white shadow-lg transition-opacity duration-200"
+                    style={{ opacity: 0, visibility: 'hidden' }}
                   >
                     <span
                       className="mr-1 inline-block h-2 w-2 rounded-full"

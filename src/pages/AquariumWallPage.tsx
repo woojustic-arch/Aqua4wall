@@ -843,7 +843,7 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
                 className="aqua-pixelated w-full h-auto"
                 style={{
                   filter:
-                    'brightness(0.2) saturate(0.85) blur(1.6px) drop-shadow(0 0 24px rgba(14, 165, 233, 0.35))',
+                    'brightness(0.22) saturate(0.75) drop-shadow(0 0 18px rgba(14, 165, 233, 0.28))',
                 }}
               />
               {/* Softly glowing breathing eye locked pixel-accurately to 382.gif (36.4%, 63.2%) */}

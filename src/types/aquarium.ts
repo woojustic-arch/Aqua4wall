@@ -402,8 +402,8 @@ export const DEFAULT_SETTINGS: AquariumSettings = {
   showCreatures: true,
   maxVisibleCreatures: 14,
   floatingPropCount: 6,
-  powerSaveMode: false,
-  disabledGenerations: [],
+  powerSaveMode: true,
+  disabledGenerations: [2, 3, 4, 5, 6, 7, 8, 9],
 };
 
 export function resolveTimeOfDay(mode: TimeMode): TimeOfDay {

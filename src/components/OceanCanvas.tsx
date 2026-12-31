@@ -516,7 +516,7 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
         phase: Math.random() * Math.PI * 2,
       }));
 
-      const causticPatches: CausticPatch[] = Array.from({ length: 22 }, (_, i) => ({
+      const causticPatches: CausticPatch[] = Array.from({ length: 10 }, (_, i) => ({
         cx: ((i % 7) + 0.5) / 7 + (Math.random() - 0.5) * 0.08,
         cy: 0.68 + Math.floor(i / 7) * 0.1 + (Math.random() - 0.5) * 0.05,
         rx: 0.065 + Math.random() * 0.05,
@@ -1084,7 +1084,8 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
           rafId = requestAnimationFrame(render);
           return;
         }
-        if (powerSaveRef.current && now - last < 32) {
+        // Always lock Canvas loops to 30fps globally to prevent mobile overheating!
+        if (now - last < 32) {
           rafId = requestAnimationFrame(render);
           return;
         }

@@ -158,10 +158,13 @@ export function loadSettings(): AquariumSettings {
       showCreatures: parsed.showCreatures ?? DEFAULT_SETTINGS.showCreatures,
       maxVisibleCreatures: maxVisible,
       floatingPropCount,
-      powerSaveMode: Boolean(parsed.powerSaveMode),
+      powerSaveMode:
+        typeof parsed.powerSaveMode === 'boolean'
+          ? parsed.powerSaveMode
+          : DEFAULT_SETTINGS.powerSaveMode,
       disabledGenerations: Array.isArray(parsed.disabledGenerations)
         ? parsed.disabledGenerations.filter((n): n is number => typeof n === 'number')
-        : [],
+        : [...DEFAULT_SETTINGS.disabledGenerations],
     };
   } catch {
     return { ...DEFAULT_SETTINGS };
