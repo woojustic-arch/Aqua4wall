@@ -1222,13 +1222,13 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
                 break;
               }
               case 'glass_cleaner': {
-                // 海地鼠 / 沙地探頭型: strictly anchored on seabed floor, gently bobbing/swaying in place!
+                // 海地鼠 / 沙地探頭型: bottom strictly fixed in the seabed sand, upper body gently floats/sways!
                 if (st.enterMode === 'side') {
                   st.x = 12 + Math.random() * 76;
                   st.enterMode = 'none';
                 }
-                st.y = 88.6 + Math.sin(st.phase * 1.1) * 0.9;
-                tiltDeg = Math.sin(st.phase * 0.9) * 5.2;
+                st.y = 91.5;
+                tiltDeg = Math.sin(st.phase * 1.15) * 6.8;
                 break;
               }
             }
@@ -1282,9 +1282,18 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
         const flipX = st.dir * facingSign;
 
         if (!st.isDragging) {
+          const isRooted =
+            creature.movementMode === 'glass_cleaner' ||
+            creature.movementMode === 'coral';
           el.style.left = `${st.x}%`;
           el.style.top = `${st.y}%`;
-          el.style.transform = `translate(calc(-50% + ${pxShift.toFixed(1)}px), calc(-50% + ${pyShift.toFixed(1)}px)) scale(${finalScale.toFixed(3)})`;
+          if (isRooted) {
+            el.style.transformOrigin = '50% 100%';
+            el.style.transform = `translate(calc(-50% + ${pxShift.toFixed(1)}px), calc(-100% + ${pyShift.toFixed(1)}px)) scale(${finalScale.toFixed(3)})`;
+          } else {
+            el.style.transformOrigin = '50% 50%';
+            el.style.transform = `translate(calc(-50% + ${pxShift.toFixed(1)}px), calc(-50% + ${pyShift.toFixed(1)}px)) scale(${finalScale.toFixed(3)})`;
+          }
         }
 
         el.style.opacity = st.isDragging
@@ -1334,6 +1343,10 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
 
         const imgWrap = el.firstElementChild as HTMLElement | null;
         if (imgWrap) {
+          const isRooted =
+            creature.movementMode === 'glass_cleaner' ||
+            creature.movementMode === 'coral';
+          imgWrap.style.transformOrigin = isRooted ? '50% 100%' : '50% 50%';
           imgWrap.style.transform = `scaleX(${flipX * squashX}) scaleY(${squashY}) rotate(${tiltDeg * facingSign}deg)`;
         }
 
