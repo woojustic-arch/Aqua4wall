@@ -140,12 +140,12 @@ class AquaAudioEngine {
       const legacyUrl = `https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/legacy/${dexId}.ogg`;
 
       const audio = new Audio(latestUrl);
-      audio.volume = 0.38;
+      audio.volume = 0.16;
       this.activeCry = audio;
 
       audio.play().catch(() => {
         const fallback = new Audio(legacyUrl);
-        fallback.volume = 0.35;
+        fallback.volume = 0.15;
         this.activeCry = fallback;
         fallback.play().catch(() => {
           // Safari older versions may not decode OGG — play cute synth chirp instead

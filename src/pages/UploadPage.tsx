@@ -281,7 +281,13 @@ export const UploadPage: React.FC<UploadPageProps> = ({ onBackToWall }) => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-900 via-sky-950 to-slate-950 px-4 py-6 text-slate-800">
+    <div
+      className="min-h-screen bg-gradient-to-b from-slate-900 via-sky-950 to-slate-950 px-4 text-slate-800"
+      style={{
+        paddingTop: 'calc(env(safe-area-inset-top, 0px) + 14px)',
+        paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 28px)',
+      }}
+    >
       <div className="mx-auto flex w-full max-w-md flex-col gap-4">
         {/* Top Bar */}
         <header className="flex items-center justify-between text-white">
