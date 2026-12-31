@@ -60,7 +60,7 @@ export const MODE_ICON_SVG: Record<MovementMode, string> = {
   bottom_crawler: getPixelAnimatedUrl(90),
   starfish: getPixelAnimatedUrl(120),
   ray: getPixelAnimatedUrl(226),
-  glass_cleaner: getPixelAnimatedUrl(339), // 泥泥鰍（像水族箱的清道夫泥鰍！）
+  glass_cleaner: getShowdownAnimatedUrl(960), // 海地鼠（沙地探頭・原地搖曳）
   coral: getPixelAnimatedUrl(222), // 太陽珊瑚
 };
 
@@ -291,7 +291,7 @@ const AQUATIC_PRESET_POKEMON: Gen1WaterPreset[] = [
     name: '太陽珊瑚',
     types: ['水', '岩石'],
     trivia: '喜歡溫暖清澈的海域，頭頂粉紅色的珊瑚枝會隨著季節自然生長。',
-    movementMode: 'bottom_crawler',
+    movementMode: 'coral',
     size: 'S',
     facingDirection: 'left',
   },
@@ -364,7 +364,7 @@ const AQUATIC_PRESET_POKEMON: Gen1WaterPreset[] = [
     name: '泥泥鰍',
     types: ['水', '地面'],
     trivia: '像水族箱裡的清道夫泥鰍一樣，會用長長的鬍鬚感應周圍、清潔水底！',
-    movementMode: 'glass_cleaner',
+    movementMode: 'bottom_crawler',
     size: 'S',
     facingDirection: 'left',
   },
@@ -638,7 +638,7 @@ const AQUATIC_PRESET_POKEMON: Gen1WaterPreset[] = [
     name: '破破舵輪',
     types: ['幽靈', '草'],
     trivia: '附著在古老沉船船錨上的深海海藻，神秘地在海底悠悠漂移！',
-    movementMode: 'ray',
+    movementMode: 'coral',
     size: 'L',
     facingDirection: 'left',
   },
@@ -694,7 +694,7 @@ const AQUATIC_PRESET_POKEMON: Gen1WaterPreset[] = [
     name: '海地鼠',
     types: ['水'],
     trivia: '長得細細長長超可愛，嗅覺非常靈敏，會隨著水流輕柔擺動身體！',
-    movementMode: 'seahorse',
+    movementMode: 'glass_cleaner',
     size: 'S',
     facingDirection: 'left',
   },

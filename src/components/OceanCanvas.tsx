@@ -1225,32 +1225,56 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
             ctx.save();
             ctx.translate(cx, cy);
             ctx.scale(scale, scale);
-            ctx.strokeStyle = col;
             ctx.lineCap = 'round';
             ctx.lineJoin = 'round';
-            ctx.lineWidth = 10;
+            const traceBranches = () => {
+              ctx.beginPath();
+              ctx.moveTo(0, 0);
+              ctx.lineTo(0, -52);
+              ctx.moveTo(0, -24);
+              ctx.quadraticCurveTo(-24, -40, -34, -74);
+              ctx.moveTo(-18, -44);
+              ctx.lineTo(-10, -78);
+              ctx.moveTo(0, -34);
+              ctx.quadraticCurveTo(22, -52, 34, -84);
+              ctx.moveTo(16, -54);
+              ctx.lineTo(6, -90);
+            };
+            // Grounded ambient occlusion shadow under coral base
+            ctx.fillStyle = 'rgba(2, 18, 32, 0.34)';
             ctx.beginPath();
-            ctx.moveTo(0, 0);
-            ctx.lineTo(0, -52);
-            ctx.moveTo(0, -24);
-            ctx.quadraticCurveTo(-24, -40, -34, -74);
-            ctx.moveTo(-18, -44);
-            ctx.lineTo(-10, -78);
-            ctx.moveTo(0, -34);
-            ctx.quadraticCurveTo(22, -52, 34, -84);
-            ctx.moveTo(16, -54);
-            ctx.lineTo(6, -90);
+            ctx.ellipse(0, 3, 24, 7, 0, 0, Math.PI * 2);
+            ctx.fill();
+            // Dark back-edge depth pass
+            ctx.strokeStyle = 'rgba(6, 20, 34, 0.35)';
+            ctx.lineWidth = 13;
+            traceBranches();
+            ctx.stroke();
+            // Painterly body pass
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 10;
+            traceBranches();
+            ctx.stroke();
+            // Sunlit upper-left rim highlight for semi-realistic illustration depth
+            ctx.translate(-1.5, -1.5);
+            ctx.strokeStyle = 'rgba(255, 248, 232, 0.32)';
+            ctx.lineWidth = 3.2;
+            traceBranches();
             ctx.stroke();
             ctx.restore();
           };
 
           const drawSeaGrassCluster = (x: number, count: number, hMax: number, col: string, speed: number) => {
             ctx.save();
-            ctx.fillStyle = col;
             for (let i = 0; i < count; i++) {
               const bx = x + (i - count / 2) * 14 + pFgX * 0.45;
               const h = hMax * (0.62 + ((i * 37) % 10) * 0.04);
               const sway = Math.sin(t * speed + i * 0.85) * (18 + (i % 3) * 8);
+              const g = ctx.createLinearGradient(bx, baseRockY, bx + sway, baseRockY - h);
+              g.addColorStop(0, 'rgba(6, 32, 38, 0.86)');
+              g.addColorStop(0.55, col);
+              g.addColorStop(1, 'rgba(167, 243, 208, 0.58)');
+              ctx.fillStyle = g;
               ctx.beginPath();
               ctx.moveTo(bx - 5, baseRockY);
               ctx.quadraticCurveTo(bx + sway * 0.45, baseRockY - h * 0.55, bx + sway, baseRockY - h);

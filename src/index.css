@@ -280,51 +280,48 @@
   opacity: 0.92;
 }
 
-/* Mysterious Kyogre swimming far across the abyssal trench periodically (hidden most of the time!) */
+/* Colossal Kyogre gliding slowly far across the abyssal trench (opaque, dimmed & blurred!) */
 @keyframes aqua-kyogre-pass {
-  0%, 58% {
-    transform: translate3d(125vw, 0px, 0);
+  0%, 46% {
+    transform: translate3d(118vw, 0px, 0);
     opacity: 0;
   }
-  63% {
-    opacity: 0.58;
+  52%, 94% {
+    opacity: 1;
   }
   72% {
-    transform: translate3d(52vw, -12px, 0);
-    opacity: 0.62;
+    transform: translate3d(28vw, -10px, 0);
+    opacity: 1;
   }
   84% {
-    transform: translate3d(10vw, 8px, 0);
-    opacity: 0.56;
-  }
-  94% {
-    opacity: 0.42;
+    transform: translate3d(-16vw, 8px, 0);
+    opacity: 1;
   }
   100% {
-    transform: translate3d(-45vw, -6px, 0);
+    transform: translate3d(-96vw, -4px, 0);
     opacity: 0;
   }
 }
 
 .aqua-kyogre-glide {
   left: 0;
-  animation: aqua-kyogre-pass 42s linear infinite;
+  animation: aqua-kyogre-pass 78s linear infinite;
 }
 
 /* Kyogre's piercing eye glows subtly as it crosses the deep trench */
 @keyframes aqua-kyogre-eye {
-  0%, 66%, 92%, 100% {
+  0%, 58%, 92%, 100% {
     opacity: 0;
     transform: translate(-50%, -50%) scale(0.75);
   }
-  74%, 84% {
-    opacity: 0.9;
-    transform: translate(-50%, -50%) scale(1.1);
+  68%, 82% {
+    opacity: 0.92;
+    transform: translate(-50%, -50%) scale(1.18);
   }
 }
 
 .aqua-kyogre-eye {
-  animation: aqua-kyogre-eye 42s ease-in-out infinite;
+  animation: aqua-kyogre-eye 78s ease-in-out infinite;
 }
 
 /* Mysterious Groudon / Heatran silhouette emerging far along the volcanic seabed periodically */

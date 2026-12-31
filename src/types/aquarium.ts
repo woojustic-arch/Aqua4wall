@@ -297,10 +297,10 @@ export const MOVEMENT_MODES: MovementModeMeta[] = [
   },
   {
     id: 'glass_cleaner',
-    label: '貼壁巡弋',
-    animal: '泥泥鰍',
-    zoneLabel: '底部與邊緣',
-    description: '緩慢貼近底部或左右兩側邊緣移動，偶爾短暫停頓',
+    label: '沙地探頭',
+    animal: '海地鼠',
+    zoneLabel: '海底沙地',
+    description: '從海底沙地探出頭來，固定原地輕柔搖曳不會移動',
     accentColor: '#34d399',
   },
   {

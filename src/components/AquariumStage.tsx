@@ -129,7 +129,7 @@ function getZoneBounds(mode: Creature['movementMode']): { minY: number; maxY: nu
     case 'coral':
       return { minY: 82, maxY: 88 };
     case 'glass_cleaner':
-      return { minY: WATERLINE_PCT + 12, maxY: 90 };
+      return { minY: 87, maxY: 91 };
   }
 }
 
@@ -642,7 +642,7 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
 
       const startleRadius = crackTriggeredLevel >= 2 ? 52 : 38;
       for (const c of creaturesRef.current) {
-        if (!c.visible || c.movementMode === 'coral') continue;
+        if (!c.visible || c.movementMode === 'coral' || c.movementMode === 'glass_cleaner') continue;
         const st = physicsRef.current.get(c.id);
         if (!st || !st.inActivePool || st.enterDelay > 0 || st.diving) continue;
         const dist = Math.hypot(st.x - relX, st.y - relY);
@@ -950,7 +950,8 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
             canEat &&
             activeBerries.length > 0 &&
             st.startleTimer <= 0 &&
-            creature.movementMode !== 'coral'
+            creature.movementMode !== 'coral' &&
+            creature.movementMode !== 'glass_cleaner'
           ) {
             let nearest: BerryItem | null = null;
             let bestDist = 40;
@@ -1219,31 +1220,13 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
                 break;
               }
               case 'glass_cleaner': {
-                const cleanSpeed = 3.0 * spd * boost;
+                // 海地鼠 / 沙地探頭型: strictly anchored on seabed floor, gently bobbing/swaying in place!
                 if (st.enterMode === 'side') {
-                  st.x += st.dir * 5.0 * dt;
-                  if (st.x > 10 && st.x < 90) st.enterMode = 'none';
-                } else if (st.pauseTimer > 0) {
-                  st.pauseTimer -= dt;
-                } else if (st.timer <= 0 && Math.random() < 0.35) {
-                  st.pauseTimer = 1.3 + Math.random() * 1.5;
-                  st.timer = 3.2 + Math.random() * 3;
-                } else if (st.cleanerEdge === 'bottom') {
-                  st.y += (88 - st.y) * Math.min(1, dt * 4);
-                  st.x += st.dir * cleanSpeed * dt;
-                  if (st.x >= 95) { st.x = 95; st.cleanerEdge = 'right'; }
-                  else if (st.x <= 5) { st.x = 5; st.cleanerEdge = 'left'; }
-                } else if (st.cleanerEdge === 'right') {
-                  st.x += (95 - st.x) * Math.min(1, dt * 4);
-                  st.y -= cleanSpeed * dt;
-                  tiltDeg = -78;
-                  if (st.y <= bounds.minY) { st.cleanerEdge = 'bottom'; st.dir = -1; }
-                } else {
-                  st.x += (5 - st.x) * Math.min(1, dt * 4);
-                  st.y -= cleanSpeed * dt;
-                  tiltDeg = 78;
-                  if (st.y <= bounds.minY) { st.cleanerEdge = 'bottom'; st.dir = 1; }
+                  st.x = 12 + Math.random() * 76;
+                  st.enterMode = 'none';
                 }
+                st.y = 88.6 + Math.sin(st.phase * 1.1) * 0.9;
+                tiltDeg = Math.sin(st.phase * 0.9) * 5.2;
                 break;
               }
             }
@@ -1264,7 +1247,7 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
             if (st.startleTimer > 0) {
               st.trailTimer = 0.18;
               onSpawnBubble(st.x + st.dir * 2.2, st.y - 1.2, 2, 0.9);
-            } else if (creature.movementMode !== 'coral') {
+            } else if (creature.movementMode !== 'coral' && creature.movementMode !== 'glass_cleaner') {
               st.trailTimer = 1.1 + Math.random() * 2.1;
               if (st.y > liveWaterPct + 6) {
                 onSpawnBubble(
