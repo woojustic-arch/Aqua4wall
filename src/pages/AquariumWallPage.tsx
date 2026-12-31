@@ -514,7 +514,7 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
         {easterToast && (
           <div
             className="pointer-events-none fixed left-1/2 z-[130] -translate-x-1/2 rounded-full border border-amber-300/70 bg-slate-950/90 px-4 py-2 text-sm font-black text-amber-200 shadow-2xl backdrop-blur-md"
-            style={{ top: 'calc(env(safe-area-inset-top, 0px) + 60px)' }}
+            style={{ top: 'calc(env(safe-area-inset-top, 0px) + 62px)' }}
           >
             {easterToast}
           </div>

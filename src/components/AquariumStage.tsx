@@ -1595,7 +1595,8 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
 
       {findGameActive && (
         <div
-          className="fixed top-16 left-1/2 z-[105] flex -translate-x-1/2 items-center gap-3 rounded-2xl border border-amber-300/60 bg-slate-950/88 px-4 py-2 text-white shadow-2xl backdrop-blur-md"
+          className="fixed left-1/2 z-[105] flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-2.5 rounded-2xl border border-amber-300/60 bg-slate-950/88 px-3.5 py-2 text-white shadow-2xl backdrop-blur-md"
+          style={{ top: 'calc(env(safe-area-inset-top, 0px) + 62px)' }}
           onPointerDown={(e) => e.stopPropagation()}
         >
           <Search className="h-4 w-4 text-amber-300" />
@@ -1711,7 +1712,10 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
       )}
 
       {toastName && (
-        <div className="aqua-pop-in pointer-events-none fixed top-20 left-1/2 z-[105] rounded-full border border-cyan-300/60 bg-slate-950/88 px-6 py-2.5 font-display text-sm font-black text-cyan-200 shadow-2xl backdrop-blur-md whitespace-nowrap">
+        <div
+          className="aqua-pop-in pointer-events-none fixed left-1/2 z-[105] max-w-[calc(100vw-24px)] -translate-x-1/2 truncate rounded-full border border-cyan-300/60 bg-slate-950/88 px-5 py-2.5 font-display text-sm font-black text-cyan-200 shadow-2xl backdrop-blur-md whitespace-nowrap"
+          style={{ top: 'calc(env(safe-area-inset-top, 0px) + 62px)' }}
+        >
           {toastName}
         </div>
       )}
