@@ -397,21 +397,18 @@
   animation: aqua-sky-glide-rtl 46s linear infinite;
 }
 
-/* Gentle deep-water drifting easter eggs (Lapras, Manaphy) */
+/* Distant deep-water giant silhouettes: fully opaque, dimmed brightness + soft atmospheric blur */
 @keyframes aqua-deep-drift-ltr {
   0%, 42% {
     transform: translate3d(-32vw, 4px, 0);
     opacity: 0;
   }
-  50% {
-    opacity: 0.56;
+  46%, 94% {
+    opacity: 1;
   }
   72% {
     transform: translate3d(46vw, -10px, 0);
-    opacity: 0.62;
-  }
-  90% {
-    opacity: 0.42;
+    opacity: 1;
   }
   98%, 100% {
     transform: translate3d(118vw, 6px, 0);
@@ -422,6 +419,7 @@
 .aqua-deep-easter {
   left: 0;
   animation: aqua-deep-drift-ltr 52s linear infinite;
+  filter: brightness(0.42) saturate(0.55) blur(1.6px);
 }
 
 /* Night-time Ghost-type Pokémon wandering gently through the starry sky! */

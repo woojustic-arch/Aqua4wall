@@ -468,7 +468,10 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
 
         {/* 互動 4: Celebratory toast when discovering a hidden easter egg Pokémon! */}
         {easterToast && (
-          <div className="pointer-events-none fixed top-16 left-1/2 z-[130] -translate-x-1/2 rounded-full border border-amber-300/70 bg-slate-950/90 px-4 py-2 text-sm font-black text-amber-200 shadow-2xl backdrop-blur-md">
+          <div
+            className="pointer-events-none fixed left-1/2 z-[130] -translate-x-1/2 rounded-full border border-amber-300/70 bg-slate-950/90 px-4 py-2 text-sm font-black text-amber-200 shadow-2xl backdrop-blur-md"
+            style={{ top: 'calc(env(safe-area-inset-top, 0px) + 60px)' }}
+          >
             {easterToast}
           </div>
         )}
@@ -624,10 +627,10 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
                 src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/151.gif"
                 alt="夢幻"
                 draggable={false}
-                className="aqua-pixelated w-full h-auto opacity-85"
+                className="aqua-pixelated w-full h-auto"
                 style={{
                   transform: 'scaleX(-1)',
-                  filter: 'drop-shadow(0 0 18px rgba(249,168,212,0.9))',
+                  filter: 'drop-shadow(0 0 18px rgba(249,168,212,0.7))',
                 }}
               />
             </div>
@@ -646,9 +649,9 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
                 src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/201.gif"
                 alt="未知圖騰"
                 draggable={false}
-                className="aqua-pixelated w-full h-auto opacity-85"
+                className="aqua-pixelated w-full h-auto"
                 style={{
-                  filter: 'brightness(0.9) drop-shadow(0 0 12px rgba(251,191,36,0.75))',
+                  filter: 'drop-shadow(0 0 12px rgba(251,191,36,0.55))',
                 }}
               />
             </div>
@@ -676,10 +679,10 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
                 src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/490.gif"
                 alt="瑪納霏"
                 draggable={false}
-                className="aqua-pixelated w-full h-auto opacity-90"
+                className="aqua-pixelated w-full h-auto"
                 style={{
                   transform: 'scaleX(-1)',
-                  filter: 'drop-shadow(0 0 16px rgba(56,189,248,0.85))',
+                  filter: 'drop-shadow(0 0 14px rgba(56,189,248,0.6))',
                 }}
               />
             </div>
@@ -710,22 +713,22 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
                 src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/746.gif"
                 alt="弱丁魚"
                 draggable={false}
-                className="aqua-pixelated w-[34px] h-auto opacity-85"
-                style={{ transform: 'scaleX(-1)', filter: 'brightness(0.82)' }}
+                className="aqua-pixelated w-[34px] h-auto"
+                style={{ transform: 'scaleX(-1)' }}
               />
               <img
                 src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/746.gif"
                 alt="弱丁魚"
                 draggable={false}
-                className="aqua-pixelated w-[28px] h-auto -mt-4 opacity-75"
-                style={{ transform: 'scaleX(-1)', filter: 'brightness(0.75)' }}
+                className="aqua-pixelated w-[28px] h-auto -mt-4"
+                style={{ transform: 'scaleX(-1)' }}
               />
               <img
                 src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/746.gif"
                 alt="弱丁魚"
                 draggable={false}
-                className="aqua-pixelated w-[30px] h-auto mt-3 opacity-80"
-                style={{ transform: 'scaleX(-1)', filter: 'brightness(0.78)' }}
+                className="aqua-pixelated w-[30px] h-auto mt-3"
+                style={{ transform: 'scaleX(-1)' }}
               />
             </div>
             <div
@@ -736,10 +739,10 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
                 src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/321.gif"
                 alt="吼鯨王"
                 draggable={false}
-                className="aqua-pixelated w-full h-auto opacity-80"
+                className="aqua-pixelated w-full h-auto"
                 style={{
                   transform: 'scaleX(-1)',
-                  filter: 'brightness(0.45) saturate(0.85) drop-shadow(0 0 18px rgba(45,212,191,0.45))',
+                  filter: 'drop-shadow(0 0 18px rgba(45,212,191,0.35))',
                 }}
               />
             </div>
@@ -796,7 +799,7 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
                 className="aqua-pixelated w-full h-auto"
                 style={{
                   filter:
-                    'brightness(0.14) saturate(1.4) drop-shadow(0 0 24px rgba(14, 165, 233, 0.35))',
+                    'brightness(0.2) saturate(0.85) blur(1.6px) drop-shadow(0 0 24px rgba(14, 165, 233, 0.35))',
                 }}
               />
               {/* Softly glowing eye as it passes in the distance */}
@@ -889,11 +892,12 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
           const spMeta = WATER_SPOUTER_CONFIG[spouterDex] ?? WATER_SPOUTER_CONFIG[7];
           return (
             <>
-              {/* Iconic Move Speech Bubble (rendered OUTSIDE clip so it never gets cut off!) */}
+              {/* Iconic Move Speech Bubble (rendered OUTSIDE clip & below iOS Dynamic Island safe area!) */}
               <div
-                className={`pointer-events-none fixed top-[3%] right-[122px] sm:right-[164px] z-[40] rounded-2xl border-2 border-sky-300 bg-slate-950/88 px-3 py-1.5 text-xs font-black text-white shadow-xl backdrop-blur-md transition-all duration-300 ${
+                className={`pointer-events-none fixed right-3 sm:right-[164px] z-[40] rounded-2xl border-2 border-sky-300 bg-slate-950/88 px-3 py-1.5 text-xs font-black text-white shadow-xl backdrop-blur-md transition-all duration-300 ${
                   spouterVisible ? 'translate-y-0 opacity-100 scale-100' : '-translate-y-2 opacity-0 scale-90'
                 }`}
+                style={{ top: 'calc(env(safe-area-inset-top, 0px) + 58px)' }}
               >
                 <span className="text-amber-300">{spMeta.name}</span> 使出「
                 <span className="text-sky-300">{spMeta.move}</span>」！
