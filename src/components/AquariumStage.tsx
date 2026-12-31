@@ -1038,7 +1038,9 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
                 if (dist > 3.5 && dist < 48) {
                   st.dir = pSt.dir;
                   st.x += (dx / dist) * 6.8 * spd * dt;
-                  st.y += (dy / dist) * 5.2 * spd * dt;
+                  if (creature.movementMode !== 'bottom_crawler' && creature.movementMode !== 'starfish') {
+                    st.y += (dy / dist) * 5.2 * spd * dt;
+                  }
                 }
               }
             }

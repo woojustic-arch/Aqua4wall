@@ -739,7 +739,7 @@ const AQUATIC_PRESET_POKEMON: Gen1WaterPreset[] = [
     name: '米立龍',
     types: ['龍', '水'],
     trivia: '外型像可愛握壽司的小龍魚，非常聰明，常黏在吃吼霸身邊一起行動！',
-    movementMode: 'swimmer',
+    movementMode: 'bottom_crawler',
     size: 'S',
     facingDirection: 'left',
   },
