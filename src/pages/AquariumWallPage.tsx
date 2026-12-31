@@ -73,8 +73,11 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
   const waterLevelPctRef = useRef<number>(WATERLINE_RATIO * 100);
 
   const [settings, setSettings] = useState<AquariumSettings>(() => loadSettings());
-  // Separate displayed backdrop theme so it swaps cleanly halfway through the refill animation!
+  // Separate displayed backdrop theme + previous theme for smooth crossfade when drained!
   const [backdropTheme, setBackdropTheme] = useState<AquariumTheme>(() => loadSettings().theme);
+  const [prevBackdropTheme, setPrevBackdropTheme] = useState<AquariumTheme | null>(null);
+  const [backdropFadingIn, setBackdropFadingIn] = useState(true);
+  const fadeTimerRef = useRef<number | null>(null);
   const [transitionTrigger, setTransitionTrigger] = useState(0);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [isPouringWater, setIsPouringWater] = useState(false);
@@ -344,7 +347,21 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
   }, [backdropTheme, volcanoTitanDex, handleTriggerGlassShake]);
 
   const handleSwapBackdropTheme = useCallback((nextTheme: AquariumTheme) => {
-    setBackdropTheme(nextTheme);
+    setBackdropTheme((current) => {
+      if (current === nextTheme) return current;
+      setPrevBackdropTheme(current);
+      setBackdropFadingIn(false);
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          setBackdropFadingIn(true);
+        });
+      });
+      if (fadeTimerRef.current) window.clearTimeout(fadeTimerRef.current);
+      fadeTimerRef.current = window.setTimeout(() => {
+        setPrevBackdropTheme(null);
+      }, 950);
+      return nextTheme;
+    });
     if (nextTheme === 'volcano') {
       setVolcanoTitanDex(Math.random() > 0.5 ? 383 : 485);
     }
@@ -452,14 +469,27 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
               'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.2) 6%, rgba(0,0,0,0.58) 14%, rgba(0,0,0,0.9) 24%, black 32%, black 100%)',
           }}
         >
+          {prevBackdropTheme && BACKDROP_BASES[prevBackdropTheme] && (
+            <img
+              src={`/backgrounds/${BACKDROP_BASES[prevBackdropTheme]}-1600.webp`}
+              srcSet={`/backgrounds/${BACKDROP_BASES[prevBackdropTheme]}-1600.webp 1600w, /backgrounds/${BACKDROP_BASES[prevBackdropTheme]}-2560.webp 2560w, /backgrounds/${BACKDROP_BASES[prevBackdropTheme]}-3840.webp 3840w`}
+              sizes="100vw"
+              alt="前一個深海背景"
+              draggable={false}
+              className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
+            />
+          )}
           {baseName ? (
             <img
+              key={baseName}
               src={`/backgrounds/${baseName}-1600.webp`}
               srcSet={`/backgrounds/${baseName}-1600.webp 1600w, /backgrounds/${baseName}-2560.webp 2560w, /backgrounds/${baseName}-3840.webp 3840w`}
               sizes="100vw"
               alt="深海背景"
               draggable={false}
-              className="h-full w-full object-cover object-center transition-opacity duration-500"
+              className={`relative h-full w-full object-cover object-center transition-opacity duration-[850ms] ease-in-out ${
+                backdropFadingIn ? 'opacity-100' : 'opacity-0'
+              }`}
             />
           ) : backdropTheme === 'aurora' ? (
             <div

@@ -1117,17 +1117,21 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
             const p = easeInOutCubic(tr.elapsed / 0.95);
             waterLevelPctRef.current = lerp(WATERLINE_RATIO * 100, 92, p);
           } else if (tr.elapsed < 1.55) {
-            // Spouter Pokémon slides in FIRST and charges up!
+            // Water hit its lowest point → immediately crossfade to the new scene backdrop!
             waterLevelPctRef.current = 92;
             isDrainedWet = true;
             isSpouterVisible = true;
+            if (!tr.swapped) {
+              tr.swapped = true;
+              swapCbRef.current(tr.nextTheme);
+            }
           } else if (tr.elapsed < 3.55) {
             // Full 2.0s dramatic Hydro Pump refill so everyone enjoys watching!
             isSpouterVisible = true;
             isPouring = true;
             const p = easeInOutCubic((tr.elapsed - 1.55) / 2.0);
             waterLevelPctRef.current = lerp(92, WATERLINE_RATIO * 100, p);
-            if (!tr.swapped && tr.elapsed >= 2.55) {
+            if (!tr.swapped) {
               tr.swapped = true;
               swapCbRef.current(tr.nextTheme);
             }
