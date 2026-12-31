@@ -1054,8 +1054,8 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
                 st.vy *= 0.92;
                 if (st.enterMode === 'side' && st.x > 10 && st.x < 90) st.enterMode = 'none';
                 else if (st.enterMode !== 'side') {
-                  if (st.x < 7) { st.x = 7; st.dir = 1; }
-                  else if (st.x > 93) { st.x = 93; st.dir = -1; }
+                  if (st.x < -16) { st.x = -16; st.dir = 1; }
+                  else if (st.x > 116) { st.x = 116; st.dir = -1; }
                 }
                 st.y = Math.max(bounds.minY, Math.min(bounds.maxY, st.y));
                 tiltDeg = Math.sin(st.phase * 1.1) * 4 + st.vy * 0.6;
@@ -1080,8 +1080,8 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
                   if (st.x > 12 && st.x < 88) st.enterMode = 'none';
                 } else {
                   st.x += Math.sin(st.phase * 0.4) * 1.5 * dt + st.dir * 1.2 * spd * boost * dt;
-                  if (st.x < 10) { st.x = 10; st.dir = 1; }
-                  else if (st.x > 90) { st.x = 90; st.dir = -1; }
+                  if (st.x < -16) { st.x = -16; st.dir = 1; }
+                  else if (st.x > 116) { st.x = 116; st.dir = -1; }
                 }
                 st.y = Math.max(bounds.minY, Math.min(bounds.maxY, st.y + st.vy * dt));
                 tiltDeg = Math.sin(st.phase * 0.4) * 7;
@@ -1100,8 +1100,8 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
                 st.y = Math.max(bounds.minY, Math.min(bounds.maxY, st.y + st.vy * dt + Math.sin(st.phase * 0.45) * 1.1 * dt));
                 if (st.enterMode === 'side' && st.x > 12 && st.x < 88) st.enterMode = 'none';
                 else if (st.enterMode !== 'side') {
-                  if (st.x < 10) { st.x = 10; st.dir = 1; }
-                  else if (st.x > 90) { st.x = 90; st.dir = -1; }
+                  if (st.x < -16) { st.x = -16; st.dir = 1; }
+                  else if (st.x > 116) { st.x = 116; st.dir = -1; }
                 }
                 tiltDeg = st.vy * 2.2;
                 break;
@@ -1113,8 +1113,8 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
                 st.y = Math.max(bounds.minY, Math.min(bounds.maxY, st.y + Math.sin(st.phase * 0.72) * 6.5 * dt));
                 if (st.enterMode === 'side' && st.x > 14 && st.x < 86) st.enterMode = 'none';
                 else if (st.enterMode !== 'side') {
-                  if (st.x < 11) { st.x = 11; st.dir = 1; }
-                  else if (st.x > 89) { st.x = 89; st.dir = -1; }
+                  if (st.x < -16) { st.x = -16; st.dir = 1; }
+                  else if (st.x > 116) { st.x = 116; st.dir = -1; }
                 }
                 tiltDeg = Math.cos(st.phase * 0.72) * 9;
                 squashX = 1 + Math.sin(st.phase * 1.5) * 0.04;
@@ -1130,8 +1130,8 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
                     st.timer = 4 + Math.random() * 5;
                   }
                   st.x += st.dir * 1.6 * spd * boost * dt;
-                  if (st.x < 8) { st.x = 8; st.dir = 1; }
-                  else if (st.x > 92) { st.x = 92; st.dir = -1; }
+                  if (st.x < -16) { st.x = -16; st.dir = 1; }
+                  else if (st.x > 116) { st.x = 116; st.dir = -1; }
                 }
                 st.y = Math.max(bounds.minY, Math.min(bounds.maxY, st.y + Math.sin(st.phase * 0.95) * 2.8 * dt));
                 tiltDeg = 8 + Math.sin(st.phase * 0.8) * 5;
@@ -1162,8 +1162,8 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
                 st.x += st.vx * dt;
                 st.y = Math.max(bounds.minY, Math.min(bounds.maxY, st.y + Math.sin(st.phase * 1.2) * 1.4 * dt));
                 if (st.enterMode !== 'side') {
-                  if (st.x < 8) { st.x = 8; st.dir = 1; }
-                  else if (st.x > 92) { st.x = 92; st.dir = -1; }
+                  if (st.x < -16) { st.x = -16; st.dir = 1; }
+                  else if (st.x > 116) { st.x = 116; st.dir = -1; }
                 }
                 break;
               }
@@ -1184,8 +1184,8 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
                   }
                 }
                 if (st.enterMode !== 'side') {
-                  if (st.x < 7) { st.x = 7; st.dir = 1; }
-                  else if (st.x > 93) { st.x = 93; st.dir = -1; }
+                  if (st.x < -16) { st.x = -16; st.dir = 1; }
+                  else if (st.x > 116) { st.x = 116; st.dir = -1; }
                 }
                 st.y = 86.5 + Math.sin(st.phase * 2.6) * 0.6;
                 break;
@@ -1207,8 +1207,8 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
                   }
                 }
                 if (st.enterMode !== 'side') {
-                  if (st.x < 6) { st.x = 6; st.dir = 1; }
-                  else if (st.x > 94) { st.x = 94; st.dir = -1; }
+                  if (st.x < -16) { st.x = -16; st.dir = 1; }
+                  else if (st.x > 116) { st.x = 116; st.dir = -1; }
                 }
                 st.y = 87.8 + Math.sin(st.phase * 1.1) * 0.4;
                 break;

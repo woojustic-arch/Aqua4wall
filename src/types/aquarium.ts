@@ -70,7 +70,7 @@ export interface BerryMeta {
   imageUrl: string;
 }
 
-export const WATERLINE_RATIO = 0.17; // Top 17% is open sky above the water surface
+export const WATERLINE_RATIO = 0.25; // Top 25% is open sky & distant land horizon above the water surface
 
 export interface SurfaceItemMeta {
   id: string;

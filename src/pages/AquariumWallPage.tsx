@@ -461,7 +461,7 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
         {/* HIGH-RES RESPONSIVE WEBP BACKDROP (ultra-smooth feathered top mask + gentle wave bobbing + drain sync!) */}
         <div
           ref={backdropRef}
-          className="pointer-events-none absolute inset-x-0 bottom-[-2%] z-[1] h-[87%] w-full will-change-transform"
+          className="pointer-events-none absolute inset-x-0 bottom-[-2%] z-[1] h-[79%] w-full will-change-transform"
           style={{
             WebkitMaskImage:
               'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.2) 6%, rgba(0,0,0,0.58) 14%, rgba(0,0,0,0.9) 24%, black 32%, black 100%)',
@@ -872,8 +872,8 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
             }
             className={`aqua-volcano-titan pointer-events-auto cursor-pointer absolute z-[1] ${
               volcanoTitanDex === 383
-                ? 'bottom-[81.5%] w-[36vw] max-w-[440px] min-w-[210px]'
-                : 'bottom-[81.5%] w-[24vw] max-w-[300px] min-w-[150px]'
+                ? 'bottom-[73.5%] w-[36vw] max-w-[440px] min-w-[210px]'
+                : 'bottom-[73.5%] w-[24vw] max-w-[300px] min-w-[150px]'
             }`}
           >
             <div className="relative w-full">
@@ -945,7 +945,7 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
                 className={`pointer-events-none fixed right-3 z-[40] rounded-2xl border-2 border-sky-300/90 bg-slate-950/88 px-3 py-1.5 text-xs font-black text-white shadow-xl backdrop-blur-md transition-all duration-300 ${
                   spouterVisible ? 'translate-y-0 opacity-100 scale-100' : '-translate-y-2 opacity-0 scale-90'
                 }`}
-                style={{ top: 'calc(17.5% + 10px)' }}
+                style={{ top: 'calc(25.5% + 10px)' }}
               >
                 <span className="text-amber-300">{spMeta.name}</span> 使出「
                 <span className="text-sky-300">{spMeta.move}</span>」！
@@ -954,7 +954,7 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
                 )}
               </div>
 
-              <div className="pointer-events-none absolute inset-x-0 top-0 z-[25] h-[17.5%] overflow-hidden">
+              <div className="pointer-events-none absolute inset-x-0 top-0 z-[25] h-[25.5%] overflow-hidden">
                 <div
                   onPointerDown={spouterVisible ? handleTapSpouter : undefined}
                   className={`pointer-events-auto absolute right-[3%] bottom-0 flex h-full items-end justify-center transition-all duration-500 ease-out cursor-pointer ${
