@@ -312,7 +312,24 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
         stageActionsRef.current?.knockRandomGlass();
       } else if (key === 'r') {
         e.preventDefault();
-        window.location.reload();
+        if (document.fullscreenElement) {
+          // Stay in fullscreen! Trigger cinematic drain & refill tank change + reload creature list
+          setIsTransitioning(true);
+          setSpouterDex(WATER_SPOUTERS[Math.floor(Math.random() * WATER_SPOUTERS.length)]);
+          oceanRef.current?.startTankTransition(cur.theme);
+          fetchCreatures().then((rows) => {
+            setCreatures(
+              rows.map((c) => {
+                const gen = getPokemonGeneration(c.dexId);
+                return c.isSample && gen !== null && cur.disabledGenerations.includes(gen)
+                  ? { ...c, visible: false }
+                  : c;
+              })
+            );
+          });
+        } else {
+          window.location.reload();
+        }
       } else if (key === 't') {
         e.preventDefault();
         const nextIdx = (timeOrder.indexOf(cur.timeMode) + 1) % timeOrder.length;
