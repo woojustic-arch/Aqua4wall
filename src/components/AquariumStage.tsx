@@ -1471,30 +1471,39 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
           isTransitioning ? 'pointer-events-none opacity-0' : 'opacity-100'
         }`}
       >
-        {/* 2.5D PIXEL-EXACT MIDGROUND REEF ARCH (暮水鎮海域)
-            Extracted directly from reef-day-1600.webp via B-R water separation + exact glaze sync!
-            Distant Pokémon (zIndex 5–11) & deep Lapras swim BEHIND; near Pokémon (13–25) swim IN FRONT. */}
-        {theme === 'dave_pixel' && (
-          <div
-            ref={midgroundRef}
-            className="pointer-events-none absolute inset-x-0 bottom-[-2%] z-[12] h-[79%] w-full will-change-transform"
-          >
-            <img
-              src="/backgrounds/reef-arch-cutout.webp"
-              alt=""
-              draggable={false}
-              className="h-full w-full object-cover object-center transition-[filter] duration-700"
-              style={{
-                filter:
-                  timeOfDay === 'night'
-                    ? 'brightness(0.46) saturate(0.72) hue-rotate(8deg)'
-                    : timeOfDay === 'sunset'
-                    ? 'brightness(0.84) sepia(0.24) saturate(1.04)'
-                    : 'none',
-              }}
-            />
-          </div>
-        )}
+        {/* 2.5D PIXEL-EXACT MIDGROUND OCCLUSION LAYERS (extracted directly from each scene's WebP!)
+            Distant/mid Pokémon (zIndex 5–11) & deep easter eggs swim BEHIND; near Pokémon (13–25) swim IN FRONT. */}
+        {(() => {
+          const MIDGROUND_MAP: Partial<Record<AquariumTheme, string>> = {
+            dave_pixel: '/backgrounds/reef-arch-cutout.webp',
+            abyss: '/backgrounds/abyss-mid-canyon.webp',
+            ruins: '/backgrounds/ruins-mid-pillars.webp',
+            mangrove: '/backgrounds/mangrove-mid-roots.webp',
+          };
+          const midSrc = MIDGROUND_MAP[theme];
+          if (!midSrc) return null;
+          return (
+            <div
+              ref={midgroundRef}
+              className="pointer-events-none absolute inset-x-0 bottom-[-2%] z-[12] h-[79%] w-full will-change-transform"
+            >
+              <img
+                src={midSrc}
+                alt=""
+                draggable={false}
+                className="h-full w-full object-cover object-center transition-[filter] duration-700"
+                style={{
+                  filter:
+                    timeOfDay === 'night'
+                      ? 'brightness(0.46) saturate(0.72) hue-rotate(8deg)'
+                      : timeOfDay === 'sunset'
+                      ? 'brightness(0.84) sepia(0.24) saturate(1.04)'
+                      : 'none',
+                }}
+              />
+            </div>
+          );
+        })()}
 
         {berries.map((b) => (
           <div
