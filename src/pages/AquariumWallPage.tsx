@@ -290,30 +290,39 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
         shortcutStateRef.current;
       const key = e.key.toLowerCase();
 
-      if (e.code === 'Space') {
+      const code = e.code;
+
+      if (code === 'Space') {
         e.preventDefault();
         resetIdleTimer();
         stageActionsRef.current?.dropRandomBerries();
-      } else if (key === 'f') {
+      } else if (code === 'KeyF' || key === 'f') {
         e.preventDefault();
         toggleFs();
-      } else if (key === 'm') {
+      } else if (code === 'KeyM' || key === 'm') {
         e.preventDefault();
         update({ soundEnabled: !cur.soundEnabled });
-      } else if (key === 'h') {
+      } else if (code === 'KeyH' || key === 'h') {
         e.preventDefault();
         update({ showCreatures: !cur.showCreatures });
-      } else if (key === 'g') {
+      } else if (code === 'KeyG' || key === 'g') {
         e.preventDefault();
         setFindGameActive((v) => !v);
-      } else if (key === 'k') {
+      } else if (code === 'KeyK' || key === 'k') {
         e.preventDefault();
         resetIdleTimer();
         stageActionsRef.current?.knockRandomGlass();
-      } else if (key === 'r') {
+      } else if (code === 'KeyR' || key === 'r') {
         e.preventDefault();
-        if (document.fullscreenElement) {
+        resetIdleTimer();
+        const isFs = Boolean(
+          document.fullscreenElement ||
+            (document as unknown as { webkitFullscreenElement?: Element | null })
+              .webkitFullscreenElement
+        );
+        if (isFs) {
           // Stay in fullscreen! Trigger cinematic drain & refill tank change + reload creature list
+          setPreviewDirty(false);
           setIsTransitioning(true);
           setSpouterDex(WATER_SPOUTERS[Math.floor(Math.random() * WATER_SPOUTERS.length)]);
           oceanRef.current?.startTankTransition(cur.theme);
@@ -330,7 +339,7 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
         } else {
           window.location.reload();
         }
-      } else if (key === 't') {
+      } else if (code === 'KeyT' || key === 't') {
         e.preventDefault();
         const nextIdx = (timeOrder.indexOf(cur.timeMode) + 1) % timeOrder.length;
         update({ timeMode: timeOrder[nextIdx] });
