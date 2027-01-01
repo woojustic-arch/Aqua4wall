@@ -1040,6 +1040,7 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
                 <span><kbd className="rounded bg-white/15 px-1.5 py-0.5 font-mono">K</kbd> 敲擊玻璃</span>
                 <span><kbd className="rounded bg-white/15 px-1.5 py-0.5 font-mono">P / U</kbd> 管理抽屜</span>
                 <span><kbd className="rounded bg-white/15 px-1.5 py-0.5 font-mono">? / I</kbd> 說明</span>
+                <span><kbd className="rounded bg-white/15 px-1.5 py-0.5 font-mono">R</kbd> 換水重整</span>
                 <span><kbd className="rounded bg-white/15 px-1.5 py-0.5 font-mono">Esc</kbd> 關閉視窗</span>
               </div>
             </div>

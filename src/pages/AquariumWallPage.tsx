@@ -309,6 +309,9 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
         e.preventDefault();
         resetIdleTimer();
         stageActionsRef.current?.knockRandomGlass();
+      } else if (key === 'r') {
+        e.preventDefault();
+        window.location.reload();
       } else if (key === 't') {
         e.preventDefault();
         const nextIdx = (timeOrder.indexOf(cur.timeMode) + 1) % timeOrder.length;
