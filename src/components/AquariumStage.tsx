@@ -113,6 +113,7 @@ interface AquariumStageProps {
   onTriggerGlassShake: () => void;
   onSpawnBubble: (xPct: number, yPct: number, count?: number, sizeScale?: number) => void;
   actionsRef?: React.MutableRefObject<AquariumStageActions | null>;
+  midgroundRef?: React.RefObject<HTMLDivElement | null>;
 }
 
 function getZoneBounds(mode: Creature['movementMode']): { minY: number; maxY: number } {
@@ -279,6 +280,7 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
   onTriggerGlassShake,
   onSpawnBubble,
   actionsRef,
+  midgroundRef,
 }) => {
   const stageRef = useRef<HTMLDivElement>(null);
   const cameraWrapRef = useRef<HTMLDivElement>(null);
@@ -1434,6 +1436,38 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
           isTransitioning ? 'pointer-events-none opacity-0' : 'opacity-100'
         }`}
       >
+        {/* 2.5D MIDGROUND OCCLUSION LAYER (Demo: 暮水鎮海域 central horizontal reef arch!)
+            Distant Pokémon (depth < 0.35, zIndex 5–11) & deep easter eggs swim BEHIND this arch;
+            near Pokémon (depth >= 0.35, zIndex 13–25) swim freely IN FRONT of it. */}
+        {theme === 'dave_pixel' && (
+          <div
+            ref={midgroundRef}
+            className="pointer-events-none absolute inset-x-0 bottom-[-2%] z-[12] h-[79%] w-full will-change-transform"
+          >
+            <svg
+              viewBox="0 0 1600 900"
+              preserveAspectRatio="xMidYMid slice"
+              className="h-full w-full"
+              aria-hidden="true"
+            >
+              <defs>
+                <clipPath id="reef-arch-clip">
+                  <path d="M 350 345 L 470 360 L 560 340 L 690 290 L 830 240 L 960 205 L 1090 225 L 1220 175 L 1360 150 L 1480 115 L 1600 100 L 1600 740 L 1120 740 L 1060 700 L 1015 650 L 1045 550 L 1030 445 L 955 365 L 860 330 L 765 340 L 690 390 L 625 480 L 565 580 L 485 600 L 385 580 L 350 490 Z" />
+                </clipPath>
+              </defs>
+              <image
+                href="/backgrounds/reef-day-1600.webp"
+                x="0"
+                y="0"
+                width="1600"
+                height="900"
+                clipPath="url(#reef-arch-clip)"
+                preserveAspectRatio="xMidYMid slice"
+              />
+            </svg>
+          </div>
+        )}
+
         {berries.map((b) => (
           <div
             key={b.id}

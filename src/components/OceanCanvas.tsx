@@ -23,6 +23,7 @@ interface OceanCanvasProps {
   parallaxRef: React.MutableRefObject<{ x: number; y: number }>;
   waterLevelPctRef: React.MutableRefObject<number>;
   backdropRef?: React.RefObject<HTMLDivElement | null>;
+  midgroundRef?: React.RefObject<HTMLDivElement | null>;
   onSwapBackdropTheme: (nextTheme: AquariumTheme) => void;
   onTransitionComplete: () => void;
   onPouringChange?: (pouring: boolean) => void;
@@ -299,6 +300,7 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
       parallaxRef,
       waterLevelPctRef,
       backdropRef,
+      midgroundRef,
       onSwapBackdropTheme,
       onTransitionComplete,
       onPouringChange,
@@ -1184,7 +1186,11 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
           const levelShiftPct = Math.max(0, waterLevelPctRef.current - WATERLINE_RATIO * 100);
           const waveBobPx = Math.sin(t * 0.95) * 3.5;
           const waveDriftPx = Math.sin(t * 0.42) * 5;
-          backdropRef.current.style.transform = `translate3d(${waveDriftPx.toFixed(1)}px, calc(${levelShiftPct.toFixed(2)}% + ${waveBobPx.toFixed(1)}px), 0) scale(1.03)`;
+          const xform = `translate3d(${waveDriftPx.toFixed(1)}px, calc(${levelShiftPct.toFixed(2)}% + ${waveBobPx.toFixed(1)}px), 0) scale(1.03)`;
+          backdropRef.current.style.transform = xform;
+          if (midgroundRef?.current) {
+            midgroundRef.current.style.transform = xform;
+          }
         }
 
         const driftX = Math.sin(t * 0.16) * 0.08;
@@ -2647,7 +2653,7 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
         cancelAnimationFrame(rafId);
         ro.disconnect();
       };
-    }, [foregroundOnly, parallaxRef, waterLevelPctRef, backdropRef]);
+    }, [foregroundOnly, parallaxRef, waterLevelPctRef, backdropRef, midgroundRef]);
 
     return (
       <canvas

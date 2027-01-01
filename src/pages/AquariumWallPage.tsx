@@ -66,6 +66,7 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
   const containerRef = useRef<HTMLDivElement>(null);
   const shakeWrapRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
+  const midgroundRef = useRef<HTMLDivElement>(null);
   const oceanRef = useRef<OceanCanvasHandle>(null);
   const fgOceanRef = useRef<OceanCanvasHandle>(null);
   const stageActionsRef = useRef<AquariumStageActions | null>(null);
@@ -1097,6 +1098,7 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
           parallaxRef={parallaxRef}
           waterLevelPctRef={waterLevelPctRef}
           backdropRef={backdropRef}
+          midgroundRef={midgroundRef}
           onSwapBackdropTheme={handleSwapBackdropTheme}
           onTransitionComplete={handleTransitionComplete}
           onPouringChange={handlePouringChange}
@@ -1125,6 +1127,7 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
           onTriggerGlassShake={handleTriggerGlassShake}
           onSpawnBubble={handleSpawnBubble}
           actionsRef={stageActionsRef}
+          midgroundRef={midgroundRef}
         />
 
         {/* LAYER 5: Foreground Soft-Blur Organic Kelp, Rocks, Giant Bubbles & Front Splash Droplets! */}
