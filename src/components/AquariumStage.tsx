@@ -280,7 +280,6 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
   onTriggerGlassShake,
   onSpawnBubble,
   actionsRef,
-  midgroundRef,
 }) => {
   const stageRef = useRef<HTMLDivElement>(null);
   const cameraWrapRef = useRef<HTMLDivElement>(null);
@@ -1445,31 +1444,6 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
           isTransitioning ? 'pointer-events-none opacity-0' : 'opacity-100'
         }`}
       >
-        {/* 2.5D INDEPENDENT TRANSPARENT MIDGROUND REEF ARCH (暮水鎮海域)
-            Real painted coral-reef stone arch with transparent background — zero hard cut seams!
-            Distant Pokémon (zIndex 5–11) & deep easter eggs swim BEHIND; near Pokémon (13–25) IN FRONT. */}
-        {theme === 'dave_pixel' && (
-          <div
-            ref={midgroundRef}
-            className="pointer-events-none absolute inset-x-0 bottom-[-2%] z-[12] flex h-[79%] w-full items-center justify-center will-change-transform"
-          >
-            <img
-              src="/backgrounds/reef-mid-arch.webp"
-              alt=""
-              draggable={false}
-              className="h-auto w-[165%] max-w-[1850px] min-w-[900px] -translate-y-[8%] object-contain opacity-92 transition-[filter] duration-700"
-              style={{
-                filter:
-                  timeOfDay === 'night'
-                    ? 'brightness(0.36) saturate(0.45) hue-rotate(24deg) contrast(0.9)'
-                    : timeOfDay === 'sunset'
-                    ? 'brightness(0.68) sepia(0.28) saturate(0.62) hue-rotate(-6deg) contrast(0.92)'
-                    : 'brightness(0.76) saturate(0.52) hue-rotate(18deg) contrast(0.9)',
-              }}
-            />
-          </div>
-        )}
-
         {berries.map((b) => (
           <div
             key={b.id}
