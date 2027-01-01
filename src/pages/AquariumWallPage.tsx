@@ -954,7 +954,7 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
             </div>
             <div
               onPointerDown={() => handleDiscoverEasterEgg('蓋歐卡', 382)}
-              className="aqua-kyogre-glide pointer-events-auto cursor-pointer absolute top-[30%] z-[1] w-[66vw] max-w-[810px] min-w-[420px]"
+              className="aqua-kyogre-glide pointer-events-auto cursor-pointer absolute top-[42%] z-[1] w-[66vw] max-w-[810px] min-w-[420px]"
             >
             <div className="relative w-full">
               <img
