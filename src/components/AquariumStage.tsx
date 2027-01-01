@@ -1445,9 +1445,8 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
           isTransitioning ? 'pointer-events-none opacity-0' : 'opacity-100'
         }`}
       >
-        {/* 2.5D MIDGROUND OCCLUSION LAYER (Demo: 暮水鎮海域 central horizontal reef arch!)
-            Distant Pokémon (depth < 0.35, zIndex 5–11) & deep easter eggs swim BEHIND this arch;
-            near Pokémon (depth >= 0.35, zIndex 13–25) swim freely IN FRONT of it. */}
+        {/* 2.5D MIDGROUND OCCLUSION LAYER (暮水鎮海域 central horizontal reef arch!)
+            Matches backdrop day/sunset/night glaze 1:1 so it NEVER glows out of place! */}
         {theme === 'dave_pixel' && (
           <div
             ref={midgroundRef}
@@ -1461,18 +1460,36 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
             >
               <defs>
                 <clipPath id="reef-arch-clip">
-                  <path d="M 350 345 L 470 360 L 560 340 L 690 290 L 830 240 L 960 205 L 1090 225 L 1220 175 L 1360 150 L 1480 115 L 1600 100 L 1600 740 L 1120 740 L 1060 700 L 1015 650 L 1045 550 L 1030 445 L 955 365 L 860 330 L 765 340 L 690 390 L 625 480 L 565 580 L 485 600 L 385 580 L 350 490 Z" />
+                  {/* Tightly traced smooth curved contour strictly along the solid mossy rock bridge */}
+                  <path d="M 520 350 C 570 338, 615 316, 675 300 C 735 284, 795 268, 860 250 C 920 232, 975 224, 1020 244 C 1068 266, 1110 278, 1165 260 C 1225 240, 1290 242, 1340 278 C 1385 310, 1410 385, 1390 480 C 1370 570, 1320 650, 1245 702 L 1060 702 C 1030 660, 1018 615, 1024 555 C 1030 485, 1012 415, 962 370 C 912 325, 845 312, 775 330 C 712 346, 660 398, 618 485 C 588 548, 558 588, 515 596 L 478 580 C 492 505, 502 425, 520 350 Z" />
                 </clipPath>
+                <linearGradient id="mid-night-glaze" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="rgba(4,18,48,0.56)" />
+                  <stop offset="55%" stopColor="rgba(6,14,38,0.62)" />
+                  <stop offset="100%" stopColor="rgba(2,6,20,0.72)" />
+                </linearGradient>
+                <linearGradient id="mid-sunset-glaze" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="rgba(251,146,60,0.36)" />
+                  <stop offset="45%" stopColor="rgba(244,63,94,0.16)" />
+                  <stop offset="100%" stopColor="rgba(49,46,129,0.32)" />
+                </linearGradient>
               </defs>
-              <image
-                href="/backgrounds/reef-day-1600.webp"
-                x="0"
-                y="0"
-                width="1600"
-                height="900"
-                clipPath="url(#reef-arch-clip)"
-                preserveAspectRatio="xMidYMid slice"
-              />
+              <g clipPath="url(#reef-arch-clip)">
+                <image
+                  href="/backgrounds/reef-day-1600.webp"
+                  x="0"
+                  y="0"
+                  width="1600"
+                  height="900"
+                  preserveAspectRatio="xMidYMid slice"
+                />
+                {timeOfDay === 'night' && (
+                  <rect x="0" y="0" width="1600" height="900" fill="url(#mid-night-glaze)" />
+                )}
+                {timeOfDay === 'sunset' && (
+                  <rect x="0" y="0" width="1600" height="900" fill="url(#mid-sunset-glaze)" />
+                )}
+              </g>
             </svg>
           </div>
         )}
