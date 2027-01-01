@@ -27,6 +27,8 @@ interface PhysicsState {
   vy: number;
   dir: 1 | -1;
   depth: number;
+  targetDepth: number;
+  depthSwitchTimer: number;
   phase: number;
   timer: number;
   pauseTimer: number;
@@ -193,6 +195,8 @@ function initPhysics(
     vy,
     dir,
     depth,
+    targetDepth: depth,
+    depthSwitchTimer: 8 + Math.random() * 14,
     phase: Math.random() * Math.PI * 2,
     timer: 2 + Math.random() * 3.5,
     pauseTimer: 0,
@@ -935,10 +939,30 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
           continue;
         }
 
+        // Smoothly switch non-rooted creatures between Mid-layer (65-85%, op 0.85, sat 0.85) & Near-layer (100%, op 1, sat 1)
+        if (
+          !st.isDragging &&
+          creature.movementMode !== 'coral' &&
+          creature.movementMode !== 'glass_cleaner'
+        ) {
+          st.depthSwitchTimer -= dt;
+          if (st.depthSwitchTimer <= 0) {
+            st.depthSwitchTimer = 10 + Math.random() * 14;
+            st.targetDepth =
+              st.targetDepth < 0.45
+                ? 0.65 + Math.random() * 0.35 // swim toward near layer
+                : 0.14 + Math.random() * 0.24; // swim back to mid layer
+          }
+          st.depth += (st.targetDepth - st.depth) * Math.min(1, dt * 0.42);
+        }
+
         const depth = st.depth;
-        const depthScale = 0.55 + depth * 0.65;
-        const depthOpacity = 0.65 + depth * 0.35;
-        const depthSpeed = 0.72 + depth * 0.52;
+        // Mid-layer (depth=0..0.45): scale 0.65–0.85, opacity 0.85, speed 0.82
+        // Near-layer (depth=0.45..1.0): scale 0.85–1.0, opacity 0.85–1.0, speed 0.82–1.0
+        const nearBlend = Math.max(0, Math.min(1, (depth - 0.12) / 0.78));
+        const depthScale = 0.65 + nearBlend * 0.35;
+        const depthOpacity = 0.85 + nearBlend * 0.15;
+        const depthSpeed = 0.82 + nearBlend * 0.18;
 
         const growth = getGrowthProgress(creature);
         const sizeMeta = SIZE_META[creature.size];
@@ -1356,9 +1380,11 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
 
         // Atmospheric depth cue + theme color tint + bioluminescent night glow!
         // Skip blur() in 30fps power-save mode and avoid redundant style.filter writes to prevent GPU repaints!
+        // Mid-layer desaturates 15% (0.85); Near-layer stays full color (1.0)!
+        const midSat = (0.85 + nearBlend * 0.15).toFixed(2);
         const farFactor = st.isDragging ? 0 : Math.max(0, (0.45 - depth) / 0.45);
-        const grayAmt = (farFactor * 0.52).toFixed(2);
-        const blurPart = !powerSaveRef.current && farFactor > 0.04 ? ` blur(${(farFactor * 1.25).toFixed(2)}px)` : '';
+        const grayAmt = (farFactor * 0.16).toFixed(2);
+        const blurPart = !powerSaveRef.current && farFactor > 0.08 ? ` blur(${(farFactor * 0.9).toFixed(2)}px)` : '';
         const curTheme = themeRef.current;
         const themeTint = getThemeTintFilter(curTheme);
         const glowColor = creature.dexId ? GLOW_COLORS[creature.dexId] : undefined;
@@ -1368,8 +1394,8 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
         if (isTinySilhouette) {
           nextFilter = 'brightness(0) saturate(100%) invert(82%) sepia(24%) hue-rotate(175deg) brightness(96%)';
         } else if (isNight) {
-          const sat = (0.78 + depth * 0.3).toFixed(2);
-          const bright = (0.94 - farFactor * 0.22).toFixed(2);
+          const sat = (Number(midSat) * 0.92).toFixed(2);
+          const bright = (0.94 - farFactor * 0.12).toFixed(2);
           const glowShadow = shouldGlow
             ? `drop-shadow(0 0 14px ${glowColor})`
             : 'drop-shadow(0 0 6px rgba(147,213,255,0.68))';
@@ -1378,12 +1404,12 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
               ? `grayscale(${grayAmt})${blurPart} saturate(${sat}) brightness(${bright}) ${themeTint}`
               : `saturate(${sat}) brightness(0.95) ${themeTint} ${glowShadow}`;
         } else {
-          const bright = (0.82 + depth * 0.26 - farFactor * 0.1).toFixed(2);
+          const bright = (0.92 + nearBlend * 0.1).toFixed(2);
           const glowShadow = shouldGlow && curTheme === 'abyss' ? `drop-shadow(0 0 12px ${glowColor})` : '';
           nextFilter =
             farFactor > 0.04
-              ? `grayscale(${grayAmt})${blurPart} saturate(${(0.78 + depth * 0.32).toFixed(2)}) brightness(${bright}) ${themeTint}`
-              : `saturate(${(0.8 + depth * 0.32).toFixed(2)}) brightness(${bright}) ${themeTint} ${glowShadow}`;
+              ? `grayscale(${grayAmt})${blurPart} saturate(${midSat}) brightness(${bright}) ${themeTint}`
+              : `saturate(${midSat}) brightness(${bright}) ${themeTint} ${glowShadow}`;
         }
         if (el.dataset.lastFilter !== nextFilter) {
           el.dataset.lastFilter = nextFilter;

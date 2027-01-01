@@ -2240,6 +2240,59 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
         }
         ctx.globalAlpha = 1;
 
+        // Theme-specific ultra-faint underwater FAR SILHOUETTE BAND (pFarX = 4px parallax!)
+        if (fullness > 0.25) {
+          ctx.save();
+          const farAlpha = lerp(0.16, 0.12, wn) * fullness;
+          ctx.fillStyle =
+            curTheme === 'volcano'
+              ? `rgba(42, 22, 22, ${farAlpha.toFixed(2)})`
+              : curTheme === 'abyss'
+              ? `rgba(4, 18, 36, ${(farAlpha * 1.4).toFixed(2)})`
+              : curTheme === 'sakura'
+              ? `rgba(28, 66, 62, ${farAlpha.toFixed(2)})`
+              : curTheme === 'aurora'
+              ? `rgba(38, 92, 128, ${farAlpha.toFixed(2)})`
+              : curTheme === 'ruins'
+              ? `rgba(24, 72, 82, ${farAlpha.toFixed(2)})`
+              : curTheme === 'mangrove'
+              ? `rgba(22, 68, 56, ${farAlpha.toFixed(2)})`
+              : `rgba(14, 58, 86, ${farAlpha.toFixed(2)})`;
+          ctx.beginPath();
+          const baseY = height;
+          if (curTheme === 'ruins') {
+            // Faint distant sunken obelisks & broken temple columns
+            ctx.rect(width * 0.14 + pFarX, height * 0.56, width * 0.04, height * 0.44);
+            ctx.rect(width * 0.23 + pFarX, height * 0.62, width * 0.035, height * 0.38);
+            ctx.rect(width * 0.72 + pFarX, height * 0.54, width * 0.04, height * 0.46);
+            ctx.rect(width * 0.81 + pFarX, height * 0.6, width * 0.045, height * 0.4);
+          } else if (curTheme === 'sakura') {
+            // Faint underwater bamboo grove silhouettes flanking left & right
+            for (const bxPct of [0.06, 0.11, 0.16, 0.84, 0.89, 0.94]) {
+              ctx.rect(width * bxPct + pFarX, waterY + 20, 7, height - waterY);
+            }
+          } else if (curTheme === 'mangrove') {
+            // Soft distant prop-root silhouettes curving down into misty lagoon
+            for (const rxPct of [0.08, 0.18, 0.82, 0.92]) {
+              ctx.moveTo(width * rxPct + pFarX - 18, waterY + 10);
+              ctx.quadraticCurveTo(width * rxPct + pFarX, height * 0.62, width * rxPct + pFarX + 24, baseY);
+              ctx.lineTo(width * rxPct + pFarX + 10, baseY);
+              ctx.quadraticCurveTo(width * rxPct + pFarX - 12, height * 0.62, width * rxPct + pFarX - 28, waterY + 10);
+            }
+          } else {
+            // Organic rolling distant reef / canyon / volcanic ridge across the horizon floor
+            ctx.moveTo(-40 + pFarX, baseY);
+            ctx.lineTo(-40 + pFarX, height * 0.72);
+            ctx.quadraticCurveTo(width * 0.14 + pFarX, height * 0.62, width * 0.32 + pFarX, height * 0.74);
+            ctx.quadraticCurveTo(width * 0.5 + pFarX, height * 0.68, width * 0.68 + pFarX, height * 0.75);
+            ctx.quadraticCurveTo(width * 0.86 + pFarX, height * 0.61, width + 40 + pFarX, height * 0.71);
+            ctx.lineTo(width + 40 + pFarX, baseY);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
         // Distant ambient schooling fish silhouettes
         ctx.fillStyle = mix3([8, 47, 73], [68, 42, 72], [125, 211, 252], wd, ws, wn, lerp(0.14, 0.1, wn) * fullness);
         for (const sc of schools) {
