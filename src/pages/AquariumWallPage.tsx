@@ -385,7 +385,7 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
     (visible: boolean) => {
       setSpouterVisible(visible);
       if (visible) {
-        aquaAudio.playPokemonCry(spouterDex);
+        aquaAudio.playPokemonCry(spouterDex, 0.5);
       }
     },
     [spouterDex]

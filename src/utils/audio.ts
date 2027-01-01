@@ -124,7 +124,7 @@ class AquaAudioEngine {
   /**
    * Plays authentic Pokémon cry from PokéAPI cries CDN (latest → legacy fallback → Web Audio bloop).
    */
-  public playPokemonCry(dexId?: number) {
+  public playPokemonCry(dexId?: number, volumeScale = 1) {
     if (!this.enabled) return;
     if (!dexId) {
       this.playBubblePop(1.3);
@@ -140,12 +140,12 @@ class AquaAudioEngine {
       const legacyUrl = `https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/legacy/${dexId}.ogg`;
 
       const audio = new Audio(latestUrl);
-      audio.volume = 0.16;
+      audio.volume = Math.max(0.02, Math.min(1, 0.16 * volumeScale));
       this.activeCry = audio;
 
       audio.play().catch(() => {
         const fallback = new Audio(legacyUrl);
-        fallback.volume = 0.15;
+        fallback.volume = Math.max(0.02, Math.min(1, 0.15 * volumeScale));
         this.activeCry = fallback;
         fallback.play().catch(() => {
           // Safari older versions may not decode OGG — play cute synth chirp instead
@@ -372,8 +372,8 @@ class AquaAudioEngine {
 
       const gain = ctx.createGain();
       gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(Math.min(0.16, 0.095 * boost), now + 0.16);
-      gain.gain.setValueAtTime(Math.min(0.15, 0.085 * boost), now + durationSec * 0.72);
+      gain.gain.linearRampToValueAtTime(Math.min(0.055, 0.032 * boost), now + 0.16);
+      gain.gain.setValueAtTime(Math.min(0.048, 0.028 * boost), now + durationSec * 0.72);
       gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
 
       src.connect(filter);
@@ -404,8 +404,9 @@ class AquaAudioEngine {
       osc.type = type;
       osc.frequency.setValueAtTime(startFreq, now + delay);
       osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + delay + dur);
+      const boostedVol = Math.min(0.45, vol * 2.2);
       gain.gain.setValueAtTime(0.001, now + delay);
-      gain.gain.linearRampToValueAtTime(vol, now + delay + 0.015);
+      gain.gain.linearRampToValueAtTime(boostedVol, now + delay + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
       osc.connect(gain);
       gain.connect(ctx.destination);
