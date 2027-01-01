@@ -314,6 +314,15 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
   const [pixelatedUploads, setPixelatedUploads] = useState<Record<string, string>>({});
   const [selectedCreature, setSelectedCreature] = useState<Creature | null>(null);
 
+  // Auto-dismiss creature info card after 5 seconds if user doesn't press X
+  useEffect(() => {
+    if (!selectedCreature) return;
+    const timer = window.setTimeout(() => {
+      setSelectedCreature(null);
+    }, 5000);
+    return () => window.clearTimeout(timer);
+  }, [selectedCreature?.id]);
+
   const [findTargetId, setFindTargetId] = useState<string | null>(null);
   const [findStreak, setFindStreak] = useState(0);
   const [findFeedback, setFindFeedback] = useState<string | null>(null);
