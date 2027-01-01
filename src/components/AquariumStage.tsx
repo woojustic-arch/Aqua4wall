@@ -1451,20 +1451,20 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
         {theme === 'dave_pixel' && (
           <div
             ref={midgroundRef}
-            className="pointer-events-none absolute inset-x-0 bottom-[-2%] z-[12] flex h-[79%] w-full items-end justify-center will-change-transform"
+            className="pointer-events-none absolute inset-x-0 bottom-[-2%] z-[12] flex h-[79%] w-full items-center justify-center will-change-transform"
           >
             <img
               src="/backgrounds/reef-mid-arch.webp"
               alt=""
               draggable={false}
-              className="h-auto w-[108%] max-w-[1400px] min-w-[680px] translate-y-[4%] object-contain object-bottom transition-[filter] duration-700"
+              className="h-auto w-[165%] max-w-[1850px] min-w-[900px] -translate-y-[8%] object-contain opacity-92 transition-[filter] duration-700"
               style={{
                 filter:
                   timeOfDay === 'night'
-                    ? 'brightness(0.45) saturate(0.75) hue-rotate(12deg)'
+                    ? 'brightness(0.36) saturate(0.45) hue-rotate(24deg) contrast(0.9)'
                     : timeOfDay === 'sunset'
-                    ? 'brightness(0.8) sepia(0.24) saturate(1.05)'
-                    : 'brightness(0.96) saturate(0.96)',
+                    ? 'brightness(0.68) sepia(0.28) saturate(0.62) hue-rotate(-6deg) contrast(0.92)'
+                    : 'brightness(0.76) saturate(0.52) hue-rotate(18deg) contrast(0.9)',
               }}
             />
           </div>
