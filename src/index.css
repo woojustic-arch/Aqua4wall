@@ -275,9 +275,10 @@
   animation: aqua-firework 1.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Foreground soft-depth framing edge (removed heavy full-screen CSS blur to save mobile battery & GPU!) */
+/* Foreground soft-depth framing edge (lightweight 1.4px blur + solid occlusion!) */
 .aqua-fg-blur {
-  opacity: 0.92;
+  filter: blur(1.4px);
+  opacity: 0.98;
 }
 
 /* Colossal Kyogre gliding slowly far across the abyssal trench (opaque, dimmed & blurred!) */

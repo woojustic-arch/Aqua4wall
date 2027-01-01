@@ -1342,7 +1342,7 @@ export const OceanCanvas = forwardRef<OceanCanvasHandle, OceanCanvasProps>(
             ctx.restore();
 
             ctx.save();
-            ctx.globalAlpha = 0.72;
+            ctx.globalAlpha = 0.96;
             const stemCol = mix3([8, 68, 68], [46, 36, 52], [3, 14, 28], wd, ws, wn);
             const leafCol = mix3([12, 108, 96], [72, 54, 68], [6, 28, 44], wd, ws, wn);
             const rimCol = mix3([34, 178, 152], [190, 110, 88], [16, 62, 82], wd, ws, wn);
