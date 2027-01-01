@@ -1476,6 +1476,7 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
         {(() => {
           const MIDGROUND_MAP: Partial<Record<AquariumTheme, string>> = {
             dave_pixel: '/backgrounds/reef-arch-cutout.webp',
+            abyss: '/backgrounds/abyss-mid-canyon.webp',
             ruins: '/backgrounds/ruins-mid-pillars.webp',
             mangrove: '/backgrounds/mangrove-mid-roots.webp',
           };
