@@ -682,15 +682,6 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
                 }}
               />
             </div>
-            {/* 4-Layer Depth: Far inner-cave reef ledges inside the archway (fades out cleanly during drain/refill!) */}
-            <img
-              src="/backgrounds/reef-far-ledges.webp"
-              alt=""
-              draggable={false}
-              className={`pointer-events-none absolute inset-x-0 bottom-[-2%] z-[1] h-[79%] w-full object-cover object-center transition-opacity duration-300 ${
-                isTransitioning ? 'opacity-0' : 'opacity-100'
-              }`}
-            />
           </>
         )}
 
