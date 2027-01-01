@@ -230,6 +230,50 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
   const anyPanelOpen = customDrawerOpen || pokemonDrawerOpen || themeMenuOpen || qrOpen || infoOpen;
   const toolbarVisible = uiVisible || anyPanelOpen || menuExpanded;
 
+  // Desktop keyboard shortcuts for UI drawers, info cheatsheet & Esc close
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const key = e.key.toLowerCase();
+      if (key === 'escape') {
+        closeAllPanels();
+      } else if (key === 'p') {
+        e.preventDefault();
+        setPokemonDrawerOpen((v) => {
+          const next = !v;
+          if (next) closeAllPanels();
+          return next;
+        });
+      } else if (key === 'u') {
+        e.preventDefault();
+        setCustomDrawerOpen((v) => {
+          const next = !v;
+          if (next) closeAllPanels();
+          return next;
+        });
+      } else if (key === 'i' || e.key === '?') {
+        e.preventDefault();
+        setInfoOpen((v) => {
+          const next = !v;
+          if (next) closeAllPanels();
+          return next;
+        });
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   const renderTimeIcon = () => {
     switch (settings.timeMode) {
       case 'day':
@@ -979,6 +1023,24 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
               </div>
               <div className="mt-1">
                 <strong>上一版：</strong>補水寶可夢大升級（蓄力＋叫聲＋招式台詞，點牠還會加速補水！），加上真實三層海浪與 <strong>5 級官方身高比例</strong>！
+              </div>
+            </div>
+
+            <div className="mt-3 hidden rounded-2xl border border-sky-300/20 bg-white/5 p-3 text-[11px] text-sky-100/90 sm:block">
+              <div className="mb-1.5 font-black text-sky-300">⌨️ 電腦鍵盤快捷鍵</div>
+              <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[10px]">
+                <span><kbd className="rounded bg-white/15 px-1.5 py-0.5 font-mono">Space</kbd> 餵 3 顆樹果</span>
+                <span><kbd className="rounded bg-white/15 px-1.5 py-0.5 font-mono">F</kbd> 全螢幕</span>
+                <span><kbd className="rounded bg-white/15 px-1.5 py-0.5 font-mono">← / →</kbd> 換場景</span>
+                <span><kbd className="rounded bg-white/15 px-1.5 py-0.5 font-mono">1-8</kbd> 直達海域</span>
+                <span><kbd className="rounded bg-white/15 px-1.5 py-0.5 font-mono">T</kbd> 切換時間</span>
+                <span><kbd className="rounded bg-white/15 px-1.5 py-0.5 font-mono">M</kbd> 音效開關</span>
+                <span><kbd className="rounded bg-white/15 px-1.5 py-0.5 font-mono">H</kbd> 隱藏生物</span>
+                <span><kbd className="rounded bg-white/15 px-1.5 py-0.5 font-mono">G</kbd> 找找看</span>
+                <span><kbd className="rounded bg-white/15 px-1.5 py-0.5 font-mono">K</kbd> 敲擊玻璃</span>
+                <span><kbd className="rounded bg-white/15 px-1.5 py-0.5 font-mono">P / U</kbd> 管理抽屜</span>
+                <span><kbd className="rounded bg-white/15 px-1.5 py-0.5 font-mono">? / I</kbd> 說明</span>
+                <span><kbd className="rounded bg-white/15 px-1.5 py-0.5 font-mono">Esc</kbd> 關閉視窗</span>
               </div>
             </div>
 

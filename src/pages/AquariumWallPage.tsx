@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { OceanCanvas, OceanCanvasHandle } from '../components/OceanCanvas';
-import { AquariumStage } from '../components/AquariumStage';
+import { AquariumStage, AquariumStageActions } from '../components/AquariumStage';
 import { ControlOverlays } from '../components/ControlOverlays';
 import { DirtyTankOverlay } from '../components/DirtyTankOverlay';
 import { useVersionCheck } from '../hooks/useVersionCheck';
@@ -68,6 +68,7 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
   const backdropRef = useRef<HTMLDivElement>(null);
   const oceanRef = useRef<OceanCanvasHandle>(null);
   const fgOceanRef = useRef<OceanCanvasHandle>(null);
+  const stageActionsRef = useRef<AquariumStageActions | null>(null);
   const idleTimerRef = useRef<number | null>(null);
   const parallaxRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const waterLevelPctRef = useRef<number>(WATERLINE_RATIO * 100);
@@ -245,6 +246,94 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
       return next;
     });
   };
+
+  // Desktop keyboard shortcuts (auto-disabled while typing in inputs/textareas)
+  const shortcutStateRef = useRef({
+    settings,
+    handleUpdateSettings,
+    handleToggleFullscreen,
+  });
+  shortcutStateRef.current = {
+    settings,
+    handleUpdateSettings,
+    handleToggleFullscreen,
+  };
+
+  useEffect(() => {
+    const themeOrder: AquariumTheme[] = [
+      'dave_pixel',
+      'winds_waves',
+      'abyss',
+      'volcano',
+      'aurora',
+      'sakura',
+      'ruins',
+      'mangrove',
+    ];
+    const timeOrder: AquariumSettings['timeMode'][] = ['auto', 'day', 'sunset', 'night'];
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      const { settings: cur, handleUpdateSettings: update, handleToggleFullscreen: toggleFs } =
+        shortcutStateRef.current;
+      const key = e.key.toLowerCase();
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        resetIdleTimer();
+        stageActionsRef.current?.dropRandomBerries();
+      } else if (key === 'f') {
+        e.preventDefault();
+        toggleFs();
+      } else if (key === 'm') {
+        e.preventDefault();
+        update({ soundEnabled: !cur.soundEnabled });
+      } else if (key === 'h') {
+        e.preventDefault();
+        update({ showCreatures: !cur.showCreatures });
+      } else if (key === 'g') {
+        e.preventDefault();
+        setFindGameActive((v) => !v);
+      } else if (key === 'k') {
+        e.preventDefault();
+        resetIdleTimer();
+        stageActionsRef.current?.knockRandomGlass();
+      } else if (key === 't') {
+        e.preventDefault();
+        const nextIdx = (timeOrder.indexOf(cur.timeMode) + 1) % timeOrder.length;
+        update({ timeMode: timeOrder[nextIdx] });
+      } else if (key === 'arrowright' || key === 'arrowleft') {
+        e.preventDefault();
+        const idx = themeOrder.indexOf(cur.theme);
+        const nextIdx =
+          key === 'arrowright'
+            ? (idx + 1) % themeOrder.length
+            : (idx - 1 + themeOrder.length) % themeOrder.length;
+        update({ theme: themeOrder[nextIdx] });
+      } else if (/^[1-8]$/.test(e.key)) {
+        e.preventDefault();
+        const targetTheme = themeOrder[Number(e.key) - 1];
+        if (targetTheme) update({ theme: targetTheme });
+      } else if (key === 'escape') {
+        stageActionsRef.current?.closeCard();
+        setFindGameActive(false);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [resetIdleTimer]);
 
   const handleToggleCreature = async (id: string, visible: boolean) => {
     setCreatures((prev) => prev.map((c) => (c.id === id ? { ...c, visible } : c)));
@@ -1032,6 +1121,7 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
           onTriggerSplash={handleTriggerSplash}
           onTriggerGlassShake={handleTriggerGlassShake}
           onSpawnBubble={handleSpawnBubble}
+          actionsRef={stageActionsRef}
         />
 
         {/* LAYER 5: Foreground Soft-Blur Organic Kelp, Rocks, Giant Bubbles & Front Splash Droplets! */}

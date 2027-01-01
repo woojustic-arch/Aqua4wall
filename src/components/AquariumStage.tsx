@@ -86,6 +86,12 @@ interface GlassCrackItem {
   healing: boolean;
 }
 
+export interface AquariumStageActions {
+  dropRandomBerries: () => void;
+  knockRandomGlass: () => void;
+  closeCard: () => void;
+}
+
 interface AquariumStageProps {
   creatures: Creature[];
   theme: AquariumTheme;
@@ -106,6 +112,7 @@ interface AquariumStageProps {
   onTriggerSplash: (xPx: number, intensity?: number) => void;
   onTriggerGlassShake: () => void;
   onSpawnBubble: (xPct: number, yPct: number, count?: number, sizeScale?: number) => void;
+  actionsRef?: React.MutableRefObject<AquariumStageActions | null>;
 }
 
 function getZoneBounds(mode: Creature['movementMode']): { minY: number; maxY: number } {
@@ -271,6 +278,7 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
   onTriggerSplash,
   onTriggerGlassShake,
   onSpawnBubble,
+  actionsRef,
 }) => {
   const stageRef = useRef<HTMLDivElement>(null);
   const cameraWrapRef = useRef<HTMLDivElement>(null);
@@ -664,6 +672,31 @@ export const AquariumStage: React.FC<AquariumStageProps> = ({
     },
     [onTriggerGlassShake, scheduleCrackHeal, spawnBurstAtPx, spawnTripleKnockRipples]
   );
+
+  // Register imperative actions for desktop keyboard shortcuts (Space / K / Esc)
+  useEffect(() => {
+    if (!actionsRef) return;
+    actionsRef.current = {
+      dropRandomBerries: () => {
+        if (!stageRef.current) return;
+        const rect = stageRef.current.getBoundingClientRect();
+        const rx = rect.left + rect.width * (0.2 + Math.random() * 0.6);
+        const ry = rect.top + rect.height * (0.08 + Math.random() * 0.1);
+        dropBerriesAt(rx, ry);
+      },
+      knockRandomGlass: () => {
+        if (!stageRef.current) return;
+        const rect = stageRef.current.getBoundingClientRect();
+        const rx = rect.left + rect.width * (0.25 + Math.random() * 0.5);
+        const ry = rect.top + rect.height * (0.4 + Math.random() * 0.35);
+        knockGlassAt(rx, ry);
+      },
+      closeCard: () => setSelectedCreature(null),
+    };
+    return () => {
+      actionsRef.current = null;
+    };
+  }, [actionsRef, dropBerriesAt, knockGlassAt]);
 
   const handleStagePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     markInteracted();
