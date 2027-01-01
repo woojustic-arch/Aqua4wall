@@ -974,16 +974,6 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
                     'brightness(0.22) saturate(0.75) drop-shadow(0 0 18px rgba(14, 165, 233, 0.28))',
                 }}
               />
-              {/* Softly glowing breathing eye locked pixel-accurately to 382.gif (36.4%, 63.2%) */}
-              <div
-                className="aqua-kyogre-eye pointer-events-none absolute h-6 w-6 sm:h-7 sm:w-7 rounded-full"
-                style={{
-                  left: '36.4%',
-                  top: '63.2%',
-                  background:
-                    'radial-gradient(circle, rgba(254,249,195,0.98) 0%, rgba(251,146,60,0.75) 38%, rgba(56,189,248,0.22) 70%, transparent 100%)',
-                }}
-              />
             </div>
           </div>
           </>
@@ -1020,16 +1010,6 @@ export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUp
                   transform: 'scaleX(-1)',
                   filter:
                     'brightness(0.22) saturate(1.2) blur(0.8px) drop-shadow(0 0 18px rgba(249, 115, 22, 0.35))',
-                }}
-              />
-              {/* Softly glowing magma eye */}
-              <div
-                className="aqua-volcano-eye pointer-events-none absolute h-4 w-4 rounded-full"
-                style={{
-                  left: volcanoTitanDex === 383 ? '64%' : '58%',
-                  top: volcanoTitanDex === 383 ? '36%' : '44%',
-                  background:
-                    'radial-gradient(circle, rgba(254,240,138,0.98) 0%, rgba(249,115,22,0.8) 40%, rgba(220,38,38,0.22) 72%, transparent 100%)',
                 }}
               />
             </div>
