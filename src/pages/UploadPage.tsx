@@ -38,6 +38,8 @@ import {
 
 interface UploadPageProps {
   onBackToWall: () => void;
+  initialFile?: File | null;
+  onConsumeInitialFile?: () => void;
 }
 
 type UploadStep = 'pick' | 'crop' | 'processing' | 'customize' | 'done';
@@ -51,7 +53,11 @@ interface CropBox {
 
 type CropDragMode = 'move' | 'nw' | 'ne' | 'sw' | 'se' | null;
 
-export const UploadPage: React.FC<UploadPageProps> = ({ onBackToWall }) => {
+export const UploadPage: React.FC<UploadPageProps> = ({
+  onBackToWall,
+  initialFile,
+  onConsumeInitialFile,
+}) => {
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const sourceCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -117,6 +123,15 @@ export const UploadPage: React.FC<UploadPageProps> = ({ onBackToWall }) => {
       setStep('pick');
     }
   };
+
+  // If launched directly from the drawer's Camera / Gallery buttons, jump straight into cropping!
+  useEffect(() => {
+    if (!initialFile) return;
+    const f = initialFile;
+    onConsumeInitialFile?.();
+    void handleFileSelected(f);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialFile]);
 
   const handleCropPointerDown = (
     e: React.PointerEvent<HTMLElement>,

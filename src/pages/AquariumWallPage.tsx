@@ -59,7 +59,7 @@ const WATER_SPOUTERS = [7, 9, 130, 158, 258, 320, 382];
 const NIGHT_GHOSTS = [92, 93, 200]; // Gastly, Haunter, Misdreavus
 
 interface AquariumWallPageProps {
-  onNavigateUpload: () => void;
+  onNavigateUpload: (file?: File) => void;
 }
 
 export const AquariumWallPage: React.FC<AquariumWallPageProps> = ({ onNavigateUpload }) => {

@@ -11,6 +11,7 @@ function getCurrentRoute(): RoutePath {
 
 export const App: React.FC = () => {
   const [route, setRoute] = useState<RoutePath>(() => getCurrentRoute());
+  const [pendingUploadFile, setPendingUploadFile] = useState<File | null>(null);
 
   useEffect(() => {
     const onPopState = () => {
@@ -28,10 +29,23 @@ export const App: React.FC = () => {
   };
 
   if (route === '/upload') {
-    return <UploadPage onBackToWall={() => navigate('/')} />;
+    return (
+      <UploadPage
+        initialFile={pendingUploadFile}
+        onConsumeInitialFile={() => setPendingUploadFile(null)}
+        onBackToWall={() => navigate('/')}
+      />
+    );
   }
 
-  return <AquariumWallPage onNavigateUpload={() => navigate('/upload')} />;
+  return (
+    <AquariumWallPage
+      onNavigateUpload={(file?: File) => {
+        if (file) setPendingUploadFile(file);
+        navigate('/upload');
+      }}
+    />
+  );
 };
 
 export default App;

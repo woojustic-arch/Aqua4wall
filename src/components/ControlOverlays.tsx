@@ -30,7 +30,8 @@ import {
   Sparkles,
   Search,
   Info,
-  Upload,
+  Camera,
+  ImagePlus,
   ChevronDown,
   ChevronUp,
   Battery,
@@ -76,7 +77,7 @@ interface ControlOverlaysProps {
   ) => void;
   onDeleteCreature: (id: string) => void;
   onRestoreSamples: () => void;
-  onOpenUpload: () => void;
+  onOpenUpload: (file?: File) => void;
   findGameActive: boolean;
   onToggleFindGame: () => void;
   previewDirty: boolean;
@@ -134,6 +135,8 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
 }) => {
   const [menuExpanded, setMenuExpanded] = useState(false);
   const [customDrawerOpen, setCustomDrawerOpen] = useState(false);
+  const drawerCameraRef = useRef<HTMLInputElement>(null);
+  const drawerGalleryRef = useRef<HTMLInputElement>(null);
   const [pokemonDrawerOpen, setPokemonDrawerOpen] = useState(false);
   const [themeMenuOpen, setThemeMenuOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
@@ -759,32 +762,67 @@ export const ControlOverlays: React.FC<ControlOverlaysProps> = ({
             </button>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 border-b border-white/10 p-4">
-            <button
-              type="button"
-              onClick={() => {
+          <div className="border-b border-white/10 p-3.5">
+            <input
+              ref={drawerCameraRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                if (!file) return;
                 setCustomDrawerOpen(false);
-                onOpenUpload();
+                onOpenUpload(file);
               }}
-              className="flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 px-3 py-2.5 text-sm font-black text-slate-950 shadow-md transition hover:brightness-105 cursor-pointer"
-            >
-              <Upload className="h-4 w-4" />
-              上傳我的魚
-            </button>
-            <button
-              type="button"
-              onClick={() => setQrOpen(true)}
-              className="flex items-center justify-center gap-1.5 rounded-xl bg-sky-500 px-3 py-2.5 text-sm font-bold text-white shadow-md transition hover:bg-sky-400 cursor-pointer"
-            >
-              <QrCode className="h-4 w-4" />
-              顯示 QR Code
-            </button>
+            />
+            <input
+              ref={drawerGalleryRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                if (!file) return;
+                setCustomDrawerOpen(false);
+                onOpenUpload(file);
+              }}
+            />
+            <div className="grid grid-cols-[1fr_1fr_auto] gap-2">
+              <button
+                type="button"
+                onClick={() => drawerCameraRef.current?.click()}
+                className="flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 px-3 py-2.5 text-sm font-black text-slate-950 shadow-md transition hover:brightness-105 cursor-pointer"
+              >
+                <Camera className="h-4 w-4" />
+                拍照
+              </button>
+              <button
+                type="button"
+                onClick={() => drawerGalleryRef.current?.click()}
+                className="flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-400 px-3 py-2.5 text-sm font-black text-slate-950 shadow-md transition hover:brightness-105 cursor-pointer"
+              >
+                <ImagePlus className="h-4 w-4" />
+                相簿
+              </button>
+              <button
+                type="button"
+                title="顯示 QR Code 連結"
+                aria-label="顯示 QR Code 連結"
+                onClick={() => setQrOpen(true)}
+                className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-500 text-white shadow-md transition hover:bg-sky-400 cursor-pointer"
+              >
+                <QrCode className="h-4 w-4" />
+              </button>
+            </div>
           </div>
 
           <div className="aqua-scroll flex-1 space-y-2 overflow-y-auto p-3.5">
             {customFish.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-amber-300/30 bg-white/5 p-6 text-center text-sm text-sky-100/75">
-                還沒有畫過自己的魚喔！<br />點擊上方「上傳我的魚」或「顯示 QR Code」邀請大家一起畫吧。
+                還沒有畫過自己的魚喔！<br />直接點上方「拍照」、「相簿」或右側 QR Code 馬上加入！
               </div>
             ) : (
               customFish.map(renderCreatureRow)
